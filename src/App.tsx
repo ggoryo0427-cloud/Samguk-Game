@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
   Coins, Gem, Hammer, Map, Shield, Sparkles, Swords, Trophy, Users,
-  EyeOff, FastForward, Play, RefreshCw, Beer, Compass, Repeat, LogIn, ArrowLeftRight, Search, BookOpen
+  EyeOff, FastForward, Play, RefreshCw, Beer, Compass, Repeat, LogIn,
+  ArrowLeftRight, Search, BookOpen, Star, Flame
 } from 'lucide-react';
 import {
   GENERALS,
@@ -15,7 +16,15 @@ import {
 } from './store/useGameStore';
 import { runFullBattle, stepBattleTurn } from './engine/battleEngine';
 import { calculateRiskLevel, DECREE_META } from './engine/dropSystem';
-import { GENERAL_GRADES, PROMOTE_COSTS, STEP_COSTS } from './engine/upgradeSystem';
+import {
+  GACHA_COST_ONE,
+  GACHA_COST_TEN,
+  GACHA_PITY_LIMIT,
+  GENERAL_GRADES,
+  GENERAL_PROMOTE_COSTS,
+  STEP_COSTS,
+  TAVERN_COST,
+} from './engine/upgradeSystem';
 import { loginWithNicknamePin, subscribeActivityFeed } from './lib/multiplayer';
 import { GeneralPortrait } from './components/GeneralPortrait';
 import { ItemIcon } from './components/ItemIcon';
@@ -57,25 +66,18 @@ export default function App() {
   const [donorItemUid, setDonorItemUid] = useState<string>('');
   const [branchModalUid, setBranchModalUid] = useState<string | null>(null);
 
-  // v4: 8개 권역 집중 지도 필터 ('all' = 중원 전체 80거점 조감도, regionId = 해당 권역 10거점 확대)
   const [mapRegionFilter, setMapRegionFilter] = useState<'all' | RegionId>('chibi_heat');
-
-  // v5: 120장수 & 도감 필터
   const [genViewMode, setGenViewMode] = useState<'owned' | 'codex'>('owned');
   const [genRoleFilter, setGenRoleFilter] = useState<'all' | GeneralRole>('all');
   const [genSearch, setGenSearch] = useState('');
-
-  // v5: 200장비 슬롯/세트 필터
   const [itemSlotFilter, setItemSlotFilter] = useState<'all' | ItemSlot>('all');
   const [itemSetFilter, setItemSetFilter] = useState<'all' | SetId>('all');
 
-  // 로그인 모달 상태
   const [loginOpen, setLoginOpen] = useState(false);
   const [loginName, setLoginName] = useState(store.nickname);
   const [loginPin, setLoginPin] = useState('');
   const [loginMsg, setLoginMsg] = useState('');
 
-  // 사내 교환 등록 상태
   const [tradeItemUid, setTradeItemUid] = useState('');
   const [tradeGold, setTradeGold] = useState(5000);
 
@@ -124,7 +126,7 @@ export default function App() {
       <div className="min-h-screen bg-white text-slate-800 p-6 font-sans">
         <div className="max-w-5xl mx-auto">
           <div className="flex justify-between items-center border-b pb-3 mb-4">
-            <h1 className="text-lg font-bold">2026 Q4 핵심 과제 및 조직 지표 트래커 (v5.0)</h1>
+            <h1 className="text-lg font-bold">2026 Q4 핵심 과제 및 조직 지표 트래커 (v6.0)</h1>
             <button onClick={store.toggleBossKey} className="text-xs px-3 py-1.5 border rounded hover:bg-slate-100 cursor-pointer">
               대시보드 복귀
             </button>
@@ -161,6 +163,7 @@ export default function App() {
   const navItems: { id: GameTab; label: string; icon: React.ReactNode }[] = [
     { id: 'map', label: '8대 권역도', icon: <Map className="w-4 h-4" /> },
     { id: 'battle', label: '전장', icon: <Swords className="w-4 h-4" /> },
+    { id: 'summon', label: '영웅 소환', icon: <Flame className="w-4 h-4" /> },
     { id: 'generals', label: `장수 (${store.generals.length}/120)`, icon: <Users className="w-4 h-4" /> },
     { id: 'items', label: `장비 (${store.items.length})`, icon: <Shield className="w-4 h-4" /> },
     { id: 'social', label: '사내 멀티', icon: <Trophy className="w-4 h-4" /> },
@@ -174,9 +177,10 @@ export default function App() {
     (g) => !store.partyUids.includes(g.uid) && !store.dispatches.some((d) => d.generalUid === g.uid)
   );
 
-  const ownedMasterSet = new Set(store.generals.map((g) => g.masterId));
+  const ownedByMaster = Object.fromEntries(store.generals.map((g) => [g.masterId, g]));
   const filteredOwnedGens = store.generals.filter((g) => {
     const m = GENERAL_MAP[g.masterId];
+    if (!m) return false;
     if (genRoleFilter !== 'all' && m.role !== genRoleFilter) return false;
     if (genSearch && !m.name.includes(genSearch)) return false;
     return true;
@@ -189,6 +193,7 @@ export default function App() {
 
   const filteredItems = store.items.filter((it) => {
     const m = ITEM_MAP[it.masterId];
+    if (!m) return false;
     if (itemSlotFilter !== 'all' && m.slot !== itemSlotFilter) return false;
     if (itemSetFilter !== 'all' && m.setId !== itemSetFilter) return false;
     return true;
@@ -224,9 +229,9 @@ export default function App() {
             <span className="w-8 h-8 rounded bg-[#991b1b] border border-[#d4af37] flex items-center justify-center font-black text-[#e8dcc4]">亂</span>
             <div>
               <h1 className="text-lg font-black tracking-wide text-[#f3e5c8] leading-tight">
-                중원 혼돈기 <span className="text-xs font-normal text-[#d4af37]">v5 Final</span>
+                중원 혼돈기 <span className="text-xs font-normal text-[#d4af37]">v6</span>
               </h1>
-              <p className="text-[11px] text-[#a89880]">8대 권역 80거점 · 장수 120명 · 장비 200종(8세트)</p>
+              <p className="text-[11px] text-[#a89880]">정통 삼국지 120명 · 전원 UR 승급 · 전체 장수 소환</p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2 text-xs">
@@ -234,6 +239,7 @@ export default function App() {
             <Badge icon={<Hammer className="w-3.5 h-3.5 text-sky-400" />} label="강화석" val={store.resources.enhanceStone} />
             <Badge icon={<Gem className="w-3.5 h-3.5 text-purple-400" />} label="승급석" val={store.resources.promoteStone} />
             <Badge icon={<Sparkles className="w-3.5 h-3.5 text-emerald-400" />} label="재련석" val={store.resources.reforgeStone} />
+            <Badge icon={<Star className="w-3.5 h-3.5 text-rose-400" />} label="만능조각" val={store.resources.universalShards} />
           </div>
         </div>
       </header>
@@ -249,7 +255,6 @@ export default function App() {
         {/* 1. 8대 권역 80거점 전략도 탭 */}
         {store.activeTab === 'map' && (
           <div className="space-y-3">
-            {/* 권역 선택 필터 바 */}
             <div className="flex flex-wrap gap-1.5">
               <button
                 onClick={() => setMapRegionFilter('all')}
@@ -338,7 +343,6 @@ export default function App() {
                 })}
               </div>
 
-              {/* 우측 거점 상세 패널 */}
               <div className="lg:col-span-4 bg-[#141210] border border-[#3a2e22] rounded-xl p-4 flex flex-col justify-between gap-4">
                 <div className="space-y-3">
                   <div>
@@ -352,10 +356,10 @@ export default function App() {
                   {selectedNode?.type === 'tavern' && (
                     <div className="p-3 rounded-lg bg-amber-950/30 border border-amber-600/60 space-y-2">
                       <div className="flex items-center gap-1.5 text-xs font-bold text-amber-300">
-                        <Beer className="w-4 h-4" /> 객잔 주점 영입
+                        <Beer className="w-4 h-4" /> 객잔 주점 영입 (N~SR 등급 등장)
                       </div>
                       <button onClick={() => store.tavernRecruit(selectedNode.id)} className="w-full py-2 rounded bg-amber-700 hover:bg-amber-600 text-white text-xs font-black cursor-pointer">
-                        주점 영입하기 (금화 3,000G)
+                        주점 영입하기 (금화 {TAVERN_COST.toLocaleString()}G)
                       </button>
                     </div>
                   )}
@@ -379,6 +383,7 @@ export default function App() {
                         <div className="flex flex-wrap gap-1.5 max-h-20 overflow-y-auto">
                           {idleGenerals.slice(0, 8).map((g) => {
                             const gm = GENERAL_MAP[g.masterId];
+                            if (!gm) return null;
                             const bonus = gm.tags.some((t) => selectedRegion?.bonusTags.includes(t));
                             return (
                               <button key={g.uid} onClick={() => store.assignDispatch(selectedNode.id, g.uid)} className="px-2 py-1 rounded bg-[#1d2b22] border border-emerald-500/60 text-xs cursor-pointer">
@@ -398,9 +403,10 @@ export default function App() {
                     <div className="flex flex-wrap gap-1.5">
                       {selectedNode?.enemies.map((id, i) => {
                         const gm = GENERAL_MAP[id];
+                        const tierGrade = selectedNode.tier >= 6 ? 'SSR' : selectedNode.tier >= 4 ? 'SR' : selectedNode.tier >= 2 ? 'R' : 'N';
                         return (
                           <div key={i} className="flex items-center gap-1.5 text-xs px-1.5 py-1 rounded bg-[#231d17] border border-[#4a3b2c]">
-                            {gm && <GeneralPortrait src={gm.image} name={gm.name} hanja={gm.hanja} grade={gm.initialGrade} role={gm.role} className="w-6 h-6" />}
+                            {gm && <GeneralPortrait src={gm.image} name={gm.name} hanja={gm.hanja} grade={tierGrade} role={gm.role} className="w-6 h-6" />}
                             <span>{gm?.name}</span>
                           </div>
                         );
@@ -524,10 +530,10 @@ export default function App() {
                               isTarget ? 'bg-rose-950/40 border-rose-500 animate-shake' : 'bg-[#0e0c0a] border-[#2f261e]'
                             }`}
                           >
-                            <GeneralPortrait src={u.image} name={u.name} hanja={u.hanja} grade={u.master.initialGrade} role={u.master.role} className="w-12 h-12" />
+                            <GeneralPortrait src={u.image} name={u.name} hanja={u.hanja} grade={u.grade} role={u.master.role} className="w-12 h-12" />
                             <div className="flex-1 min-w-0">
                               <div className="flex justify-between text-xs font-bold">
-                                <span className="truncate">{u.position === 'front' ? '[전]' : '[후]'} {u.name} {u.isBoss ? '★보스' : ''}</span>
+                                <span className="truncate">{u.position === 'front' ? '[전]' : '[후]'} [{u.grade}] {u.name} {u.isBoss ? '★보스' : ''}</span>
                                 <span>{u.currentHp}/{u.maxHp}{u.shield > 0 ? ` (+${u.shield})` : ''}</span>
                               </div>
                               <div className="w-full h-2 bg-stone-800 rounded overflow-hidden mt-1">
@@ -565,7 +571,14 @@ export default function App() {
                       {store.lastDrop.reforgeStone > 0 && <span>재련석 +{store.lastDrop.reforgeStone}</span>}
                       {store.lastDrop.capturedGeneral && (
                         <span className="text-emerald-400 font-bold">
-                          장수 포획: {store.lastDrop.capturedGeneral.name} ({store.lastDrop.capturedGeneral.isDuplicate ? `조각 +${store.lastDrop.capturedGeneral.shardsGained}` : '신규 합류!'})
+                          장수 포획: [{store.lastDrop.capturedGeneral.grade}] {store.lastDrop.capturedGeneral.name}{' '}
+                          {store.lastDrop.capturedGeneral.outcome === 'new'
+                            ? '(신규 합류!)'
+                            : store.lastDrop.capturedGeneral.outcome === 'grade_up'
+                            ? `(${store.lastDrop.capturedGeneral.previousGrade} → ${store.lastDrop.capturedGeneral.grade} 자동 승급! 조각 +${store.lastDrop.capturedGeneral.shardsGained})`
+                            : store.lastDrop.capturedGeneral.outcome === 'universal_shards'
+                            ? `(UR 중복 → 만능 조각 +${store.lastDrop.capturedGeneral.shardsGained})`
+                            : `(조각 +${store.lastDrop.capturedGeneral.shardsGained})`}
                         </span>
                       )}
                     </div>
@@ -595,10 +608,120 @@ export default function App() {
           </div>
         )}
 
-        {/* 3. 장수 육성 & 120명 전체 도감 탭 */}
+        {/* 3. 전체 120명 영웅 소환(뽑기) 탭 */}
+        {store.activeTab === 'summon' && (
+          <div className="space-y-4">
+            <div className="bg-gradient-to-br from-[#231612] via-[#17120e] to-[#0f0d0c] border-2 border-[#d4af37] rounded-2xl p-6 space-y-5">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="space-y-1.5">
+                  <span className="text-xs font-bold text-[#facc15] tracking-wider">천하 영웅 소환 · 전체 120명 동일 풀</span>
+                  <h2 className="text-2xl font-black text-[#f3e5c8]">장수 고정 등급 없음 — 누구나 UR까지 육성</h2>
+                  <p className="text-xs text-[#c8bba4] max-w-2xl leading-relaxed">
+                    모든 장수 120명이 동일한 확률로 등장하며, 획득 등급(N 50% · R 30% · SR 15% · SSR 5%)이 독립적으로 결정됩니다.
+                    낮은 등급으로 얻어도 조각(또는 만능 조각)을 모아 최상급 <strong>UR</strong>까지 승급할 수 있고, 더 높은 등급을 뽑으면 즉시 그 등급으로 자동 상승합니다.
+                  </p>
+                </div>
+                <div className="bg-[#0e0c0a] border border-[#4a3b2c] rounded-xl px-4 py-3 text-right min-w-[190px]">
+                  <div className="text-[11px] text-[#a89880]">SSR 확정 천장</div>
+                  <div className="text-xl font-black text-amber-300">
+                    {store.pityCount} / {GACHA_PITY_LIMIT}
+                  </div>
+                  <div className="w-full h-1.5 bg-stone-800 rounded-full overflow-hidden mt-1.5">
+                    <div
+                      className="h-full bg-gradient-to-r from-amber-500 to-rose-500 transition-all"
+                      style={{ width: `${Math.min(100, Math.round((store.pityCount / GACHA_PITY_LIMIT) * 100))}%` }}
+                    />
+                  </div>
+                  <div className="text-[10px] text-[#a89880] mt-1">
+                    {GACHA_PITY_LIMIT - store.pityCount}회 남음 (10회 소환 시 R+ 1명 확정)
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  onClick={() => store.doSummonGenerals(1)}
+                  className="py-4 px-5 rounded-xl bg-[#231b14] hover:bg-[#31251b] border border-[#d4af37]/70 flex items-center justify-between cursor-pointer transition"
+                >
+                  <div className="text-left">
+                    <div className="text-base font-black text-[#f3e5c8]">1회 소환</div>
+                    <div className="text-xs text-[#a89880]">전체 120명 중 1명 (N ~ SSR)</div>
+                  </div>
+                  <span className="px-3 py-1.5 rounded-lg bg-[#0e0c0a] border border-amber-500/50 text-amber-300 font-black text-sm">
+                    {GACHA_COST_ONE.toLocaleString()} G
+                  </span>
+                </button>
+
+                <button
+                  onClick={() => store.doSummonGenerals(10)}
+                  className="py-4 px-5 rounded-xl bg-gradient-to-r from-[#991b1b] to-[#b45309] hover:brightness-110 border-2 border-[#facc15] flex items-center justify-between cursor-pointer transition shadow-lg"
+                >
+                  <div className="text-left">
+                    <div className="text-base font-black text-white">10회 연속 소환 (10% 할인)</div>
+                    <div className="text-xs text-amber-100">R 등급 이상 최소 1명 확정</div>
+                  </div>
+                  <span className="px-3 py-1.5 rounded-lg bg-black/40 border border-amber-300/70 text-[#facc15] font-black text-sm">
+                    {GACHA_COST_TEN.toLocaleString()} G
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* 소환 결과 표시 영역 */}
+            {store.lastSummonResults && store.lastSummonResults.length > 0 && (
+              <div className="bg-[#141210] border-2 border-[#d4af37] rounded-xl p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-black text-[#facc15]">소환 결과 ({store.lastSummonResults.length}명)</h3>
+                  <button onClick={store.clearSummonResults} className="text-xs text-[#a89880] hover:text-white cursor-pointer">
+                    닫기
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                  {store.lastSummonResults.map((r) => (
+                    <div key={r.id} className={`p-3 rounded-xl border flex flex-col items-center text-center gap-1.5 ${GRADE_STYLE[r.pulledGrade]}`}>
+                      <span className="text-[11px] font-black tracking-wider">[{r.pulledGrade}]</span>
+                      <GeneralPortrait src={r.image} name={r.name} hanja={r.hanja} grade={r.pulledGrade} role={r.role} className="w-16 h-16" />
+                      <div className="text-sm font-black text-[#f3e5c8]">{r.name}</div>
+                      <div className="text-[10px] opacity-80">{r.role}</div>
+                      {r.outcome === 'new' && (
+                        <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-600/80 text-white font-bold">신규 합류!</span>
+                      )}
+                      {r.outcome === 'grade_up' && (
+                        <span className="text-[10px] px-2 py-0.5 rounded bg-amber-600/90 text-white font-bold">
+                          {r.previousGrade}→{r.pulledGrade} 자동승급 (+{r.shardsGained})
+                        </span>
+                      )}
+                      {r.outcome === 'shards' && (
+                        <span className="text-[10px] px-2 py-0.5 rounded bg-black/50 text-[#e8dcc4]">조각 +{r.shardsGained}</span>
+                      )}
+                      {r.outcome === 'universal_shards' && (
+                        <span className="text-[10px] px-2 py-0.5 rounded bg-rose-700/80 text-white font-bold">만능 조각 +{r.shardsGained}</span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 최근 소환 기록 */}
+            {store.summonHistory.length > 0 && (
+              <div className="bg-[#141210] border border-[#3a2e22] rounded-xl p-4 space-y-2">
+                <h3 className="text-xs font-black text-[#d4af37]">최근 소환 기록 (최대 30건)</h3>
+                <div className="flex flex-wrap gap-1.5">
+                  {store.summonHistory.map((h) => (
+                    <span key={h.id} className={`text-[11px] px-2 py-0.5 rounded border ${GRADE_STYLE[h.pulledGrade]}`}>
+                      [{h.pulledGrade}] {h.name}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 4. 장수 육성 & 120명 전체 도감 탭 */}
         {store.activeTab === 'generals' && selectedGen && (
           <div className="space-y-3">
-            {/* 상단 필터/도감 바 */}
             <div className="flex flex-wrap items-center justify-between gap-2 bg-[#141210] border border-[#3a2e22] rounded-xl p-2.5">
               <div className="flex gap-1.5">
                 <button
@@ -639,17 +762,26 @@ export default function App() {
             {genViewMode === 'codex' ? (
               <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2 max-h-[560px] overflow-y-auto pr-1">
                 {filteredCodexGens.map((m) => {
-                  const owned = ownedMasterSet.has(m.id);
+                  const ownedGen = ownedByMaster[m.id];
                   return (
                     <div
                       key={m.id}
                       className={`p-2 rounded-xl border flex flex-col items-center text-center gap-1.5 ${
-                        owned ? 'bg-[#1c1713] border-[#d4af37]/70' : 'bg-[#0e0c0a] border-stone-800 opacity-55 grayscale'
+                        ownedGen ? 'bg-[#1c1713] border-[#d4af37]/70' : 'bg-[#0e0c0a] border-stone-800 opacity-55 grayscale'
                       }`}
                     >
-                      <GeneralPortrait src={m.image} name={m.name} hanja={m.hanja} grade={m.initialGrade} role={m.role} className="w-14 h-14" />
+                      <GeneralPortrait
+                        src={m.image}
+                        name={m.name}
+                        hanja={m.hanja}
+                        grade={ownedGen ? ownedGen.grade : 'N'}
+                        role={m.role}
+                        className="w-14 h-14"
+                      />
                       <div className="text-xs font-black truncate w-full">{m.name}</div>
-                      <div className="text-[10px] text-[#d4af37]">{m.initialGrade} · {m.role}</div>
+                      <div className="text-[10px] text-[#d4af37]">
+                        {ownedGen ? `${ownedGen.grade} 보유` : '미보유'} · {m.role}
+                      </div>
                       <div className="text-[9px] text-[#a89880] truncate w-full">{m.skill.name}</div>
                     </div>
                   );
@@ -660,6 +792,7 @@ export default function App() {
                 <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-2.5 content-start max-h-[540px] overflow-y-auto pr-1">
                   {filteredOwnedGens.map((g) => {
                     const m = GENERAL_MAP[g.masterId];
+                    if (!m) return null;
                     const inParty = store.partyUids.includes(g.uid);
                     const isDispatched = store.dispatches.some((d) => d.generalUid === g.uid);
                     return (
@@ -686,11 +819,13 @@ export default function App() {
                 <div className="lg:col-span-5 bg-[#141210] border border-[#3a2e22] rounded-xl p-4 space-y-4">
                   {(() => {
                     const m = GENERAL_MAP[selectedGen.masterId];
+                    if (!m) return null;
                     const gIdx = GENERAL_GRADES.indexOf(selectedGen.grade);
                     const nextGrade = GENERAL_GRADES[gIdx + 1];
                     const stepCost = selectedGen.step < 3 ? STEP_COSTS[gIdx][selectedGen.step as 1 | 2] : null;
-                    const promCost = gIdx < 4 ? PROMOTE_COSTS[gIdx] : null;
+                    const promCost = gIdx < 4 ? GENERAL_PROMOTE_COSTS[gIdx] : null;
                     const inParty = store.partyUids.includes(selectedGen.uid);
+                    const combinedShards = selectedGen.shards + store.resources.universalShards;
                     return (
                       <>
                         <div className="flex items-center gap-3">
@@ -703,6 +838,37 @@ export default function App() {
                               {m.tags.map((t) => <span key={t} className="text-[10px] px-1.5 py-0.5 rounded bg-[#231d17] text-[#c8bba4]">#{t}</span>)}
                             </div>
                           </div>
+                        </div>
+
+                        {/* 등급 승급 로드맵 표시 (N -> R -> SR -> SSR -> UR) */}
+                        <div className="p-2.5 rounded-lg bg-[#0e0c0a] border border-[#2f261e] space-y-1.5">
+                          <div className="flex items-center justify-between text-[11px]">
+                            <span className="text-[#a89880]">승급 단계 (전원 UR 가능)</span>
+                            <span className="text-rose-300 font-bold">
+                              보유 조각 {selectedGen.shards} + 만능 {store.resources.universalShards}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-1 text-[10px]">
+                            {GENERAL_GRADES.map((gr, idx) => (
+                              <span
+                                key={gr}
+                                className={`flex-1 text-center py-0.5 rounded font-bold border ${
+                                  idx === gIdx
+                                    ? 'bg-[#991b1b] border-[#facc15] text-white'
+                                    : idx < gIdx
+                                    ? 'bg-[#2a2118] border-[#d4af37]/50 text-[#d4af37]'
+                                    : 'bg-black/40 border-stone-800 text-stone-500'
+                                }`}
+                              >
+                                {gr}
+                              </span>
+                            ))}
+                          </div>
+                          {promCost && (
+                            <div className="text-[10px] text-[#a89880]">
+                              {nextGrade} 승급 조건: 3단계 MAX + 승급석 {promCost.promoteStone} + 조각 {promCost.shards}개 (현재 합계 {combinedShards}개)
+                            </div>
+                          )}
                         </div>
 
                         <div className="flex gap-2">
@@ -721,7 +887,14 @@ export default function App() {
                               }}
                               className="flex-1 py-2 rounded bg-[#991b1b] hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
                             >
-                              {nextGrade} 등급 승급 (승급석 {promCost.promoteStone} / 조각 {promCost.shards})
+                              {nextGrade} 등급 승급
+                            </button>
+                          ) : selectedGen.shards > 0 ? (
+                            <button
+                              onClick={() => store.doConvertOverflowShards(selectedGen.uid)}
+                              className="flex-1 py-2 rounded bg-rose-800 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
+                            >
+                              초과 조각 {selectedGen.shards} → 만능 조각
                             </button>
                           ) : (
                             <span className="flex-1 py-2 text-center text-xs text-rose-400 font-bold">UR 최종 완성</span>
@@ -747,7 +920,7 @@ export default function App() {
                                   <div className="min-w-0">
                                     <div className="text-[10px] text-[#a89880]">{SLOT_KR[slot]}</div>
                                     <div className="font-bold truncate">{im ? im.name : '미착용'}</div>
-                                    {it && <div className="text-[10px] text-amber-300">{SET_KR[im!.setId]} · {it.step}/3</div>}
+                                    {it && im && <div className="text-[10px] text-amber-300">{SET_KR[im.setId]} · {it.step}/3</div>}
                                   </div>
                                 </div>
                               );
@@ -763,7 +936,7 @@ export default function App() {
           </div>
         )}
 
-        {/* 4. 장비 200종(8세트) · 옵션 이식 탭 */}
+        {/* 5. 장비 200종(8세트) · 옵션 이식 탭 */}
         {store.activeTab === 'items' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <div className="lg:col-span-7 space-y-2.5">
@@ -865,7 +1038,7 @@ export default function App() {
                       if (!g) return null;
                       return (
                         <button key={g.uid} onClick={() => store.doEquipItem(g.uid, selectedItem.uid)} className="px-2 py-1 rounded bg-[#231d17] border border-[#4a3b2c] text-xs cursor-pointer">
-                          {GENERAL_MAP[g.masterId].name}
+                          {GENERAL_MAP[g.masterId]?.name}
                         </button>
                       );
                     })}
@@ -906,7 +1079,7 @@ export default function App() {
           </div>
         )}
 
-        {/* 5. 사내 멀티플레이 탭 */}
+        {/* 6. 사내 멀티플레이 탭 */}
         {store.activeTab === 'social' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <div className="lg:col-span-7 space-y-4">
@@ -963,7 +1136,7 @@ export default function App() {
                       <div key={t.id} className="p-2.5 rounded-lg bg-[#0e0c0a] border border-[#2f261e] flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2.5 min-w-0">
                           {im && t.itemGrade && <ItemIcon src={im.image} name={im.name} grade={t.itemGrade} setId={im.setId} className="w-9 h-9" />}
-                          {gm && <GeneralPortrait src={gm.image} name={gm.name} hanja={gm.hanja} grade={gm.initialGrade} role={gm.role} className="w-9 h-9" />}
+                          {gm && <GeneralPortrait src={gm.image} name={gm.name} hanja={gm.hanja} grade="SR" role={gm.role} className="w-9 h-9" />}
                           <div className="min-w-0">
                             <div className="text-xs font-bold truncate">
                               {im ? `[${t.itemGrade}] ${im.name}` : `${gm?.name} 조각 ×${t.shardCount}`}
@@ -1060,21 +1233,21 @@ export default function App() {
         </div>
       )}
 
-      {/* 하단 내비게이션 */}
+      {/* 하단 내비게이션 (6탭) */}
       <nav className="sticky bottom-0 bg-[#141210] border-t border-[#3a2e22] px-2 py-2">
-        <div className="max-w-3xl mx-auto grid grid-cols-5 gap-1">
+        <div className="max-w-4xl mx-auto grid grid-cols-6 gap-1">
           {navItems.map((item) => (
             <button
               key={item.id}
               onClick={() => store.setActiveTab(item.id)}
-              className={`flex flex-col sm:flex-row items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
+              className={`flex flex-col sm:flex-row items-center justify-center gap-1 py-2 rounded-lg text-[11px] sm:text-xs font-bold transition cursor-pointer ${
                 store.activeTab === item.id
                   ? 'bg-[#991b1b]/30 text-[#facc15] border border-[#d4af37]/60'
                   : 'text-[#a89880] hover:bg-[#1f1a15]'
               }`}
             >
               {item.icon}
-              <span>{item.label}</span>
+              <span className="truncate">{item.label}</span>
             </button>
           ))}
         </div>

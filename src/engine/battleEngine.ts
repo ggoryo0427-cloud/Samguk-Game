@@ -41,6 +41,7 @@ export interface BattleUnit {
   team: 'ally' | 'enemy';
   position: 'front' | 'back';
   slotIndex: number;
+  grade: GeneralGrade;
   isBoss: boolean;
   master: GeneralMaster;
   stats: Stats;
@@ -90,7 +91,6 @@ export interface BattleState {
 const GENERAL_GRADE_MULT: Record<GeneralGrade, number> = { N: 1.0, R: 1.35, SR: 1.8, SSR: 2.4, UR: 3.2 };
 const ITEM_GRADE_MULT: Record<ItemGrade, number> = { COMMON: 1.0, RARE: 1.35, EPIC: 1.8, LEGENDARY: 2.4, MYTHIC: 3.2 };
 const STEP_MULT: Record<StepLevel, number> = { 1: 1.0, 2: 1.1, 3: 1.22 };
-const UR_CONVERGENCE_BONUS: Record<GeneralGrade, number> = { N: 1.15, R: 1.08, SR: 1.03, SSR: 1.0, UR: 1.0 };
 
 const REGION_LABEL: Record<RegionId, string> = {
   chibi_heat: '적벽 열기',
@@ -110,8 +110,7 @@ export function calculateUnitStats(
 ): { stats: Stats; activeSets: Partial<Record<SetId, number>>; itemEffects: ActiveItemEffect[] } {
   const gradeMult = GENERAL_GRADE_MULT[userGen.grade];
   const stepMult = STEP_MULT[userGen.step];
-  const urBonus = userGen.grade === 'UR' ? UR_CONVERGENCE_BONUS[master.initialGrade] : 1.0;
-  const totalMult = gradeMult * stepMult * urBonus;
+  const totalMult = gradeMult * stepMult;
 
   const stats: Stats = {
     hp: Math.round(master.baseStats.hp * totalMult),
@@ -259,6 +258,7 @@ export function createBattleState(params: {
         team,
         position,
         slotIndex: idx,
+        grade: input.grade,
         isBoss: Boolean(input.isBoss),
         master: input.master,
         stats,

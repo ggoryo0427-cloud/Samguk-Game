@@ -13,14 +13,14 @@ export function GeneralPortrait({
   src,
   name,
   hanja,
-  grade,
+  grade = 'N',
   role = '맹장',
   className = 'w-16 h-16',
 }: {
   src: string;
   name: string;
   hanja: string;
-  grade: string;
+  grade?: string;
   role?: string;
   className?: string;
 }) {

@@ -23,18 +23,19 @@ export async function loginWithNicknamePin(nickname: string, pin: string): Promi
     return { ok: false, nickname: cleanName, mode: 'local', message: '닉네임 2글자 이상과 숫자 4자리 PIN을 입력하세요.' };
   }
 
-  if (!isSupabaseConfigured || !supabase) {
+  const client = supabase;
+  if (!isSupabaseConfigured || !client) {
     return {
       ok: true,
       userId: `local_${cleanName}`,
       nickname: cleanName,
       mode: 'local',
-      message: `${cleanName}님(로컬 모드)으로 입장했습니다. (.env에 Supabase 키 입력 시 실서버 연동)`,
+      message: `${cleanName}님(로컬 모드)으로 입장했습니다. (Vercel 환경 변수 설정 시 실서버 연동)`,
     };
   }
 
   const pinHash = await hashPin(pin);
-  const { data: existing, error: fetchErr } = await supabase
+  const { data: existing, error: fetchErr } = await client
     .from('users')
     .select('id, nickname, pin_hash')
     .eq('nickname', cleanName)
@@ -51,7 +52,7 @@ export async function loginWithNicknamePin(nickname: string, pin: string): Promi
     return { ok: true, userId: existing.id, nickname: existing.nickname, mode: 'supabase', message: `${existing.nickname}님 다시 오셨군요!` };
   }
 
-  const { data: created, error: createErr } = await supabase
+  const { data: created, error: createErr } = await client
     .from('users')
     .insert({ nickname: cleanName, pin_hash: pinHash })
     .select('id, nickname')
@@ -65,9 +66,10 @@ export async function loginWithNicknamePin(nickname: string, pin: string): Promi
 }
 
 /** 실시간 득템 전광판 기록 전송 */
-export async function pushActivityFeed(userId: string | undefined, text: string) {
-  if (!isSupabaseConfigured || !supabase || !userId || userId.startsWith('local_')) return;
-  await supabase.from('activity_feed').insert({
+export async function pushActivityFeed(userId: string | undefined, text: string): Promise<void> {
+  const client = supabase;
+  if (!isSupabaseConfigured || !client || !userId || userId.startsWith('local_')) return;
+  await client.from('activity_feed').insert({
     type: 'drop',
     actor_id: userId,
     summary: { text },
@@ -76,8 +78,9 @@ export async function pushActivityFeed(userId: string | undefined, text: string)
 
 /** 실시간 전광판 구독 */
 export function subscribeActivityFeed(onNewFeed: (text: string) => void): () => void {
-  if (!isSupabaseConfigured || !supabase) return () => {};
-  const channel = supabase
+  const client = supabase;
+  if (!isSupabaseConfigured || !client) return () => {};
+  const channel = client
     .channel('samguk-activity-feed')
     .on(
       'postgres_changes',
@@ -90,6 +93,6 @@ export function subscribeActivityFeed(onNewFeed: (text: string) => void): () => 
     .subscribe();
 
   return () => {
-    supabase.removeChannel(channel);
+    void client.removeChannel(channel);
   };
 }

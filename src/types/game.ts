@@ -48,14 +48,14 @@ export interface BranchOption {
   value: number;
 }
 
+/** 모든 장수는 고정 등급이 없으며, 획득 등급과 무관하게 N -> R -> SR -> SSR -> UR 승급 가능 */
 export interface GeneralMaster {
   id: string;
   name: string;
   hanja: string;
   role: GeneralRole;
-  initialGrade: GeneralGrade;
   tags: TraitTag[];
-  image: string; // empty string uses rich ink-seal portrait
+  image: string;
   baseStats: Stats;
   skill: {
     name: string;
@@ -106,10 +106,10 @@ export interface NodeMaster {
   name: string;
   type: NodeType;
   tier: number;
-  x: number; // world map %
-  y: number; // world map %
-  rx: number; // region-focused map %
-  ry: number; // region-focused map %
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
   neighbors: string[];
   enemies: string[];
   bossGimmick?: 'iron_shield' | 'lightning_cc' | 'blood_reflect' | 'back_snipe' | 'speed_frenzy';
@@ -156,4 +156,17 @@ export interface TradeOffer {
   wantGold: number;
   status: 'open' | 'completed';
   createdAt: number;
+}
+
+export interface SummonResultEntry {
+  id: string;
+  masterId: string;
+  name: string;
+  hanja: string;
+  role: GeneralRole;
+  image: string;
+  pulledGrade: GeneralGrade;
+  outcome: 'new' | 'grade_up' | 'shards' | 'universal_shards';
+  previousGrade?: GeneralGrade;
+  shardsGained: number;
 }

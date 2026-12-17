@@ -3,13 +3,30 @@ import { persist } from 'zustand/middleware';
 import generalsRaw from '../data/generals.json';
 import itemsRaw from '../data/items.json';
 import nodesRaw from '../data/nodes.json';
-import type { DispatchSlot, GeneralMaster, ItemMaster, NodeMaster, RegionEnv, TradeOffer, UserGeneral, UserItem } from '../types/game';
+import type {
+  DispatchSlot,
+  GeneralMaster,
+  ItemMaster,
+  NodeMaster,
+  RegionEnv,
+  StepLevel,
+  SummonResultEntry,
+  TradeOffer,
+  UserGeneral,
+  UserItem,
+} from '../types/game';
 import { createBattleState, type BattleState, type DecreeId, type UnitSetupInput } from '../engine/battleEngine';
-import { createItemInstance, rollBattleRewards, type BattleDropResult } from '../engine/dropSystem';
+import { createItemInstance, rollBattleRewards, rollGachaGrade, rollTavernGrade, type BattleDropResult } from '../engine/dropSystem';
 import {
+  convertOverflowShardsToUniversal,
   dismantleItems,
+  GACHA_COST_ONE,
+  GACHA_COST_TEN,
+  GACHA_PITY_LIMIT,
+  mergeGeneralAcquisition,
   promoteGeneralGrade,
   promoteItemGrade,
+  TAVERN_COST,
   transplantSubstat,
   upgradeGeneralStep,
   upgradeItemStep,
@@ -26,7 +43,7 @@ export const GENERAL_MAP = Object.fromEntries(GENERALS.map((g) => [g.id, g]));
 export const ITEM_MAP = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
 export const NODE_MAP = Object.fromEntries(NODES.map((n) => [n.id, n]));
 
-export type GameTab = 'map' | 'battle' | 'generals' | 'items' | 'social';
+export type GameTab = 'map' | 'battle' | 'summon' | 'generals' | 'items' | 'social';
 
 export interface ActivityFeedItem {
   id: string;
@@ -45,11 +62,11 @@ export interface ColleagueProfile {
 }
 
 const INITIAL_GENERALS: UserGeneral[] = [
-  { uid: 'ug_1', masterId: 'gen_panfeng', grade: 'N', step: 1, shards: 15, equippedItems: {} },
-  { uid: 'ug_2', masterId: 'gen_zhangfei_drunk', grade: 'R', step: 1, shards: 10, equippedItems: {} },
-  { uid: 'ug_3', masterId: 'gen_zhugeliang_ot', grade: 'SR', step: 1, shards: 10, equippedItems: {} },
-  { uid: 'ug_4', masterId: 'gen_machao', grade: 'SR', step: 1, shards: 10, equippedItems: {} },
-  { uid: 'ug_5', masterId: 'gen_huatuo', grade: 'SR', step: 1, shards: 10, equippedItems: {} },
+  { uid: 'ug_1', masterId: 'gen_panfeng', grade: 'N', step: 1, shards: 10, equippedItems: {} },
+  { uid: 'ug_2', masterId: 'gen_zhangfei', grade: 'R', step: 1, shards: 10, equippedItems: {} },
+  { uid: 'ug_3', masterId: 'gen_zhugeliang', grade: 'SR', step: 1, shards: 10, equippedItems: {} },
+  { uid: 'ug_4', masterId: 'gen_machao', grade: 'R', step: 1, shards: 10, equippedItems: {} },
+  { uid: 'ug_5', masterId: 'gen_huatuo', grade: 'R', step: 1, shards: 10, equippedItems: {} },
 ];
 
 const INITIAL_ITEMS: UserItem[] = [
@@ -61,8 +78,8 @@ const INITIAL_ITEMS: UserItem[] = [
 ];
 
 const MOCK_COLLEAGUES: ColleagueProfile[] = [
-  { id: 'col_1', nickname: '김대리', title: '막타 도둑', raidMaxDamage: 24500, partyMasterIds: ['gen_panfeng', 'gen_lubu', 'gen_machao', 'gen_ganning', 'gen_diaochan'], grade: 'SR' },
-  { id: 'col_2', nickname: '박과장', title: '비주류 장인', raidMaxDamage: 19200, partyMasterIds: ['gen_zhangfei_drunk', 'gen_yanbaihu', 'gen_zhouyu', 'gen_zhugeliang_ot', 'gen_huatuo'], grade: 'SR' },
+  { id: 'col_1', nickname: '김대리', title: '전장 선봉', raidMaxDamage: 24500, partyMasterIds: ['gen_panfeng', 'gen_lubu', 'gen_machao', 'gen_ganning', 'gen_diaochan'], grade: 'SR' },
+  { id: 'col_2', nickname: '박과장', title: '책략가', raidMaxDamage: 19200, partyMasterIds: ['gen_zhangfei', 'gen_yanbaihu', 'gen_zhouyu', 'gen_zhugeliang', 'gen_huatuo'], grade: 'SR' },
   { id: 'col_3', nickname: '이팀장', title: '금손', raidMaxDamage: 31800, partyMasterIds: ['gen_panfeng', 'gen_xingdaorong', 'gen_caocao', 'gen_huangzhong', 'gen_liubei'], grade: 'SSR' },
 ];
 
@@ -99,6 +116,11 @@ interface GameStore {
   colleagues: ColleagueProfile[];
   feed: ActivityFeedItem[];
 
+  // 전체 장수 뽑기
+  pityCount: number;
+  lastSummonResults: SummonResultEntry[] | null;
+  summonHistory: SummonResultEntry[];
+
   setAuthUser: (userId: string | undefined, nickname: string, mode: 'local' | 'supabase') => void;
   setActiveTab: (tab: GameTab) => void;
   toggleBossKey: () => void;
@@ -106,6 +128,7 @@ interface GameStore {
   setSelectedNode: (nodeId: string) => void;
   toggleDecree: (decree: DecreeId) => void;
   clearToast: () => void;
+  clearSummonResults: () => void;
   pushExternalFeed: (text: string) => void;
 
   // 전투
@@ -115,7 +138,8 @@ interface GameStore {
   setActiveBattle: (b: BattleState | null) => void;
   finishBattle: (finalState: BattleState) => void;
 
-  // 객잔 & 파견
+  // 뽑기 · 객잔 · 파견
+  doSummonGenerals: (count: 1 | 10) => void;
   tavernRecruit: (nodeId: string) => void;
   assignDispatch: (nodeId: string, generalUid: string) => void;
   claimDispatch: (nodeId: string) => void;
@@ -123,6 +147,7 @@ interface GameStore {
   // 장수 · 장비 육성
   doUpgradeGeneralStep: (uid: string) => void;
   doPromoteGeneral: (uid: string, branchId?: string) => void;
+  doConvertOverflowShards: (uid: string) => void;
   togglePartyMember: (uid: string) => void;
   doEquipItem: (generalUid: string, itemUid: string) => void;
   doUpgradeItemStep: (itemUid: string) => void;
@@ -172,7 +197,7 @@ export const useGameStore = create<GameStore>()(
         unlockedNodeIds: ['chibi_1'],
         clearedNodeIds: [],
         selectedDecrees: [],
-        resources: { gold: 18000, enhanceStone: 60, promoteStone: 18, reforgeStone: 12 },
+        resources: { gold: 18000, enhanceStone: 60, promoteStone: 18, reforgeStone: 12, universalShards: 10 },
         generals: INITIAL_GENERALS,
         partyUids: INITIAL_GENERALS.map((g) => g.uid),
         items: INITIAL_ITEMS,
@@ -190,6 +215,9 @@ export const useGameStore = create<GameStore>()(
           { id: 'f1', text: '이팀장님이 [전설] 적토마(★속도+13)를 획득했습니다!', clap: 4, jealous: 7 },
           { id: 'f2', text: '김대리님이 1단계 사내 레이드 보스에 24,500 딜을 기록했습니다.', clap: 3, jealous: 1 },
         ],
+        pityCount: 0,
+        lastSummonResults: null,
+        summonHistory: [],
 
         setAuthUser: (userId, nickname, mode) => set({ userId, nickname, authMode: mode, toast: `${nickname}님으로 접속되었습니다.` }),
         setActiveTab: (tab) => set({ activeTab: tab }),
@@ -203,40 +231,103 @@ export const useGameStore = create<GameStore>()(
               : [...s.selectedDecrees, decree],
           })),
         clearToast: () => set({ toast: null }),
+        clearSummonResults: () => set({ lastSummonResults: null }),
         pushExternalFeed: (text) =>
           set((s) => ({
             feed: [{ id: `ext_${Date.now()}`, text, clap: 0, jealous: 0 }, ...s.feed].slice(0, 12),
           })),
 
-        // ── 객잔 주점 영입 (금화 3,000G → 해당 거점 출몰 장수 중 1명 영입 또는 조각 20개)
+        // ── 전체 120명 장수 뽑기 (1회 1,500G / 10회 13,500G, 천장 30회 SSR 확정)
+        doSummonGenerals: (count) => {
+          const { resources, generals, pityCount, summonHistory, nickname, userId, feed } = get();
+          const cost = count === 10 ? GACHA_COST_TEN : GACHA_COST_ONE;
+          if (resources.gold < cost) {
+            return set({ toast: `금화가 부족합니다 (${cost.toLocaleString()}G 필요).` });
+          }
+
+          let nextResources: PlayerResources = { ...resources, gold: resources.gold - cost };
+          let nextGenerals: UserGeneral[] = [...generals];
+          let nextPity = pityCount;
+          const results: SummonResultEntry[] = [];
+          let gotRPlusInTen = false;
+          let nextFeed = feed;
+
+          for (let i = 0; i < count; i++) {
+            nextPity += 1;
+            const forceSSR = nextPity >= GACHA_PITY_LIMIT;
+            const guaranteeRPlus = count === 10 && i === 9 && !gotRPlusInTen;
+            const pulledGrade = rollGachaGrade(guaranteeRPlus, forceSSR);
+
+            if (pulledGrade === 'SSR') {
+              nextPity = 0;
+              gotRPlusInTen = true;
+            } else if (pulledGrade === 'SR' || pulledGrade === 'R') {
+              gotRPlusInTen = true;
+            }
+
+            const pickedMaster = GENERALS[Math.floor(Math.random() * GENERALS.length)];
+            const merged = mergeGeneralAcquisition({
+              generals: nextGenerals,
+              resources: nextResources,
+              master: pickedMaster,
+              pulledGrade,
+              uidSuffix: `${Date.now().toString(36)}_${i}_${Math.random().toString(36).slice(2, 6)}`,
+            });
+            nextGenerals = merged.generals;
+            nextResources = merged.resources;
+            results.push(merged.entry);
+
+            if (pulledGrade === 'SSR') {
+              const msg = `${nickname}님이 천하 영웅 소환에서 [SSR] ${pickedMaster.name}을(를) 영입했습니다!`;
+              void pushActivityFeed(userId, msg);
+              nextFeed = [{ id: `f_${Date.now()}_${i}`, text: msg, clap: 0, jealous: 0 }, ...nextFeed].slice(0, 12);
+            }
+          }
+
+          set({
+            resources: nextResources,
+            generals: nextGenerals,
+            pityCount: nextPity,
+            lastSummonResults: results,
+            summonHistory: [...results, ...summonHistory].slice(0, 30),
+            feed: nextFeed,
+          });
+        },
+
+        // ── 객잔 주점 영입 (금화 2,500G -> 해당 거점 출몰 장수 N~SR 영입 / 자동 승급 / 조각 지급)
         tavernRecruit: (nodeId) => {
           const { resources, generals } = get();
           const node = NODE_MAP[nodeId];
           if (!node || node.type !== 'tavern') return;
-          const COST = 3000;
-          if (resources.gold < COST) return set({ toast: `주점 영입에는 금화 ${COST.toLocaleString()}G가 필요합니다.` });
+          if (resources.gold < TAVERN_COST) return set({ toast: `주점 영입에는 금화 ${TAVERN_COST.toLocaleString()}G가 필요합니다.` });
 
           const pool = node.enemies.length > 0 ? node.enemies : GENERALS.map((g) => g.id);
           const pickedId = pool[Math.floor(Math.random() * pool.length)];
           const master = GENERAL_MAP[pickedId];
-          const existing = generals.find((g) => g.masterId === pickedId);
+          const pulledGrade = rollTavernGrade();
 
-          if (existing) {
-            set({
-              resources: { ...resources, gold: resources.gold - COST },
-              generals: generals.map((g) => (g.uid === existing.uid ? { ...g, shards: g.shards + 20 } : g)),
-              toast: `[객잔] ${master.name}과(와) 술잔을 기울여 조각 +20개 획득!`,
-            });
-          } else {
-            set({
-              resources: { ...resources, gold: resources.gold - COST },
-              generals: [
-                ...generals,
-                { uid: `ug_${Date.now()}`, masterId: master.id, grade: master.initialGrade, step: 1, shards: 0, equippedItems: {} },
-              ],
-              toast: `[객잔] ${master.name} (${master.initialGrade})이(가) 아군에 합류했습니다!`,
-            });
-          }
+          const merged = mergeGeneralAcquisition({
+            generals,
+            resources: { ...resources, gold: resources.gold - TAVERN_COST },
+            master,
+            pulledGrade,
+            uidSuffix: `tv_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+          });
+
+          const msg =
+            merged.entry.outcome === 'new'
+              ? `[객잔] [${pulledGrade}] ${master.name}이(가) 아군에 합류했습니다!`
+              : merged.entry.outcome === 'grade_up'
+              ? `[객잔] ${master.name} 등급 자동 상승! (${merged.entry.previousGrade} → ${pulledGrade}, 조각 +${merged.entry.shardsGained})`
+              : merged.entry.outcome === 'universal_shards'
+              ? `[객잔] UR ${master.name} 중복 → 만능 조각 +${merged.entry.shardsGained}개 획득!`
+              : `[객잔] ${master.name} [${pulledGrade}] 중복 → 조각 +${merged.entry.shardsGained}개 획득!`;
+
+          set({
+            resources: merged.resources,
+            generals: merged.generals,
+            toast: msg,
+          });
         },
 
         // ── 거점 파견 (오프라인 방치형 재료 자동 누적)
@@ -264,7 +355,7 @@ export const useGameStore = create<GameStore>()(
           if (!gen || !node || !region) return;
 
           const elapsedMin = Math.max(1, Math.floor((Date.now() - slot.startedAt) / 60000));
-          const cappedMin = Math.min(480, elapsedMin); // 최대 8시간 누적
+          const cappedMin = Math.min(480, elapsedMin);
           const master = GENERAL_MAP[gen.masterId];
           const hasTagBonus = master.tags.some((t) => region.bonusTags.includes(t));
           const mult = (1 + node.tier * 0.2) * (hasTagBonus ? 1.5 : 1.0);
@@ -294,7 +385,7 @@ export const useGameStore = create<GameStore>()(
             uid: `en_${idx}_${mId}`,
             master: GENERAL_MAP[mId],
             grade: enemyGrade,
-            step: Math.min(3, Math.max(1, node.tier - 1)) as 1 | 2 | 3,
+            step: Math.min(3, Math.max(1, node.tier - 1)) as StepLevel,
             isBoss: node.type === 'boss' && idx === 0,
           }));
           const battle = createBattleState({
@@ -314,7 +405,7 @@ export const useGameStore = create<GameStore>()(
             uid: `raid_${idx}`,
             master: GENERAL_MAP[mId],
             grade: raidStage >= 2 ? 'SSR' : 'SR',
-            step: 3,
+            step: 3 as StepLevel,
             isBoss: idx === 0,
           }));
           const battle = createBattleState({
@@ -334,7 +425,7 @@ export const useGameStore = create<GameStore>()(
             uid: `duel_${idx}`,
             master: GENERAL_MAP[mId],
             grade: col.grade,
-            step: 2,
+            step: 2 as StepLevel,
           }));
           const battle = createBattleState({
             allies: buildAllyInputs(),
@@ -385,25 +476,42 @@ export const useGameStore = create<GameStore>()(
             decrees: selectedDecrees,
             allItems: ITEMS,
             allGenerals: GENERALS,
-            ownedGeneralMasterIds: generals.map((g) => g.masterId),
             isBountifulRegion: node.regionId === 'chibi_heat',
           });
 
-          const nextGenerals = [...generals];
+          let nextResources: PlayerResources = {
+            ...resources,
+            gold: resources.gold + drop.gold,
+            enhanceStone: resources.enhanceStone + drop.enhanceStone,
+            promoteStone: resources.promoteStone + drop.promoteStone,
+            reforgeStone: resources.reforgeStone + drop.reforgeStone,
+          };
+          let nextGenerals: UserGeneral[] = [...generals];
+          let finalDrop: BattleDropResult = drop;
+
           if (drop.capturedGeneral) {
-            if (drop.capturedGeneral.isDuplicate) {
-              const idx = nextGenerals.findIndex((g) => g.masterId === drop.capturedGeneral!.masterId);
-              if (idx >= 0) nextGenerals[idx] = { ...nextGenerals[idx], shards: nextGenerals[idx].shards + drop.capturedGeneral.shardsGained };
-            } else {
-              const master = GENERAL_MAP[drop.capturedGeneral.masterId];
-              nextGenerals.push({
-                uid: `ug_${Date.now()}`,
-                masterId: master.id,
-                grade: master.initialGrade,
-                step: 1,
-                shards: 0,
-                equippedItems: {},
+            const master = GENERAL_MAP[drop.capturedGeneral.masterId];
+            if (master) {
+              const merged = mergeGeneralAcquisition({
+                generals: nextGenerals,
+                resources: nextResources,
+                master,
+                pulledGrade: drop.capturedGeneral.grade,
+                uidSuffix: `cap_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
               });
+              nextGenerals = merged.generals;
+              nextResources = merged.resources;
+              finalDrop = {
+                ...drop,
+                capturedGeneral: {
+                  masterId: master.id,
+                  name: master.name,
+                  grade: drop.capturedGeneral.grade,
+                  outcome: merged.entry.outcome,
+                  previousGrade: merged.entry.previousGrade,
+                  shardsGained: merged.entry.shardsGained,
+                },
+              };
             }
           }
 
@@ -418,17 +526,12 @@ export const useGameStore = create<GameStore>()(
           }
 
           set({
-            resources: {
-              gold: resources.gold + drop.gold,
-              enhanceStone: resources.enhanceStone + drop.enhanceStone,
-              promoteStone: resources.promoteStone + drop.promoteStone,
-              reforgeStone: resources.reforgeStone + drop.reforgeStone,
-            },
+            resources: nextResources,
             items: [...drop.droppedItems, ...items],
             generals: nextGenerals,
             unlockedNodeIds: nextUnlocked,
             clearedNodeIds: nextCleared,
-            lastDrop: drop,
+            lastDrop: finalDrop,
             feed: nextFeed,
           });
         },
@@ -448,7 +551,25 @@ export const useGameStore = create<GameStore>()(
           if (!target) return;
           const res = promoteGeneralGrade(target, resources, branchId);
           if (!res.ok) return set({ toast: res.error });
-          set({ generals: generals.map((g) => (g.uid === uid ? res.general : g)), resources: res.resources, toast: `${GENERAL_MAP[target.masterId].name} ${res.general.grade} 등급 승급 완료!` });
+          const uniNote = res.usedUniversalShards > 0 ? ` (만능 조각 ${res.usedUniversalShards}개 사용)` : '';
+          set({
+            generals: generals.map((g) => (g.uid === uid ? res.general : g)),
+            resources: res.resources,
+            toast: `${GENERAL_MAP[target.masterId].name} ${res.general.grade} 등급 승급 완료!${uniNote}`,
+          });
+        },
+
+        doConvertOverflowShards: (uid) => {
+          const { generals, resources } = get();
+          const target = generals.find((g) => g.uid === uid);
+          if (!target) return;
+          const res = convertOverflowShardsToUniversal(target, resources);
+          if (!res.ok) return set({ toast: res.error });
+          set({
+            generals: generals.map((g) => (g.uid === uid ? res.general : g)),
+            resources: res.resources,
+            toast: `초과 조각 ${res.converted}개를 만능 조각으로 전환했습니다!`,
+          });
         },
 
         togglePartyMember: (uid) => {
@@ -537,7 +658,7 @@ export const useGameStore = create<GameStore>()(
           });
         },
 
-        // ── 사내 1:1 교환 게시판
+        // ── 사내 1:1 교환 게시판 (고정 등급 없이 N 등급/조각으로 합류 -> 승급 가능)
         postItemTrade: (itemUid, wantGold) => {
           const { items, trades, nickname } = get();
           const target = items.find((i) => i.uid === itemUid);
@@ -579,9 +700,19 @@ export const useGameStore = create<GameStore>()(
           } else if (offer.offerType === 'shards' && offer.generalMasterId && offer.shardCount) {
             const existing = generals.find((g) => g.masterId === offer.generalMasterId);
             const gm = GENERAL_MAP[offer.generalMasterId];
-            const nextGens = existing
+            const nextGens: UserGeneral[] = existing
               ? generals.map((g) => (g.uid === existing.uid ? { ...g, shards: g.shards + offer.shardCount! } : g))
-              : [...generals, { uid: `ug_${Date.now()}`, masterId: gm.id, grade: gm.initialGrade, step: 1, shards: offer.shardCount, equippedItems: {} }];
+              : [
+                  ...generals,
+                  {
+                    uid: `ug_${Date.now()}`,
+                    masterId: gm.id,
+                    grade: 'N',
+                    step: 1 as StepLevel,
+                    shards: offer.shardCount,
+                    equippedItems: {},
+                  },
+                ];
             set({
               resources: { ...resources, gold: resources.gold - offer.wantGold },
               generals: nextGens,
@@ -597,6 +728,6 @@ export const useGameStore = create<GameStore>()(
           })),
       };
     },
-    { name: 'samguk-web-v5' }
+    { name: 'samguk-web-v6' }
   )
 );

@@ -32,6 +32,40 @@ const SUBSTAT_POOL: { stat: StatKey; common: [number, number]; high: [number, nu
 const randInt = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
 const genUid = (p: string) => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 
+/** 전체 장수 뽑기용 독립 등급 확률 (N 50% / R 30% / SR 15% / SSR 5%) */
+export function rollGachaGrade(guaranteeRPlus = false, forceSSR = false): GeneralGrade {
+  if (forceSSR) return 'SSR';
+  const r = Math.random() * 100;
+  if (r < 5) return 'SSR';
+  if (r < 20) return 'SR';
+  if (r < 50) return 'R';
+  return guaranteeRPlus ? 'R' : 'N';
+}
+
+/** 객잔 영입용 등급 확률 (N 50% / R 35% / SR 15%) */
+export function rollTavernGrade(): GeneralGrade {
+  const r = Math.random() * 100;
+  if (r < 15) return 'SR';
+  if (r < 50) return 'R';
+  return 'N';
+}
+
+/** 거점 티어 기반 포획 등급 (장수 종류와 무관하게 거점 난이도로만 결정) */
+export function rollCaptureGrade(nodeTier: number): GeneralGrade {
+  const r = Math.random() * 100;
+  if (nodeTier >= 5) {
+    if (r < 15) return 'SSR';
+    if (r < 55) return 'SR';
+    return 'R';
+  }
+  if (nodeTier >= 3) {
+    if (r < 15) return 'SR';
+    if (r < 60) return 'R';
+    return 'N';
+  }
+  return r < 25 ? 'R' : 'N';
+}
+
 export function rollSubstat(goldChancePercent: number, excludeStats: StatKey[] = []): Substat {
   const cands = SUBSTAT_POOL.filter((e) => !excludeStats.includes(e.stat));
   const picked = (cands.length > 0 ? cands : SUBSTAT_POOL)[randInt(0, (cands.length > 0 ? cands : SUBSTAT_POOL).length - 1)];
@@ -52,15 +86,20 @@ export function createItemInstance(master: ItemMaster, grade: ItemGrade, goldCha
   return { uid: genUid('item'), masterId: master.id, grade, step: 1, substats, isLocked: false };
 }
 
-const DUPLICATE_SHARDS: Record<GeneralGrade, number> = { N: 15, R: 20, SR: 25, SSR: 30, UR: 30 };
-
 export interface BattleDropResult {
   gold: number;
   enhanceStone: number;
   promoteStone: number;
   reforgeStone: number;
   droppedItems: UserItem[];
-  capturedGeneral?: { masterId: string; name: string; isDuplicate: boolean; shardsGained: number };
+  capturedGeneral?: {
+    masterId: string;
+    name: string;
+    grade: GeneralGrade;
+    outcome: 'new' | 'grade_up' | 'shards' | 'universal_shards';
+    previousGrade?: GeneralGrade;
+    shardsGained: number;
+  };
 }
 
 export function rollBattleRewards(params: {
@@ -68,7 +107,6 @@ export function rollBattleRewards(params: {
   decrees: DecreeId[];
   allItems: ItemMaster[];
   allGenerals: GeneralMaster[];
-  ownedGeneralMasterIds: string[];
   isBountifulRegion?: boolean;
 }): BattleDropResult {
   const risk = calculateRiskLevel(params.decrees);
@@ -82,7 +120,7 @@ export function rollBattleRewards(params: {
   const rewardMult = (1 + 0.25 * params.node.tier) * (1 + 0.18 * risk);
   const bossBonus = params.node.type === 'boss' ? 1.5 : 1.0;
 
-  const gold = Math.round(450 * rewardMult * bossBonus);
+  const gold = Math.round(520 * rewardMult * bossBonus);
   const enhanceStone = Math.max(2, Math.round(4 * rewardMult * bossBonus));
   const promoteStone = Math.round((params.node.type === 'boss' ? 3 : 1) * (1 + risk * 0.2) * (params.isBountifulRegion ? 2 : 1));
   const reforgeStone = Math.random() < 0.35 + risk * 0.05 ? randInt(1, 2) : 0;
@@ -103,16 +141,16 @@ export function rollBattleRewards(params: {
   }
 
   let capturedGeneral: BattleDropResult['capturedGeneral'];
-  if (params.node.enemies.length > 0 && Math.random() * 100 < 20 + risk * 2) {
+  if (params.node.enemies.length > 0 && Math.random() * 100 < 25 + risk * 2) {
     const pickedId = params.node.enemies[randInt(0, params.node.enemies.length - 1)];
     const genMaster = params.allGenerals.find((g) => g.id === pickedId);
     if (genMaster) {
-      const isDuplicate = params.ownedGeneralMasterIds.includes(genMaster.id);
       capturedGeneral = {
         masterId: genMaster.id,
         name: genMaster.name,
-        isDuplicate,
-        shardsGained: isDuplicate ? DUPLICATE_SHARDS[genMaster.initialGrade] : 0,
+        grade: rollCaptureGrade(params.node.tier),
+        outcome: 'new',
+        shardsGained: 0,
       };
     }
   }

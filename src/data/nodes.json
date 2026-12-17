@@ -109,7 +109,7 @@
       "enemies": [
         "gen_panfeng",
         "gen_xingdaorong",
-        "gen_zhugeliang_ot"
+        "gen_zhugeliang"
       ]
     },
     {
@@ -128,7 +128,7 @@
         "chibi_5"
       ],
       "enemies": [
-        "gen_zhangfei_drunk",
+        "gen_zhangfei",
         "gen_lubu",
         "gen_zhouyu"
       ]
@@ -1541,7 +1541,7 @@
       "enemies": [
         "gen_xusheng",
         "gen_haozhao",
-        "gen_xunyu_ot"
+        "gen_jushou"
       ]
     },
     {
@@ -1558,8 +1558,8 @@
         "jingzhou_9"
       ],
       "enemies": [
-        "gen_xuchu_diet",
-        "gen_guojia_leave",
+        "gen_huangquan",
+        "gen_xurong",
         "gen_liushan",
         "gen_panfeng",
         "gen_xingdaorong"
@@ -1648,7 +1648,7 @@
       "enemies": [
         "gen_xusheng",
         "gen_haozhao",
-        "gen_xunyu_ot"
+        "gen_jushou"
       ]
     },
     {
@@ -1668,8 +1668,8 @@
         "luoyang_8"
       ],
       "enemies": [
-        "gen_xuchu_diet",
-        "gen_guojia_leave",
+        "gen_huangquan",
+        "gen_xurong",
         "gen_liushan"
       ]
     },
@@ -1690,7 +1690,7 @@
       "enemies": [
         "gen_panfeng",
         "gen_xingdaorong",
-        "gen_zhugeliang_ot"
+        "gen_zhugeliang"
       ]
     },
     {
@@ -1709,7 +1709,7 @@
         "luoyang_9"
       ],
       "enemies": [
-        "gen_zhangfei_drunk",
+        "gen_zhangfei",
         "gen_lubu",
         "gen_zhouyu"
       ]
