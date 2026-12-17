@@ -1,0 +1,161 @@
+import type { GeneralGrade, GeneralMaster, ItemGrade, ItemMaster, NodeMaster, StatKey, Substat, UserItem } from '../types/game';
+import type { DecreeId } from './battleEngine';
+
+export const DECREE_META: { id: DecreeId; label: string; desc: string; risk: number }[] = [
+  { id: 'enemy_atk_up', label: '적군 사기 진작', desc: '적 전체 공격력 +25%', risk: 1 },
+  { id: 'heal_down', label: '군량 보급 차단', desc: '아군 회복 효과 -60%', risk: 1 },
+  { id: 'turn_limit_10', label: '속전속결 군령', desc: '10라운드 이내 미격파 시 패배', risk: 2 },
+  { id: 'enemy_res_up', label: '적군 강철 의지', desc: '적 효과저항 +50%', risk: 2 },
+  { id: 'front_def_down', label: '배수진 강행', desc: '아군 전열 방어력 -35%', risk: 2 },
+  { id: 'crit_dmg_half', label: '둔기 제한령', desc: '아군 치명타 피해 절반 감소', risk: 3 },
+];
+
+export const SUBSTAT_SLOTS_BY_GRADE: Record<ItemGrade, number> = {
+  COMMON: 0, RARE: 1, EPIC: 2, LEGENDARY: 3, MYTHIC: 4,
+};
+
+export function calculateRiskLevel(decrees: DecreeId[]): number {
+  return Math.min(10, decrees.reduce((sum, id) => sum + (DECREE_META.find((d) => d.id === id)?.risk ?? 0), 0));
+}
+
+const SUBSTAT_POOL: { stat: StatKey; common: [number, number]; high: [number, number]; gold: [number, number] }[] = [
+  { stat: 'hp', common: [60, 110], high: [120, 180], gold: [200, 280] },
+  { stat: 'atk', common: [8, 15], high: [16, 25], gold: [28, 40] },
+  { stat: 'def', common: [7, 13], high: [14, 22], gold: [25, 36] },
+  { stat: 'spd', common: [3, 5], high: [6, 9], gold: [10, 14] },
+  { stat: 'critRate', common: [3, 5], high: [6, 9], gold: [10, 14] },
+  { stat: 'critDmg', common: [6, 11], high: [12, 18], gold: [20, 28] },
+  { stat: 'effHit', common: [4, 8], high: [9, 14], gold: [16, 24] },
+  { stat: 'effRes', common: [4, 8], high: [9, 14], gold: [16, 24] },
+];
+
+const randInt = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
+const genUid = (p: string) => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+
+/** 전체 장수 뽑기용 독립 등급 확률 (N 50% / R 30% / SR 15% / SSR 5%) */
+export function rollGachaGrade(guaranteeRPlus = false, forceSSR = false): GeneralGrade {
+  if (forceSSR) return 'SSR';
+  const r = Math.random() * 100;
+  if (r < 5) return 'SSR';
+  if (r < 20) return 'SR';
+  if (r < 50) return 'R';
+  return guaranteeRPlus ? 'R' : 'N';
+}
+
+/** 객잔 영입용 등급 확률 (N 50% / R 35% / SR 15%) */
+export function rollTavernGrade(): GeneralGrade {
+  const r = Math.random() * 100;
+  if (r < 15) return 'SR';
+  if (r < 50) return 'R';
+  return 'N';
+}
+
+/** 거점 티어 기반 포획 등급 (장수 종류와 무관하게 거점 난이도로만 결정) */
+export function rollCaptureGrade(nodeTier: number): GeneralGrade {
+  const r = Math.random() * 100;
+  if (nodeTier >= 5) {
+    if (r < 15) return 'SSR';
+    if (r < 55) return 'SR';
+    return 'R';
+  }
+  if (nodeTier >= 3) {
+    if (r < 15) return 'SR';
+    if (r < 60) return 'R';
+    return 'N';
+  }
+  return r < 25 ? 'R' : 'N';
+}
+
+export function rollSubstat(goldChancePercent: number, excludeStats: StatKey[] = []): Substat {
+  const cands = SUBSTAT_POOL.filter((e) => !excludeStats.includes(e.stat));
+  const picked = (cands.length > 0 ? cands : SUBSTAT_POOL)[randInt(0, (cands.length > 0 ? cands : SUBSTAT_POOL).length - 1)];
+  const r = Math.random() * 100;
+  const tier: Substat['tier'] = r < goldChancePercent ? 'gold' : r < goldChancePercent + 28 ? 'high' : 'common';
+  const [min, max] = picked[tier];
+  return { stat: picked.stat, value: randInt(min, max), tier };
+}
+
+export function createItemInstance(master: ItemMaster, grade: ItemGrade, goldChancePercent: number): UserItem {
+  const substats: Substat[] = [];
+  const used: StatKey[] = [];
+  for (let i = 0; i < SUBSTAT_SLOTS_BY_GRADE[grade]; i++) {
+    const s = rollSubstat(goldChancePercent, used);
+    substats.push(s);
+    used.push(s.stat);
+  }
+  return { uid: genUid('item'), masterId: master.id, grade, step: 1, substats, isLocked: false };
+}
+
+export interface BattleDropResult {
+  gold: number;
+  enhanceStone: number;
+  promoteStone: number;
+  reforgeStone: number;
+  droppedItems: UserItem[];
+  capturedGeneral?: {
+    masterId: string;
+    name: string;
+    grade: GeneralGrade;
+    outcome: 'new' | 'grade_up' | 'shards' | 'universal_shards';
+    previousGrade?: GeneralGrade;
+    shardsGained: number;
+  };
+}
+
+export function rollBattleRewards(params: {
+  node: NodeMaster;
+  decrees: DecreeId[];
+  allItems: ItemMaster[];
+  allGenerals: GeneralMaster[];
+  isBountifulRegion?: boolean;
+  warRoomBonusPct?: number;
+  forgeGoldBonus?: number;
+}): BattleDropResult {
+  const risk = calculateRiskLevel(params.decrees);
+  const rates =
+    risk >= 10 ? { common: 0, rare: 25, epic: 50, legendary: 25, goldOption: 30 } :
+    risk >= 7  ? { common: 10, rare: 35, epic: 40, legendary: 15, goldOption: 18 } :
+    risk >= 3  ? { common: 30, rare: 45, epic: 21, legendary: 4, goldOption: 8 } :
+    risk >= 1  ? { common: 48, rare: 38, epic: 12, legendary: 2, goldOption: 5 } :
+                 { common: 65, rare: 30, epic: 5, legendary: 0, goldOption: 2 };
+
+  const rewardMult = (1 + 0.25 * params.node.tier) * (1 + 0.18 * risk) * (1 + (params.warRoomBonusPct ?? 0) / 100);
+  const bossBonus = params.node.type === 'boss' ? 1.5 : 1.0;
+
+  const gold = Math.round(520 * rewardMult * bossBonus);
+  const enhanceStone = Math.max(2, Math.round(4 * rewardMult * bossBonus));
+  const promoteStone = Math.round((params.node.type === 'boss' ? 3 : 1) * (1 + risk * 0.2) * (params.isBountifulRegion ? 2 : 1));
+  const reforgeStone = Math.random() < 0.35 + risk * 0.05 ? randInt(1, 2) : 0;
+
+  let dropCount = params.node.type === 'boss' ? 2 : 1;
+  if (risk >= 5 && Math.random() < 0.5) dropCount += 1;
+  if (params.isBountifulRegion && Math.random() < 0.3) dropCount += 1;
+
+  const droppedItems: UserItem[] = [];
+  for (let i = 0; i < dropCount; i++) {
+    const master = params.allItems[randInt(0, params.allItems.length - 1)];
+    const r = Math.random() * 100;
+    const grade: ItemGrade =
+      r < rates.legendary ? 'LEGENDARY' :
+      r < rates.legendary + rates.epic ? 'EPIC' :
+      r < rates.legendary + rates.epic + rates.rare ? 'RARE' : 'COMMON';
+    droppedItems.push(createItemInstance(master, grade, rates.goldOption + (params.forgeGoldBonus ?? 0)));
+  }
+
+  let capturedGeneral: BattleDropResult['capturedGeneral'];
+  if (params.node.enemies.length > 0 && Math.random() * 100 < 25 + risk * 2) {
+    const pickedId = params.node.enemies[randInt(0, params.node.enemies.length - 1)];
+    const genMaster = params.allGenerals.find((g) => g.id === pickedId);
+    if (genMaster) {
+      capturedGeneral = {
+        masterId: genMaster.id,
+        name: genMaster.name,
+        grade: rollCaptureGrade(params.node.tier),
+        outcome: 'new',
+        shardsGained: 0,
+      };
+    }
+  }
+
+  return { gold, enhanceStone, promoteStone, reforgeStone, droppedItems, capturedGeneral };
+}

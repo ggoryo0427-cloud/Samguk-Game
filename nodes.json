@@ -1,0 +1,1782 @@
+{
+  "regions": [
+    {
+      "id": "chibi_heat",
+      "name": "적벽 화구 (열기)",
+      "shortName": "적벽",
+      "desc": "화상·독 도트 피해 +50%, 모든 회복 효과 -30%",
+      "bonusTags": [
+        "지략",
+        "풍류"
+      ],
+      "accentColor": "#ef4444"
+    },
+    {
+      "id": "xiliang_gale",
+      "name": "서량 초원 (광풍)",
+      "shortName": "서량",
+      "desc": "속도 130 이상 장수 공격력 +25%, 치명타율 +15%",
+      "bonusTags": [
+        "광기",
+        "야심"
+      ],
+      "accentColor": "#06b6d4"
+    },
+    {
+      "id": "hanzhong_fog",
+      "name": "한중 협곡 (안개)",
+      "shortName": "한중",
+      "desc": "평타 20% 빗나감, 필살기(비기) 피해 +30%",
+      "bonusTags": [
+        "지략",
+        "기인"
+      ],
+      "accentColor": "#a78bfa"
+    },
+    {
+      "id": "nanman_swamp",
+      "name": "남만 독늪 (독기)",
+      "shortName": "남만",
+      "desc": "매 라운드 전체 독 피해(체력 4%), 효과적중 +25%",
+      "bonusTags": [
+        "기인",
+        "대식가"
+      ],
+      "accentColor": "#22c55e"
+    },
+    {
+      "id": "youzhou_frost",
+      "name": "유주 설원 (한파)",
+      "shortName": "유주",
+      "desc": "전체 속도 -15%, 방어력 +20%, 기절 확률 +20%",
+      "bonusTags": [
+        "노장",
+        "의리"
+      ],
+      "accentColor": "#38bdf8"
+    },
+    {
+      "id": "guandu_wall",
+      "name": "관도 성벽 (공성)",
+      "shortName": "관도",
+      "desc": "전열 방어력 +35%, 전투 시작 시 전열 보호막 15%",
+      "bonusTags": [
+        "의리",
+        "야심"
+      ],
+      "accentColor": "#f59e0b"
+    },
+    {
+      "id": "jingzhou_rain",
+      "name": "형주 수로 (강우)",
+      "shortName": "형주",
+      "desc": "화상 피해 -30%, 회복량 +30%, 매 라운드 분노 +10",
+      "bonusTags": [
+        "풍류",
+        "노장"
+      ],
+      "accentColor": "#3b82f6"
+    },
+    {
+      "id": "luoyang_night",
+      "name": "낙양 폐허 (야습)",
+      "shortName": "낙양",
+      "desc": "치명타율 +20%, 치명타 피해 +30%, 후열 공격력 +20%",
+      "bonusTags": [
+        "광기",
+        "풍류"
+      ],
+      "accentColor": "#f43f5e"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "chibi_1",
+      "regionId": "chibi_heat",
+      "name": "중원 교차로",
+      "type": "battle",
+      "tier": 1,
+      "x": 59,
+      "y": 66,
+      "rx": 12,
+      "ry": 50,
+      "neighbors": [
+        "chibi_2",
+        "chibi_3",
+        "luoyang_1",
+        "jingzhou_1"
+      ],
+      "enemies": [
+        "gen_panfeng",
+        "gen_xingdaorong",
+        "gen_zhugeliang"
+      ]
+    },
+    {
+      "id": "chibi_2",
+      "regionId": "chibi_heat",
+      "name": "화구 전초기지",
+      "type": "battle",
+      "tier": 2,
+      "x": 63,
+      "y": 60,
+      "rx": 26,
+      "ry": 32,
+      "neighbors": [
+        "chibi_1",
+        "chibi_4",
+        "chibi_5"
+      ],
+      "enemies": [
+        "gen_zhangfei",
+        "gen_lubu",
+        "gen_zhouyu"
+      ]
+    },
+    {
+      "id": "chibi_3",
+      "regionId": "chibi_heat",
+      "name": "강변 객잔",
+      "type": "tavern",
+      "tier": 2,
+      "x": 63,
+      "y": 72,
+      "rx": 26,
+      "ry": 68,
+      "neighbors": [
+        "chibi_1",
+        "chibi_5",
+        "chibi_6"
+      ],
+      "enemies": [
+        "gen_machao",
+        "gen_ganning",
+        "gen_huatuo"
+      ]
+    },
+    {
+      "id": "chibi_4",
+      "regionId": "chibi_heat",
+      "name": "염초 채굴지",
+      "type": "dispatch",
+      "tier": 3,
+      "x": 67,
+      "y": 57,
+      "rx": 42,
+      "ry": 22,
+      "neighbors": [
+        "chibi_2",
+        "chibi_7"
+      ],
+      "enemies": [
+        "gen_diaochan",
+        "gen_zuoci",
+        "gen_huangzhong"
+      ]
+    },
+    {
+      "id": "chibi_5",
+      "regionId": "chibi_heat",
+      "name": "오림 화선창",
+      "type": "battle",
+      "tier": 3,
+      "x": 68,
+      "y": 66,
+      "rx": 42,
+      "ry": 50,
+      "neighbors": [
+        "chibi_2",
+        "chibi_3",
+        "chibi_7",
+        "chibi_8"
+      ],
+      "enemies": [
+        "gen_caocao",
+        "gen_liubei",
+        "gen_yanbaihu"
+      ]
+    },
+    {
+      "id": "chibi_6",
+      "regionId": "chibi_heat",
+      "name": "하구 나루터",
+      "type": "dispatch",
+      "tier": 3,
+      "x": 67,
+      "y": 75,
+      "rx": 42,
+      "ry": 78,
+      "neighbors": [
+        "chibi_3",
+        "chibi_8"
+      ],
+      "enemies": [
+        "gen_guanyu",
+        "gen_zhaoyun",
+        "gen_zhugeliang"
+      ]
+    },
+    {
+      "id": "chibi_7",
+      "regionId": "chibi_heat",
+      "name": "동남풍 제단",
+      "type": "battle",
+      "tier": 4,
+      "x": 72,
+      "y": 60,
+      "rx": 60,
+      "ry": 32,
+      "neighbors": [
+        "chibi_4",
+        "chibi_5",
+        "chibi_9"
+      ],
+      "enemies": [
+        "gen_simayi",
+        "gen_sunquan",
+        "gen_sunce"
+      ]
+    },
+    {
+      "id": "chibi_8",
+      "regionId": "chibi_heat",
+      "name": "적벽 연환진",
+      "type": "battle",
+      "tier": 4,
+      "x": 72,
+      "y": 72,
+      "rx": 60,
+      "ry": 68,
+      "neighbors": [
+        "chibi_5",
+        "chibi_6",
+        "chibi_9"
+      ],
+      "enemies": [
+        "gen_taishici",
+        "gen_zhangliao",
+        "gen_xiahoudun"
+      ]
+    },
+    {
+      "id": "chibi_9",
+      "regionId": "chibi_heat",
+      "name": "화용도 협로",
+      "type": "battle",
+      "tier": 5,
+      "x": 76,
+      "y": 66,
+      "rx": 76,
+      "ry": 50,
+      "neighbors": [
+        "chibi_7",
+        "chibi_8",
+        "chibi_10"
+      ],
+      "enemies": [
+        "gen_xiahouyuan",
+        "gen_xuchu",
+        "gen_dianwei"
+      ]
+    },
+    {
+      "id": "chibi_10",
+      "regionId": "chibi_heat",
+      "name": "적벽 대성채",
+      "type": "boss",
+      "tier": 5,
+      "x": 79,
+      "y": 64,
+      "rx": 90,
+      "ry": 50,
+      "neighbors": [
+        "chibi_9"
+      ],
+      "enemies": [
+        "gen_guojia",
+        "gen_xunyu",
+        "gen_jiaxu",
+        "gen_pangtong",
+        "gen_xushu"
+      ],
+      "bossGimmick": "blood_reflect"
+    },
+    {
+      "id": "xiliang_1",
+      "regionId": "xiliang_gale",
+      "name": "관중 관문",
+      "type": "battle",
+      "tier": 1,
+      "x": 13,
+      "y": 34,
+      "rx": 12,
+      "ry": 50,
+      "neighbors": [
+        "xiliang_2",
+        "xiliang_3",
+        "luoyang_1",
+        "hanzhong_1"
+      ],
+      "enemies": [
+        "gen_guanyu",
+        "gen_zhaoyun",
+        "gen_zhugeliang"
+      ]
+    },
+    {
+      "id": "xiliang_2",
+      "regionId": "xiliang_gale",
+      "name": "모래바람 초원",
+      "type": "battle",
+      "tier": 2,
+      "x": 17,
+      "y": 28,
+      "rx": 26,
+      "ry": 32,
+      "neighbors": [
+        "xiliang_1",
+        "xiliang_4",
+        "xiliang_5"
+      ],
+      "enemies": [
+        "gen_simayi",
+        "gen_sunquan",
+        "gen_sunce"
+      ]
+    },
+    {
+      "id": "xiliang_3",
+      "regionId": "xiliang_gale",
+      "name": "서량 마시장 객잔",
+      "type": "tavern",
+      "tier": 2,
+      "x": 17,
+      "y": 40,
+      "rx": 26,
+      "ry": 68,
+      "neighbors": [
+        "xiliang_1",
+        "xiliang_5",
+        "xiliang_6"
+      ],
+      "enemies": [
+        "gen_taishici",
+        "gen_zhangliao",
+        "gen_xiahoudun"
+      ]
+    },
+    {
+      "id": "xiliang_4",
+      "regionId": "xiliang_gale",
+      "name": "철기 목장",
+      "type": "dispatch",
+      "tier": 3,
+      "x": 21,
+      "y": 25,
+      "rx": 42,
+      "ry": 22,
+      "neighbors": [
+        "xiliang_2",
+        "xiliang_7"
+      ],
+      "enemies": [
+        "gen_xiahouyuan",
+        "gen_xuchu",
+        "gen_dianwei"
+      ]
+    },
+    {
+      "id": "xiliang_5",
+      "regionId": "xiliang_gale",
+      "name": "동관 요새",
+      "type": "battle",
+      "tier": 3,
+      "x": 22,
+      "y": 34,
+      "rx": 42,
+      "ry": 50,
+      "neighbors": [
+        "xiliang_2",
+        "xiliang_3",
+        "xiliang_7",
+        "xiliang_8"
+      ],
+      "enemies": [
+        "gen_guojia",
+        "gen_xunyu",
+        "gen_jiaxu"
+      ]
+    },
+    {
+      "id": "xiliang_6",
+      "regionId": "xiliang_gale",
+      "name": "위수 나루",
+      "type": "dispatch",
+      "tier": 3,
+      "x": 21,
+      "y": 43,
+      "rx": 42,
+      "ry": 78,
+      "neighbors": [
+        "xiliang_3",
+        "xiliang_8"
+      ],
+      "enemies": [
+        "gen_pangtong",
+        "gen_xushu",
+        "gen_jiangwei"
+      ]
+    },
+    {
+      "id": "xiliang_7",
+      "regionId": "xiliang_gale",
+      "name": "천수 성곽",
+      "type": "battle",
+      "tier": 4,
+      "x": 26,
+      "y": 28,
+      "rx": 60,
+      "ry": 32,
+      "neighbors": [
+        "xiliang_4",
+        "xiliang_5",
+        "xiliang_9"
+      ],
+      "enemies": [
+        "gen_weiyan",
+        "gen_dengai",
+        "gen_zhonghui"
+      ]
+    },
+    {
+      "id": "xiliang_8",
+      "regionId": "xiliang_gale",
+      "name": "기산 고원",
+      "type": "battle",
+      "tier": 4,
+      "x": 26,
+      "y": 40,
+      "rx": 60,
+      "ry": 68,
+      "neighbors": [
+        "xiliang_5",
+        "xiliang_6",
+        "xiliang_9"
+      ],
+      "enemies": [
+        "gen_luxun",
+        "gen_lumeng",
+        "gen_huanggai"
+      ]
+    },
+    {
+      "id": "xiliang_9",
+      "regionId": "xiliang_gale",
+      "name": "무위 군영",
+      "type": "battle",
+      "tier": 5,
+      "x": 30,
+      "y": 34,
+      "rx": 76,
+      "ry": 50,
+      "neighbors": [
+        "xiliang_7",
+        "xiliang_8",
+        "xiliang_10"
+      ],
+      "enemies": [
+        "gen_chengpu",
+        "gen_zhoutai",
+        "gen_lingtong"
+      ]
+    },
+    {
+      "id": "xiliang_10",
+      "regionId": "xiliang_gale",
+      "name": "서량 대성채",
+      "type": "boss",
+      "tier": 5,
+      "x": 33,
+      "y": 32,
+      "rx": 90,
+      "ry": 50,
+      "neighbors": [
+        "xiliang_9"
+      ],
+      "enemies": [
+        "gen_daqiao",
+        "gen_xiaoqiao",
+        "gen_sunshangxiang",
+        "gen_yuanshao",
+        "gen_yanliang"
+      ],
+      "bossGimmick": "speed_frenzy"
+    },
+    {
+      "id": "hanzhong_1",
+      "regionId": "hanzhong_fog",
+      "name": "검각 입구",
+      "type": "battle",
+      "tier": 1,
+      "x": 25,
+      "y": 62,
+      "rx": 12,
+      "ry": 50,
+      "neighbors": [
+        "hanzhong_2",
+        "hanzhong_3",
+        "jingzhou_1",
+        "nanman_1",
+        "xiliang_1"
+      ],
+      "enemies": [
+        "gen_pangtong",
+        "gen_xushu",
+        "gen_jiangwei"
+      ]
+    },
+    {
+      "id": "hanzhong_2",
+      "regionId": "hanzhong_fog",
+      "name": "안개 잔도",
+      "type": "battle",
+      "tier": 2,
+      "x": 29,
+      "y": 56,
+      "rx": 26,
+      "ry": 32,
+      "neighbors": [
+        "hanzhong_1",
+        "hanzhong_4",
+        "hanzhong_5"
+      ],
+      "enemies": [
+        "gen_weiyan",
+        "gen_dengai",
+        "gen_zhonghui"
+      ]
+    },
+    {
+      "id": "hanzhong_3",
+      "regionId": "hanzhong_fog",
+      "name": "한중 산장 객잔",
+      "type": "tavern",
+      "tier": 2,
+      "x": 29,
+      "y": 68,
+      "rx": 26,
+      "ry": 68,
+      "neighbors": [
+        "hanzhong_1",
+        "hanzhong_5",
+        "hanzhong_6"
+      ],
+      "enemies": [
+        "gen_luxun",
+        "gen_lumeng",
+        "gen_huanggai"
+      ]
+    },
+    {
+      "id": "hanzhong_4",
+      "regionId": "hanzhong_fog",
+      "name": "정군산 벌목지",
+      "type": "dispatch",
+      "tier": 3,
+      "x": 33,
+      "y": 53,
+      "rx": 42,
+      "ry": 22,
+      "neighbors": [
+        "hanzhong_2",
+        "hanzhong_7"
+      ],
+      "enemies": [
+        "gen_chengpu",
+        "gen_zhoutai",
+        "gen_lingtong"
+      ]
+    },
+    {
+      "id": "hanzhong_5",
+      "regionId": "hanzhong_fog",
+      "name": "양평관 성루",
+      "type": "battle",
+      "tier": 3,
+      "x": 34,
+      "y": 62,
+      "rx": 42,
+      "ry": 50,
+      "neighbors": [
+        "hanzhong_2",
+        "hanzhong_3",
+        "hanzhong_7",
+        "hanzhong_8"
+      ],
+      "enemies": [
+        "gen_daqiao",
+        "gen_xiaoqiao",
+        "gen_sunshangxiang"
+      ]
+    },
+    {
+      "id": "hanzhong_6",
+      "regionId": "hanzhong_fog",
+      "name": "자오곡 샛길",
+      "type": "dispatch",
+      "tier": 3,
+      "x": 33,
+      "y": 71,
+      "rx": 42,
+      "ry": 78,
+      "neighbors": [
+        "hanzhong_3",
+        "hanzhong_8"
+      ],
+      "enemies": [
+        "gen_yuanshao",
+        "gen_yanliang",
+        "gen_wenchou"
+      ]
+    },
+    {
+      "id": "hanzhong_7",
+      "regionId": "hanzhong_fog",
+      "name": "면죽관 요새",
+      "type": "battle",
+      "tier": 4,
+      "x": 38,
+      "y": 56,
+      "rx": 60,
+      "ry": 32,
+      "neighbors": [
+        "hanzhong_4",
+        "hanzhong_5",
+        "hanzhong_9"
+      ],
+      "enemies": [
+        "gen_zhanghe",
+        "gen_gaoshun",
+        "gen_chengong"
+      ]
+    },
+    {
+      "id": "hanzhong_8",
+      "regionId": "hanzhong_fog",
+      "name": "낙봉파 숲",
+      "type": "battle",
+      "tier": 4,
+      "x": 38,
+      "y": 68,
+      "rx": 60,
+      "ry": 68,
+      "neighbors": [
+        "hanzhong_5",
+        "hanzhong_6",
+        "hanzhong_9"
+      ],
+      "enemies": [
+        "gen_dongzhuo",
+        "gen_huaxiong",
+        "gen_liru"
+      ]
+    },
+    {
+      "id": "hanzhong_9",
+      "regionId": "hanzhong_fog",
+      "name": "성도 외곽",
+      "type": "battle",
+      "tier": 5,
+      "x": 42,
+      "y": 62,
+      "rx": 76,
+      "ry": 50,
+      "neighbors": [
+        "hanzhong_7",
+        "hanzhong_8",
+        "hanzhong_10"
+      ],
+      "enemies": [
+        "gen_yuanshu",
+        "gen_jiling",
+        "gen_menghuo"
+      ]
+    },
+    {
+      "id": "hanzhong_10",
+      "regionId": "hanzhong_fog",
+      "name": "한중 대성채",
+      "type": "boss",
+      "tier": 5,
+      "x": 45,
+      "y": 60,
+      "rx": 90,
+      "ry": 50,
+      "neighbors": [
+        "hanzhong_9"
+      ],
+      "enemies": [
+        "gen_zhurong",
+        "gen_gongsunzan",
+        "gen_mateng",
+        "gen_pangde",
+        "gen_zhangjiao"
+      ],
+      "bossGimmick": "back_snipe"
+    },
+    {
+      "id": "nanman_1",
+      "regionId": "nanman_swamp",
+      "name": "노수 도강지",
+      "type": "battle",
+      "tier": 1,
+      "x": 17,
+      "y": 82,
+      "rx": 12,
+      "ry": 50,
+      "neighbors": [
+        "nanman_2",
+        "nanman_3",
+        "hanzhong_1"
+      ],
+      "enemies": [
+        "gen_yuanshao",
+        "gen_yanliang",
+        "gen_wenchou"
+      ]
+    },
+    {
+      "id": "nanman_2",
+      "regionId": "nanman_swamp",
+      "name": "독안개 늪지",
+      "type": "battle",
+      "tier": 2,
+      "x": 21,
+      "y": 76,
+      "rx": 26,
+      "ry": 32,
+      "neighbors": [
+        "nanman_1",
+        "nanman_4",
+        "nanman_5"
+      ],
+      "enemies": [
+        "gen_zhanghe",
+        "gen_gaoshun",
+        "gen_chengong"
+      ]
+    },
+    {
+      "id": "nanman_3",
+      "regionId": "nanman_swamp",
+      "name": "남만 밀림 객잔",
+      "type": "tavern",
+      "tier": 2,
+      "x": 21,
+      "y": 88,
+      "rx": 26,
+      "ry": 68,
+      "neighbors": [
+        "nanman_1",
+        "nanman_5",
+        "nanman_6"
+      ],
+      "enemies": [
+        "gen_dongzhuo",
+        "gen_huaxiong",
+        "gen_liru"
+      ]
+    },
+    {
+      "id": "nanman_4",
+      "regionId": "nanman_swamp",
+      "name": "약초 채집지",
+      "type": "dispatch",
+      "tier": 3,
+      "x": 25,
+      "y": 73,
+      "rx": 42,
+      "ry": 22,
+      "neighbors": [
+        "nanman_2",
+        "nanman_7"
+      ],
+      "enemies": [
+        "gen_yuanshu",
+        "gen_jiling",
+        "gen_menghuo"
+      ]
+    },
+    {
+      "id": "nanman_5",
+      "regionId": "nanman_swamp",
+      "name": "등갑병 주둔지",
+      "type": "battle",
+      "tier": 3,
+      "x": 26,
+      "y": 82,
+      "rx": 42,
+      "ry": 50,
+      "neighbors": [
+        "nanman_2",
+        "nanman_3",
+        "nanman_7",
+        "nanman_8"
+      ],
+      "enemies": [
+        "gen_zhurong",
+        "gen_gongsunzan",
+        "gen_mateng"
+      ]
+    },
+    {
+      "id": "nanman_6",
+      "regionId": "nanman_swamp",
+      "name": "반사동 협곡",
+      "type": "dispatch",
+      "tier": 3,
+      "x": 25,
+      "y": 91,
+      "rx": 42,
+      "ry": 78,
+      "neighbors": [
+        "nanman_3",
+        "nanman_8"
+      ],
+      "enemies": [
+        "gen_pangde",
+        "gen_zhangjiao",
+        "gen_zhangbao"
+      ]
+    },
+    {
+      "id": "nanman_7",
+      "regionId": "nanman_swamp",
+      "name": "도화수 계곡",
+      "type": "battle",
+      "tier": 4,
+      "x": 30,
+      "y": 76,
+      "rx": 60,
+      "ry": 32,
+      "neighbors": [
+        "nanman_4",
+        "nanman_5",
+        "nanman_9"
+      ],
+      "enemies": [
+        "gen_zhangliang",
+        "gen_liubiao",
+        "gen_caimao"
+      ]
+    },
+    {
+      "id": "nanman_8",
+      "regionId": "nanman_swamp",
+      "name": "코끼리 목장",
+      "type": "battle",
+      "tier": 4,
+      "x": 30,
+      "y": 88,
+      "rx": 60,
+      "ry": 68,
+      "neighbors": [
+        "nanman_5",
+        "nanman_6",
+        "nanman_9"
+      ],
+      "enemies": [
+        "gen_liuzhang",
+        "gen_zhangren",
+        "gen_yanyan"
+      ]
+    },
+    {
+      "id": "nanman_9",
+      "regionId": "nanman_swamp",
+      "name": "은갱동 요새",
+      "type": "battle",
+      "tier": 5,
+      "x": 34,
+      "y": 82,
+      "rx": 76,
+      "ry": 50,
+      "neighbors": [
+        "nanman_7",
+        "nanman_8",
+        "nanman_10"
+      ],
+      "enemies": [
+        "gen_wangping",
+        "gen_masu",
+        "gen_feiyi"
+      ]
+    },
+    {
+      "id": "nanman_10",
+      "regionId": "nanman_swamp",
+      "name": "남만 대성채",
+      "type": "boss",
+      "tier": 5,
+      "x": 37,
+      "y": 80,
+      "rx": 90,
+      "ry": 50,
+      "neighbors": [
+        "nanman_9"
+      ],
+      "enemies": [
+        "gen_dongyun",
+        "gen_fazheng",
+        "gen_zhangsong",
+        "gen_mizhu",
+        "gen_sunqian"
+      ],
+      "bossGimmick": "lightning_cc"
+    },
+    {
+      "id": "youzhou_1",
+      "regionId": "youzhou_frost",
+      "name": "계현 관문",
+      "type": "battle",
+      "tier": 1,
+      "x": 67,
+      "y": 18,
+      "rx": 12,
+      "ry": 50,
+      "neighbors": [
+        "youzhou_2",
+        "youzhou_3",
+        "guandu_1"
+      ],
+      "enemies": [
+        "gen_pangde",
+        "gen_zhangjiao",
+        "gen_zhangbao"
+      ]
+    },
+    {
+      "id": "youzhou_2",
+      "regionId": "youzhou_frost",
+      "name": "만리 설원",
+      "type": "battle",
+      "tier": 2,
+      "x": 71,
+      "y": 12,
+      "rx": 26,
+      "ry": 32,
+      "neighbors": [
+        "youzhou_1",
+        "youzhou_4",
+        "youzhou_5"
+      ],
+      "enemies": [
+        "gen_zhangliang",
+        "gen_liubiao",
+        "gen_caimao"
+      ]
+    },
+    {
+      "id": "youzhou_3",
+      "regionId": "youzhou_frost",
+      "name": "유주 난로 객잔",
+      "type": "tavern",
+      "tier": 2,
+      "x": 71,
+      "y": 24,
+      "rx": 26,
+      "ry": 68,
+      "neighbors": [
+        "youzhou_1",
+        "youzhou_5",
+        "youzhou_6"
+      ],
+      "enemies": [
+        "gen_liuzhang",
+        "gen_zhangren",
+        "gen_yanyan"
+      ]
+    },
+    {
+      "id": "youzhou_4",
+      "regionId": "youzhou_frost",
+      "name": "백마 목장",
+      "type": "dispatch",
+      "tier": 3,
+      "x": 75,
+      "y": 9,
+      "rx": 42,
+      "ry": 22,
+      "neighbors": [
+        "youzhou_2",
+        "youzhou_7"
+      ],
+      "enemies": [
+        "gen_wangping",
+        "gen_masu",
+        "gen_feiyi"
+      ]
+    },
+    {
+      "id": "youzhou_5",
+      "regionId": "youzhou_frost",
+      "name": "역경 요새",
+      "type": "battle",
+      "tier": 3,
+      "x": 76,
+      "y": 18,
+      "rx": 42,
+      "ry": 50,
+      "neighbors": [
+        "youzhou_2",
+        "youzhou_3",
+        "youzhou_7",
+        "youzhou_8"
+      ],
+      "enemies": [
+        "gen_dongyun",
+        "gen_fazheng",
+        "gen_zhangsong"
+      ]
+    },
+    {
+      "id": "youzhou_6",
+      "regionId": "youzhou_frost",
+      "name": "북평 성루",
+      "type": "dispatch",
+      "tier": 3,
+      "x": 75,
+      "y": 27,
+      "rx": 42,
+      "ry": 78,
+      "neighbors": [
+        "youzhou_3",
+        "youzhou_8"
+      ],
+      "enemies": [
+        "gen_mizhu",
+        "gen_sunqian",
+        "gen_jianyong"
+      ]
+    },
+    {
+      "id": "youzhou_7",
+      "regionId": "youzhou_frost",
+      "name": "요동 빙하길",
+      "type": "battle",
+      "tier": 5,
+      "x": 80,
+      "y": 12,
+      "rx": 60,
+      "ry": 32,
+      "neighbors": [
+        "youzhou_4",
+        "youzhou_5",
+        "youzhou_9"
+      ],
+      "enemies": [
+        "gen_liaohua",
+        "gen_zhoucang",
+        "gen_guanping"
+      ]
+    },
+    {
+      "id": "youzhou_8",
+      "regionId": "youzhou_frost",
+      "name": "백랑산 설봉",
+      "type": "battle",
+      "tier": 5,
+      "x": 80,
+      "y": 24,
+      "rx": 60,
+      "ry": 68,
+      "neighbors": [
+        "youzhou_5",
+        "youzhou_6",
+        "youzhou_9"
+      ],
+      "enemies": [
+        "gen_guanxing",
+        "gen_zhangbao_shu",
+        "gen_caoren"
+      ]
+    },
+    {
+      "id": "youzhou_9",
+      "regionId": "youzhou_frost",
+      "name": "상곡 군영",
+      "type": "battle",
+      "tier": 6,
+      "x": 84,
+      "y": 18,
+      "rx": 76,
+      "ry": 50,
+      "neighbors": [
+        "youzhou_7",
+        "youzhou_8",
+        "youzhou_10"
+      ],
+      "enemies": [
+        "gen_caohong",
+        "gen_caozhen",
+        "gen_caoxiu"
+      ]
+    },
+    {
+      "id": "youzhou_10",
+      "regionId": "youzhou_frost",
+      "name": "유주 대성채",
+      "type": "boss",
+      "tier": 6,
+      "x": 87,
+      "y": 16,
+      "rx": 90,
+      "ry": 50,
+      "neighbors": [
+        "youzhou_9"
+      ],
+      "enemies": [
+        "gen_yuejin",
+        "gen_lidian",
+        "gen_yujin",
+        "gen_xuhuang",
+        "gen_manchong"
+      ],
+      "bossGimmick": "iron_shield"
+    },
+    {
+      "id": "guandu_1",
+      "regionId": "guandu_wall",
+      "name": "백마 나루",
+      "type": "battle",
+      "tier": 1,
+      "x": 49,
+      "y": 30,
+      "rx": 12,
+      "ry": 50,
+      "neighbors": [
+        "guandu_2",
+        "guandu_3",
+        "luoyang_1",
+        "youzhou_1"
+      ],
+      "enemies": [
+        "gen_mizhu",
+        "gen_sunqian",
+        "gen_jianyong"
+      ]
+    },
+    {
+      "id": "guandu_2",
+      "regionId": "guandu_wall",
+      "name": "연진 초소",
+      "type": "battle",
+      "tier": 2,
+      "x": 53,
+      "y": 24,
+      "rx": 26,
+      "ry": 32,
+      "neighbors": [
+        "guandu_1",
+        "guandu_4",
+        "guandu_5"
+      ],
+      "enemies": [
+        "gen_liaohua",
+        "gen_zhoucang",
+        "gen_guanping"
+      ]
+    },
+    {
+      "id": "guandu_3",
+      "regionId": "guandu_wall",
+      "name": "관도 군영 객잔",
+      "type": "tavern",
+      "tier": 2,
+      "x": 53,
+      "y": 36,
+      "rx": 26,
+      "ry": 68,
+      "neighbors": [
+        "guandu_1",
+        "guandu_5",
+        "guandu_6"
+      ],
+      "enemies": [
+        "gen_guanxing",
+        "gen_zhangbao_shu",
+        "gen_caoren"
+      ]
+    },
+    {
+      "id": "guandu_4",
+      "regionId": "guandu_wall",
+      "name": "오소 군량고",
+      "type": "dispatch",
+      "tier": 3,
+      "x": 57,
+      "y": 21,
+      "rx": 42,
+      "ry": 22,
+      "neighbors": [
+        "guandu_2",
+        "guandu_7"
+      ],
+      "enemies": [
+        "gen_caohong",
+        "gen_caozhen",
+        "gen_caoxiu"
+      ]
+    },
+    {
+      "id": "guandu_5",
+      "regionId": "guandu_wall",
+      "name": "허창 외성",
+      "type": "battle",
+      "tier": 3,
+      "x": 58,
+      "y": 30,
+      "rx": 42,
+      "ry": 50,
+      "neighbors": [
+        "guandu_2",
+        "guandu_3",
+        "guandu_7",
+        "guandu_8"
+      ],
+      "enemies": [
+        "gen_yuejin",
+        "gen_lidian",
+        "gen_yujin"
+      ]
+    },
+    {
+      "id": "guandu_6",
+      "regionId": "guandu_wall",
+      "name": "업성 관문",
+      "type": "dispatch",
+      "tier": 3,
+      "x": 57,
+      "y": 39,
+      "rx": 42,
+      "ry": 78,
+      "neighbors": [
+        "guandu_3",
+        "guandu_8"
+      ],
+      "enemies": [
+        "gen_xuhuang",
+        "gen_manchong",
+        "gen_wenpin"
+      ]
+    },
+    {
+      "id": "guandu_7",
+      "regionId": "guandu_wall",
+      "name": "관도 보루",
+      "type": "battle",
+      "tier": 5,
+      "x": 62,
+      "y": 24,
+      "rx": 60,
+      "ry": 32,
+      "neighbors": [
+        "guandu_4",
+        "guandu_5",
+        "guandu_9"
+      ],
+      "enemies": [
+        "gen_zhangxiu",
+        "gen_chendeng",
+        "gen_chengui"
+      ]
+    },
+    {
+      "id": "guandu_8",
+      "regionId": "guandu_wall",
+      "name": "황하 철교",
+      "type": "battle",
+      "tier": 5,
+      "x": 62,
+      "y": 36,
+      "rx": 60,
+      "ry": 68,
+      "neighbors": [
+        "guandu_5",
+        "guandu_6",
+        "guandu_9"
+      ],
+      "enemies": [
+        "gen_huaxin",
+        "gen_wanglang",
+        "gen_yuji"
+      ]
+    },
+    {
+      "id": "guandu_9",
+      "regionId": "guandu_wall",
+      "name": "기주 성벽",
+      "type": "battle",
+      "tier": 6,
+      "x": 66,
+      "y": 30,
+      "rx": 76,
+      "ry": 50,
+      "neighbors": [
+        "guandu_7",
+        "guandu_8",
+        "guandu_10"
+      ],
+      "enemies": [
+        "gen_nanhua",
+        "gen_guanlu",
+        "gen_simashi"
+      ]
+    },
+    {
+      "id": "guandu_10",
+      "regionId": "guandu_wall",
+      "name": "관도 대성채",
+      "type": "boss",
+      "tier": 6,
+      "x": 69,
+      "y": 28,
+      "rx": 90,
+      "ry": 50,
+      "neighbors": [
+        "guandu_9"
+      ],
+      "enemies": [
+        "gen_simazhao",
+        "gen_wenyang",
+        "gen_yanghu",
+        "gen_duyu",
+        "gen_lukang"
+      ],
+      "bossGimmick": "iron_shield"
+    },
+    {
+      "id": "jingzhou_1",
+      "regionId": "jingzhou_rain",
+      "name": "신야 성문",
+      "type": "battle",
+      "tier": 1,
+      "x": 45,
+      "y": 76,
+      "rx": 12,
+      "ry": 50,
+      "neighbors": [
+        "jingzhou_2",
+        "jingzhou_3",
+        "chibi_1",
+        "hanzhong_1"
+      ],
+      "enemies": [
+        "gen_xuhuang",
+        "gen_manchong",
+        "gen_wenpin"
+      ]
+    },
+    {
+      "id": "jingzhou_2",
+      "regionId": "jingzhou_rain",
+      "name": "장판교 다리",
+      "type": "battle",
+      "tier": 2,
+      "x": 49,
+      "y": 70,
+      "rx": 26,
+      "ry": 32,
+      "neighbors": [
+        "jingzhou_1",
+        "jingzhou_4",
+        "jingzhou_5"
+      ],
+      "enemies": [
+        "gen_zhangxiu",
+        "gen_chendeng",
+        "gen_chengui"
+      ]
+    },
+    {
+      "id": "jingzhou_3",
+      "regionId": "jingzhou_rain",
+      "name": "양양 수로 객잔",
+      "type": "tavern",
+      "tier": 2,
+      "x": 49,
+      "y": 82,
+      "rx": 26,
+      "ry": 68,
+      "neighbors": [
+        "jingzhou_1",
+        "jingzhou_5",
+        "jingzhou_6"
+      ],
+      "enemies": [
+        "gen_huaxin",
+        "gen_wanglang",
+        "gen_yuji"
+      ]
+    },
+    {
+      "id": "jingzhou_4",
+      "regionId": "jingzhou_rain",
+      "name": "강릉 조선소",
+      "type": "dispatch",
+      "tier": 3,
+      "x": 53,
+      "y": 67,
+      "rx": 42,
+      "ry": 22,
+      "neighbors": [
+        "jingzhou_2",
+        "jingzhou_7"
+      ],
+      "enemies": [
+        "gen_nanhua",
+        "gen_guanlu",
+        "gen_simashi"
+      ]
+    },
+    {
+      "id": "jingzhou_5",
+      "regionId": "jingzhou_rain",
+      "name": "번성 수문",
+      "type": "battle",
+      "tier": 3,
+      "x": 54,
+      "y": 76,
+      "rx": 42,
+      "ry": 50,
+      "neighbors": [
+        "jingzhou_2",
+        "jingzhou_3",
+        "jingzhou_7",
+        "jingzhou_8"
+      ],
+      "enemies": [
+        "gen_simazhao",
+        "gen_wenyang",
+        "gen_yanghu"
+      ]
+    },
+    {
+      "id": "jingzhou_6",
+      "regionId": "jingzhou_rain",
+      "name": "강하 포구",
+      "type": "dispatch",
+      "tier": 3,
+      "x": 53,
+      "y": 85,
+      "rx": 42,
+      "ry": 78,
+      "neighbors": [
+        "jingzhou_3",
+        "jingzhou_8"
+      ],
+      "enemies": [
+        "gen_duyu",
+        "gen_lukang",
+        "gen_dingfeng"
+      ]
+    },
+    {
+      "id": "jingzhou_7",
+      "regionId": "jingzhou_rain",
+      "name": "장사 성루",
+      "type": "battle",
+      "tier": 5,
+      "x": 58,
+      "y": 70,
+      "rx": 60,
+      "ry": 32,
+      "neighbors": [
+        "jingzhou_4",
+        "jingzhou_5",
+        "jingzhou_9"
+      ],
+      "enemies": [
+        "gen_zhugeke",
+        "gen_buzhi",
+        "gen_lusu"
+      ]
+    },
+    {
+      "id": "jingzhou_8",
+      "regionId": "jingzhou_rain",
+      "name": "영릉 관문",
+      "type": "battle",
+      "tier": 5,
+      "x": 58,
+      "y": 82,
+      "rx": 60,
+      "ry": 68,
+      "neighbors": [
+        "jingzhou_5",
+        "jingzhou_6",
+        "jingzhou_9"
+      ],
+      "enemies": [
+        "gen_zhanghong",
+        "gen_zhangzhao",
+        "gen_panzhang"
+      ]
+    },
+    {
+      "id": "jingzhou_9",
+      "regionId": "jingzhou_rain",
+      "name": "맥성 빗길",
+      "type": "battle",
+      "tier": 6,
+      "x": 62,
+      "y": 76,
+      "rx": 76,
+      "ry": 50,
+      "neighbors": [
+        "jingzhou_7",
+        "jingzhou_8",
+        "jingzhou_10"
+      ],
+      "enemies": [
+        "gen_xusheng",
+        "gen_haozhao",
+        "gen_jushou"
+      ]
+    },
+    {
+      "id": "jingzhou_10",
+      "regionId": "jingzhou_rain",
+      "name": "형주 대성채",
+      "type": "boss",
+      "tier": 6,
+      "x": 65,
+      "y": 74,
+      "rx": 90,
+      "ry": 50,
+      "neighbors": [
+        "jingzhou_9"
+      ],
+      "enemies": [
+        "gen_huangquan",
+        "gen_xurong",
+        "gen_liushan",
+        "gen_panfeng",
+        "gen_xingdaorong"
+      ],
+      "bossGimmick": "blood_reflect"
+    },
+    {
+      "id": "luoyang_1",
+      "regionId": "luoyang_night",
+      "name": "사수관 야영지",
+      "type": "battle",
+      "tier": 1,
+      "x": 39,
+      "y": 46,
+      "rx": 12,
+      "ry": 50,
+      "neighbors": [
+        "luoyang_2",
+        "luoyang_3",
+        "chibi_1",
+        "xiliang_1",
+        "guandu_1"
+      ],
+      "enemies": [
+        "gen_duyu",
+        "gen_lukang",
+        "gen_dingfeng"
+      ]
+    },
+    {
+      "id": "luoyang_2",
+      "regionId": "luoyang_night",
+      "name": "호로관 관문",
+      "type": "battle",
+      "tier": 2,
+      "x": 43,
+      "y": 40,
+      "rx": 26,
+      "ry": 32,
+      "neighbors": [
+        "luoyang_1",
+        "luoyang_4",
+        "luoyang_5"
+      ],
+      "enemies": [
+        "gen_zhugeke",
+        "gen_buzhi",
+        "gen_lusu"
+      ]
+    },
+    {
+      "id": "luoyang_3",
+      "regionId": "luoyang_night",
+      "name": "낙양 폐허 객잔",
+      "type": "tavern",
+      "tier": 2,
+      "x": 43,
+      "y": 52,
+      "rx": 26,
+      "ry": 68,
+      "neighbors": [
+        "luoyang_1",
+        "luoyang_5",
+        "luoyang_6"
+      ],
+      "enemies": [
+        "gen_zhanghong",
+        "gen_zhangzhao",
+        "gen_panzhang"
+      ]
+    },
+    {
+      "id": "luoyang_4",
+      "regionId": "luoyang_night",
+      "name": "황궁 보물고",
+      "type": "dispatch",
+      "tier": 3,
+      "x": 47,
+      "y": 37,
+      "rx": 42,
+      "ry": 22,
+      "neighbors": [
+        "luoyang_2",
+        "luoyang_7"
+      ],
+      "enemies": [
+        "gen_xusheng",
+        "gen_haozhao",
+        "gen_jushou"
+      ]
+    },
+    {
+      "id": "luoyang_5",
+      "regionId": "luoyang_night",
+      "name": "함곡관 암로",
+      "type": "battle",
+      "tier": 3,
+      "x": 48,
+      "y": 46,
+      "rx": 42,
+      "ry": 50,
+      "neighbors": [
+        "luoyang_2",
+        "luoyang_3",
+        "luoyang_7",
+        "luoyang_8"
+      ],
+      "enemies": [
+        "gen_huangquan",
+        "gen_xurong",
+        "gen_liushan"
+      ]
+    },
+    {
+      "id": "luoyang_6",
+      "regionId": "luoyang_night",
+      "name": "장안 성문",
+      "type": "dispatch",
+      "tier": 3,
+      "x": 47,
+      "y": 55,
+      "rx": 42,
+      "ry": 78,
+      "neighbors": [
+        "luoyang_3",
+        "luoyang_8"
+      ],
+      "enemies": [
+        "gen_panfeng",
+        "gen_xingdaorong",
+        "gen_zhugeliang"
+      ]
+    },
+    {
+      "id": "luoyang_7",
+      "regionId": "luoyang_night",
+      "name": "미오성 지하",
+      "type": "battle",
+      "tier": 5,
+      "x": 52,
+      "y": 40,
+      "rx": 60,
+      "ry": 32,
+      "neighbors": [
+        "luoyang_4",
+        "luoyang_5",
+        "luoyang_9"
+      ],
+      "enemies": [
+        "gen_zhangfei",
+        "gen_lubu",
+        "gen_zhouyu"
+      ]
+    },
+    {
+      "id": "luoyang_8",
+      "regionId": "luoyang_night",
+      "name": "동탁 비밀창고",
+      "type": "battle",
+      "tier": 5,
+      "x": 52,
+      "y": 52,
+      "rx": 60,
+      "ry": 68,
+      "neighbors": [
+        "luoyang_5",
+        "luoyang_6",
+        "luoyang_9"
+      ],
+      "enemies": [
+        "gen_machao",
+        "gen_ganning",
+        "gen_huatuo"
+      ]
+    },
+    {
+      "id": "luoyang_9",
+      "regionId": "luoyang_night",
+      "name": "황성 내성",
+      "type": "battle",
+      "tier": 6,
+      "x": 56,
+      "y": 46,
+      "rx": 76,
+      "ry": 50,
+      "neighbors": [
+        "luoyang_7",
+        "luoyang_8",
+        "luoyang_10"
+      ],
+      "enemies": [
+        "gen_diaochan",
+        "gen_zuoci",
+        "gen_huangzhong"
+      ]
+    },
+    {
+      "id": "luoyang_10",
+      "regionId": "luoyang_night",
+      "name": "낙양 대성채",
+      "type": "boss",
+      "tier": 6,
+      "x": 59,
+      "y": 44,
+      "rx": 90,
+      "ry": 50,
+      "neighbors": [
+        "luoyang_9"
+      ],
+      "enemies": [
+        "gen_caocao",
+        "gen_liubei",
+        "gen_yanbaihu",
+        "gen_guanyu",
+        "gen_zhaoyun"
+      ],
+      "bossGimmick": "back_snipe"
+    }
+  ]
+}

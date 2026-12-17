@@ -1,0 +1,3202 @@
+[
+  {
+    "id": "wp_flame_fan",
+    "name": "주작 우선",
+    "slot": "weapon",
+    "setId": "flame",
+    "image": "/images/items/wp_flame_fan.webp",
+    "mainStat": "atk",
+    "baseValue": 42,
+    "uniqueEffect": {
+      "key": "hit_burn",
+      "desc": "공격 시 화상 부여",
+      "lv1Value": 25,
+      "lv2Value": 45,
+      "mythicBonus": "화상 적에게 피해 +20%"
+    }
+  },
+  {
+    "id": "wp_gale_spear",
+    "name": "용담량은창",
+    "slot": "weapon",
+    "setId": "gale",
+    "image": "/images/items/wp_gale_spear.webp",
+    "mainStat": "atk",
+    "baseValue": 44,
+    "uniqueEffect": {
+      "key": "spd_to_atk",
+      "desc": "속도의 일정 %만큼 공격력 추가",
+      "lv1Value": 25,
+      "lv2Value": 45,
+      "mythicBonus": "선턴 공격 시 방어 20% 무시"
+    }
+  },
+  {
+    "id": "wp_iron_axe",
+    "name": "개산대부",
+    "slot": "weapon",
+    "setId": "ironwall",
+    "image": "/images/items/wp_iron_axe.webp",
+    "mainStat": "atk",
+    "baseValue": 40,
+    "uniqueEffect": {
+      "key": "shield_dmg",
+      "desc": "보호막 대상 추가 피해",
+      "lv1Value": 60,
+      "lv2Value": 100,
+      "mythicBonus": "보호막 파괴 시 기절 부여"
+    }
+  },
+  {
+    "id": "wp_vet_halberd",
+    "name": "방천화극",
+    "slot": "weapon",
+    "setId": "veteran",
+    "image": "/images/items/wp_vet_halberd.webp",
+    "mainStat": "atk",
+    "baseValue": 48,
+    "uniqueEffect": {
+      "key": "lifesteal",
+      "desc": "가한 피해 비례 흡혈",
+      "lv1Value": 10,
+      "lv2Value": 18,
+      "mythicBonus": "치명타 시 평타 2인 타격"
+    }
+  },
+  {
+    "id": "wp_vet_bow",
+    "name": "양유기 궁",
+    "slot": "weapon",
+    "setId": "veteran",
+    "image": "/images/items/wp_vet_bow.webp",
+    "mainStat": "atk",
+    "baseValue": 45,
+    "uniqueEffect": {
+      "key": "basic_boost",
+      "desc": "일반 공격 피해 증가",
+      "lv1Value": 30,
+      "lv2Value": 55,
+      "mythicBonus": "평타 시 35% 확률로 1회 추격"
+    }
+  },
+  {
+    "id": "ar_flame_robe",
+    "name": "학창의",
+    "slot": "armor",
+    "setId": "flame",
+    "image": "/images/items/ar_flame_robe.webp",
+    "mainStat": "hp",
+    "baseValue": 260,
+    "uniqueEffect": {
+      "key": "hit_attacker_burn",
+      "desc": "피격 시 공격자에게 화상",
+      "lv1Value": 30,
+      "lv2Value": 55,
+      "mythicBonus": "화상 적으로부터 받는 피해 -20%"
+    }
+  },
+  {
+    "id": "ar_gale_mail",
+    "name": "백은 사자갑",
+    "slot": "armor",
+    "setId": "gale",
+    "image": "/images/items/ar_gale_mail.webp",
+    "mainStat": "hp",
+    "baseValue": 250,
+    "uniqueEffect": {
+      "key": "crit_dmg_reduce",
+      "desc": "받는 치명타 피해 감소",
+      "lv1Value": 25,
+      "lv2Value": 45,
+      "mythicBonus": "피격 시 행동 게이지 +10%"
+    }
+  },
+  {
+    "id": "ar_iron_plate",
+    "name": "등갑",
+    "slot": "armor",
+    "setId": "ironwall",
+    "image": "/images/items/ar_iron_plate.webp",
+    "mainStat": "def",
+    "baseValue": 38,
+    "uniqueEffect": {
+      "key": "thorns",
+      "desc": "직접 피해 피격 시 반사",
+      "lv1Value": 15,
+      "lv2Value": 28,
+      "mythicBonus": "반사 피해에 방어력 30% 추가"
+    }
+  },
+  {
+    "id": "ar_iron_shield",
+    "name": "현무 중갑",
+    "slot": "armor",
+    "setId": "ironwall",
+    "image": "/images/items/ar_iron_shield.webp",
+    "mainStat": "hp",
+    "baseValue": 300,
+    "uniqueEffect": {
+      "key": "start_shield",
+      "desc": "전투 시작 시 최대 체력 비례 보호막",
+      "lv1Value": 15,
+      "lv2Value": 28,
+      "mythicBonus": "3턴마다 보호막 재충전"
+    }
+  },
+  {
+    "id": "ar_vet_cloak",
+    "name": "백전 망토",
+    "slot": "armor",
+    "setId": "veteran",
+    "image": "/images/items/ar_vet_cloak.webp",
+    "mainStat": "def",
+    "baseValue": 34,
+    "uniqueEffect": {
+      "key": "cc_resist_aura",
+      "desc": "효과저항 추가 상승",
+      "lv1Value": 15,
+      "lv2Value": 30,
+      "mythicBonus": "디버프 저항 성공 시 체력 10% 회복"
+    }
+  },
+  {
+    "id": "hr_gale_redhare",
+    "name": "적토마",
+    "slot": "horse",
+    "setId": "gale",
+    "image": "/images/items/hr_gale_redhare.webp",
+    "mainStat": "spd",
+    "baseValue": 14,
+    "uniqueEffect": {
+      "key": "first_turn_boost",
+      "desc": "전투 시작 시 행동 게이지 충전",
+      "lv1Value": 20,
+      "lv2Value": 35,
+      "mythicBonus": "선턴 시 아군 전체 속도 +10"
+    }
+  },
+  {
+    "id": "hr_gale_dilu",
+    "name": "적로",
+    "slot": "horse",
+    "setId": "gale",
+    "image": "/images/items/hr_gale_dilu.webp",
+    "mainStat": "spd",
+    "baseValue": 12,
+    "uniqueEffect": {
+      "key": "evade_up",
+      "desc": "회피율 증가",
+      "lv1Value": 12,
+      "lv2Value": 22,
+      "mythicBonus": "회피 성공 시 반격 발동"
+    }
+  },
+  {
+    "id": "hr_flame_jueying",
+    "name": "절영",
+    "slot": "horse",
+    "setId": "flame",
+    "image": "/images/items/hr_flame_jueying.webp",
+    "mainStat": "spd",
+    "baseValue": 11,
+    "uniqueEffect": {
+      "key": "skill_cd_down",
+      "desc": "스킬 사용 시 분노 환급",
+      "lv1Value": 15,
+      "lv2Value": 30,
+      "mythicBonus": "전투당 1회 스킬 즉시 발동"
+    }
+  },
+  {
+    "id": "hr_iron_ironhorse",
+    "name": "서량 철갑마",
+    "slot": "horse",
+    "setId": "ironwall",
+    "image": "/images/items/hr_iron_ironhorse.webp",
+    "mainStat": "spd",
+    "baseValue": 9,
+    "uniqueEffect": {
+      "key": "dmg_reduction",
+      "desc": "받는 모든 피해 감소",
+      "lv1Value": 8,
+      "lv2Value": 15,
+      "mythicBonus": "전열 배치 시 기절 면역"
+    }
+  },
+  {
+    "id": "hr_vet_paw",
+    "name": "조황비전",
+    "slot": "horse",
+    "setId": "veteran",
+    "image": "/images/items/hr_vet_paw.webp",
+    "mainStat": "spd",
+    "baseValue": 11,
+    "uniqueEffect": {
+      "key": "turn_heal",
+      "desc": "자신 턴 시작 시 체력 회복",
+      "lv1Value": 6,
+      "lv2Value": 12,
+      "mythicBonus": "회복 시 디버프 1개 해제"
+    }
+  },
+  {
+    "id": "tr_flame_book",
+    "name": "태평요술서",
+    "slot": "treasure",
+    "setId": "flame",
+    "image": "/images/items/tr_flame_book.webp",
+    "mainStat": "effHit",
+    "baseValue": 14,
+    "uniqueEffect": {
+      "key": "dot_double",
+      "desc": "도트 디버프 부여 시 추가 스택 확률",
+      "lv1Value": 30,
+      "lv2Value": 60,
+      "mythicBonus": "디버프 지속 시간 +1턴"
+    }
+  },
+  {
+    "id": "tr_gale_artwar",
+    "name": "손자병법",
+    "slot": "treasure",
+    "setId": "gale",
+    "image": "/images/items/tr_gale_artwar.webp",
+    "mainStat": "critRate",
+    "baseValue": 10,
+    "uniqueEffect": {
+      "key": "crit_cdmg_up",
+      "desc": "치명타 피해 증가",
+      "lv1Value": 20,
+      "lv2Value": 40,
+      "mythicBonus": "치명타 시 대상 방어력 -15%"
+    }
+  },
+  {
+    "id": "tr_iron_seal",
+    "name": "전국옥새",
+    "slot": "treasure",
+    "setId": "ironwall",
+    "image": "/images/items/tr_iron_seal.webp",
+    "mainStat": "effRes",
+    "baseValue": 16,
+    "uniqueEffect": {
+      "key": "revive_once",
+      "desc": "사망 시 1회 부활 (체력 %)",
+      "lv1Value": 20,
+      "lv2Value": 40,
+      "mythicBonus": "부활 시 1턴 무적"
+    }
+  },
+  {
+    "id": "tr_vet_mengde",
+    "name": "맹덕신서",
+    "slot": "treasure",
+    "setId": "veteran",
+    "image": "/images/items/tr_vet_mengde.webp",
+    "mainStat": "critDmg",
+    "baseValue": 18,
+    "uniqueEffect": {
+      "key": "team_atk_buff",
+      "desc": "아군 전체 공격력 증가 오라",
+      "lv1Value": 8,
+      "lv2Value": 15,
+      "mythicBonus": "4턴 이후 아군 치명타율 +15%"
+    }
+  },
+  {
+    "id": "tr_vet_medkit",
+    "name": "청낭서 사본",
+    "slot": "treasure",
+    "setId": "veteran",
+    "image": "/images/items/tr_vet_medkit.webp",
+    "mainStat": "effRes",
+    "baseValue": 14,
+    "uniqueEffect": {
+      "key": "heal_power",
+      "desc": "주는/받는 회복량 증가",
+      "lv1Value": 15,
+      "lv2Value": 30,
+      "mythicBonus": "체력 50% 미만 시 방어력 +30%"
+    }
+  },
+  {
+    "id": "we_flame_01",
+    "name": "청룡언월도",
+    "slot": "weapon",
+    "setId": "flame",
+    "image": "/images/items/wp_flame_fan.webp",
+    "mainStat": "atk",
+    "baseValue": 42,
+    "uniqueEffect": {
+      "key": "hit_burn",
+      "desc": "공격 시 화상 부여",
+      "lv1Value": 25,
+      "lv2Value": 45,
+      "mythicBonus": "화상 적에게 피해 +20%"
+    }
+  },
+  {
+    "id": "we_gale_02",
+    "name": "장팔사모",
+    "slot": "weapon",
+    "setId": "gale",
+    "image": "/images/items/wp_gale_spear.webp",
+    "mainStat": "atk",
+    "baseValue": 43,
+    "uniqueEffect": {
+      "key": "spd_to_atk",
+      "desc": "속도의 일정 %만큼 공격력 추가",
+      "lv1Value": 25,
+      "lv2Value": 45,
+      "mythicBonus": "선턴 방어 20% 무시"
+    }
+  },
+  {
+    "id": "we_ironwall_03",
+    "name": "자웅일대검",
+    "slot": "weapon",
+    "setId": "ironwall",
+    "image": "/images/items/wp_iron_axe.webp",
+    "mainStat": "atk",
+    "baseValue": 44,
+    "uniqueEffect": {
+      "key": "shield_dmg",
+      "desc": "보호막 대상 추가 피해",
+      "lv1Value": 60,
+      "lv2Value": 100,
+      "mythicBonus": "보호막 파괴 시 기절"
+    }
+  },
+  {
+    "id": "we_veteran_04",
+    "name": "의천검",
+    "slot": "weapon",
+    "setId": "veteran",
+    "image": "/images/items/wp_vet_halberd.webp",
+    "mainStat": "atk",
+    "baseValue": 45,
+    "uniqueEffect": {
+      "key": "lifesteal",
+      "desc": "가한 피해 비례 흡혈",
+      "lv1Value": 10,
+      "lv2Value": 18,
+      "mythicBonus": "치명타 시 추가 흡혈"
+    }
+  },
+  {
+    "id": "we_frost_05",
+    "name": "청강검",
+    "slot": "weapon",
+    "setId": "frost",
+    "image": "/images/items/wp_gale_spear.webp",
+    "mainStat": "atk",
+    "baseValue": 46,
+    "uniqueEffect": {
+      "key": "basic_boost",
+      "desc": "일반 공격 피해 증가",
+      "lv1Value": 30,
+      "lv2Value": 55,
+      "mythicBonus": "평타 시 35% 추격"
+    }
+  },
+  {
+    "id": "we_shadow_06",
+    "name": "고정도",
+    "slot": "weapon",
+    "setId": "shadow",
+    "image": "/images/items/wp_vet_bow.webp",
+    "mainStat": "atk",
+    "baseValue": 47,
+    "uniqueEffect": {
+      "key": "hit_burn",
+      "desc": "공격 시 화상 부여",
+      "lv1Value": 25,
+      "lv2Value": 45,
+      "mythicBonus": "화상 적에게 피해 +20%"
+    }
+  },
+  {
+    "id": "we_radiance_07",
+    "name": "쌍철극",
+    "slot": "weapon",
+    "setId": "radiance",
+    "image": "/images/items/wp_flame_fan.webp",
+    "mainStat": "atk",
+    "baseValue": 48,
+    "uniqueEffect": {
+      "key": "spd_to_atk",
+      "desc": "속도의 일정 %만큼 공격력 추가",
+      "lv1Value": 25,
+      "lv2Value": 45,
+      "mythicBonus": "선턴 방어 20% 무시"
+    }
+  },
+  {
+    "id": "we_berserk_08",
+    "name": "애각창",
+    "slot": "weapon",
+    "setId": "berserk",
+    "image": "/images/items/wp_vet_halberd.webp",
+    "mainStat": "atk",
+    "baseValue": 42,
+    "uniqueEffect": {
+      "key": "shield_dmg",
+      "desc": "보호막 대상 추가 피해",
+      "lv1Value": 60,
+      "lv2Value": 100,
+      "mythicBonus": "보호막 파괴 시 기절"
+    }
+  },
+  {
+    "id": "we_flame_09",
+    "name": "칠성보도",
+    "slot": "weapon",
+    "setId": "flame",
+    "image": "/images/items/wp_flame_fan.webp",
+    "mainStat": "atk",
+    "baseValue": 43,
+    "uniqueEffect": {
+      "key": "lifesteal",
+      "desc": "가한 피해 비례 흡혈",
+      "lv1Value": 10,
+      "lv2Value": 18,
+      "mythicBonus": "치명타 시 추가 흡혈"
+    }
+  },
+  {
+    "id": "we_gale_10",
+    "name": "삼첨도",
+    "slot": "weapon",
+    "setId": "gale",
+    "image": "/images/items/wp_gale_spear.webp",
+    "mainStat": "atk",
+    "baseValue": 44,
+    "uniqueEffect": {
+      "key": "basic_boost",
+      "desc": "일반 공격 피해 증가",
+      "lv1Value": 30,
+      "lv2Value": 55,
+      "mythicBonus": "평타 시 35% 추격"
+    }
+  },
+  {
+    "id": "we_ironwall_11",
+    "name": "철척사모",
+    "slot": "weapon",
+    "setId": "ironwall",
+    "image": "/images/items/wp_iron_axe.webp",
+    "mainStat": "atk",
+    "baseValue": 45,
+    "uniqueEffect": {
+      "key": "hit_burn",
+      "desc": "공격 시 화상 부여",
+      "lv1Value": 25,
+      "lv2Value": 45,
+      "mythicBonus": "화상 적에게 피해 +20%"
+    }
+  },
+  {
+    "id": "we_veteran_12",
+    "name": "사모극",
+    "slot": "weapon",
+    "setId": "veteran",
+    "image": "/images/items/wp_vet_halberd.webp",
+    "mainStat": "atk",
+    "baseValue": 46,
+    "uniqueEffect": {
+      "key": "spd_to_atk",
+      "desc": "속도의 일정 %만큼 공격력 추가",
+      "lv1Value": 25,
+      "lv2Value": 45,
+      "mythicBonus": "선턴 방어 20% 무시"
+    }
+  },
+  {
+    "id": "we_frost_13",
+    "name": "대부월",
+    "slot": "weapon",
+    "setId": "frost",
+    "image": "/images/items/wp_gale_spear.webp",
+    "mainStat": "atk",
+    "baseValue": 47,
+    "uniqueEffect": {
+      "key": "shield_dmg",
+      "desc": "보호막 대상 추가 피해",
+      "lv1Value": 60,
+      "lv2Value": 100,
+      "mythicBonus": "보호막 파괴 시 기절"
+    }
+  },
+  {
+    "id": "we_shadow_14",
+    "name": "유성추",
+    "slot": "weapon",
+    "setId": "shadow",
+    "image": "/images/items/wp_vet_bow.webp",
+    "mainStat": "atk",
+    "baseValue": 48,
+    "uniqueEffect": {
+      "key": "lifesteal",
+      "desc": "가한 피해 비례 흡혈",
+      "lv1Value": 10,
+      "lv2Value": 18,
+      "mythicBonus": "치명타 시 추가 흡혈"
+    }
+  },
+  {
+    "id": "we_radiance_15",
+    "name": "쌍절곤",
+    "slot": "weapon",
+    "setId": "radiance",
+    "image": "/images/items/wp_flame_fan.webp",
+    "mainStat": "atk",
+    "baseValue": 42,
+    "uniqueEffect": {
+      "key": "basic_boost",
+      "desc": "일반 공격 피해 증가",
+      "lv1Value": 30,
+      "lv2Value": 55,
+      "mythicBonus": "평타 시 35% 추격"
+    }
+  },
+  {
+    "id": "we_berserk_16",
+    "name": "비도",
+    "slot": "weapon",
+    "setId": "berserk",
+    "image": "/images/items/wp_vet_halberd.webp",
+    "mainStat": "atk",
+    "baseValue": 43,
+    "uniqueEffect": {
+      "key": "hit_burn",
+      "desc": "공격 시 화상 부여",
+      "lv1Value": 25,
+      "lv2Value": 45,
+      "mythicBonus": "화상 적에게 피해 +20%"
+    }
+  },
+  {
+    "id": "we_flame_17",
+    "name": "백우선",
+    "slot": "weapon",
+    "setId": "flame",
+    "image": "/images/items/wp_flame_fan.webp",
+    "mainStat": "atk",
+    "baseValue": 44,
+    "uniqueEffect": {
+      "key": "spd_to_atk",
+      "desc": "속도의 일정 %만큼 공격력 추가",
+      "lv1Value": 25,
+      "lv2Value": 45,
+      "mythicBonus": "선턴 방어 20% 무시"
+    }
+  },
+  {
+    "id": "we_gale_18",
+    "name": "칠성검",
+    "slot": "weapon",
+    "setId": "gale",
+    "image": "/images/items/wp_gale_spear.webp",
+    "mainStat": "atk",
+    "baseValue": 45,
+    "uniqueEffect": {
+      "key": "shield_dmg",
+      "desc": "보호막 대상 추가 피해",
+      "lv1Value": 60,
+      "lv2Value": 100,
+      "mythicBonus": "보호막 파괴 시 기절"
+    }
+  },
+  {
+    "id": "we_ironwall_19",
+    "name": "화극",
+    "slot": "weapon",
+    "setId": "ironwall",
+    "image": "/images/items/wp_iron_axe.webp",
+    "mainStat": "atk",
+    "baseValue": 46,
+    "uniqueEffect": {
+      "key": "lifesteal",
+      "desc": "가한 피해 비례 흡혈",
+      "lv1Value": 10,
+      "lv2Value": 18,
+      "mythicBonus": "치명타 시 추가 흡혈"
+    }
+  },
+  {
+    "id": "we_veteran_20",
+    "name": "파군창",
+    "slot": "weapon",
+    "setId": "veteran",
+    "image": "/images/items/wp_vet_halberd.webp",
+    "mainStat": "atk",
+    "baseValue": 47,
+    "uniqueEffect": {
+      "key": "basic_boost",
+      "desc": "일반 공격 피해 증가",
+      "lv1Value": 30,
+      "lv2Value": 55,
+      "mythicBonus": "평타 시 35% 추격"
+    }
+  },
+  {
+    "id": "we_frost_21",
+    "name": "빙하장창",
+    "slot": "weapon",
+    "setId": "frost",
+    "image": "/images/items/wp_gale_spear.webp",
+    "mainStat": "atk",
+    "baseValue": 48,
+    "uniqueEffect": {
+      "key": "hit_burn",
+      "desc": "공격 시 화상 부여",
+      "lv1Value": 25,
+      "lv2Value": 45,
+      "mythicBonus": "화상 적에게 피해 +20%"
+    }
+  },
+  {
+    "id": "we_shadow_22",
+    "name": "설원대도",
+    "slot": "weapon",
+    "setId": "shadow",
+    "image": "/images/items/wp_vet_bow.webp",
+    "mainStat": "atk",
+    "baseValue": 42,
+    "uniqueEffect": {
+      "key": "spd_to_atk",
+      "desc": "속도의 일정 %만큼 공격력 추가",
+      "lv1Value": 25,
+      "lv2Value": 45,
+      "mythicBonus": "선턴 방어 20% 무시"
+    }
+  },
+  {
+    "id": "we_radiance_23",
+    "name": "한빙부채",
+    "slot": "weapon",
+    "setId": "radiance",
+    "image": "/images/items/wp_flame_fan.webp",
+    "mainStat": "atk",
+    "baseValue": 43,
+    "uniqueEffect": {
+      "key": "shield_dmg",
+      "desc": "보호막 대상 추가 피해",
+      "lv1Value": 60,
+      "lv2Value": 100,
+      "mythicBonus": "보호막 파괴 시 기절"
+    }
+  },
+  {
+    "id": "we_berserk_24",
+    "name": "서리단검",
+    "slot": "weapon",
+    "setId": "berserk",
+    "image": "/images/items/wp_vet_halberd.webp",
+    "mainStat": "atk",
+    "baseValue": 44,
+    "uniqueEffect": {
+      "key": "lifesteal",
+      "desc": "가한 피해 비례 흡혈",
+      "lv1Value": 10,
+      "lv2Value": 18,
+      "mythicBonus": "치명타 시 추가 흡혈"
+    }
+  },
+  {
+    "id": "we_flame_25",
+    "name": "야습비수",
+    "slot": "weapon",
+    "setId": "flame",
+    "image": "/images/items/wp_flame_fan.webp",
+    "mainStat": "atk",
+    "baseValue": 45,
+    "uniqueEffect": {
+      "key": "basic_boost",
+      "desc": "일반 공격 피해 증가",
+      "lv1Value": 30,
+      "lv2Value": 55,
+      "mythicBonus": "평타 시 35% 추격"
+    }
+  },
+  {
+    "id": "we_gale_26",
+    "name": "암영쌍검",
+    "slot": "weapon",
+    "setId": "gale",
+    "image": "/images/items/wp_gale_spear.webp",
+    "mainStat": "atk",
+    "baseValue": 46,
+    "uniqueEffect": {
+      "key": "hit_burn",
+      "desc": "공격 시 화상 부여",
+      "lv1Value": 25,
+      "lv2Value": 45,
+      "mythicBonus": "화상 적에게 피해 +20%"
+    }
+  },
+  {
+    "id": "we_ironwall_27",
+    "name": "흑풍궁",
+    "slot": "weapon",
+    "setId": "ironwall",
+    "image": "/images/items/wp_iron_axe.webp",
+    "mainStat": "atk",
+    "baseValue": 47,
+    "uniqueEffect": {
+      "key": "spd_to_atk",
+      "desc": "속도의 일정 %만큼 공격력 추가",
+      "lv1Value": 25,
+      "lv2Value": 45,
+      "mythicBonus": "선턴 방어 20% 무시"
+    }
+  },
+  {
+    "id": "we_veteran_28",
+    "name": "유령사모",
+    "slot": "weapon",
+    "setId": "veteran",
+    "image": "/images/items/wp_vet_halberd.webp",
+    "mainStat": "atk",
+    "baseValue": 48,
+    "uniqueEffect": {
+      "key": "shield_dmg",
+      "desc": "보호막 대상 추가 피해",
+      "lv1Value": 60,
+      "lv2Value": 100,
+      "mythicBonus": "보호막 파괴 시 기절"
+    }
+  },
+  {
+    "id": "we_frost_29",
+    "name": "성광보검",
+    "slot": "weapon",
+    "setId": "frost",
+    "image": "/images/items/wp_gale_spear.webp",
+    "mainStat": "atk",
+    "baseValue": 42,
+    "uniqueEffect": {
+      "key": "lifesteal",
+      "desc": "가한 피해 비례 흡혈",
+      "lv1Value": 10,
+      "lv2Value": 18,
+      "mythicBonus": "치명타 시 추가 흡혈"
+    }
+  },
+  {
+    "id": "we_shadow_30",
+    "name": "천자검",
+    "slot": "weapon",
+    "setId": "shadow",
+    "image": "/images/items/wp_vet_bow.webp",
+    "mainStat": "atk",
+    "baseValue": 43,
+    "uniqueEffect": {
+      "key": "basic_boost",
+      "desc": "일반 공격 피해 증가",
+      "lv1Value": 30,
+      "lv2Value": 55,
+      "mythicBonus": "평타 시 35% 추격"
+    }
+  },
+  {
+    "id": "we_radiance_31",
+    "name": "인덕쌍검",
+    "slot": "weapon",
+    "setId": "radiance",
+    "image": "/images/items/wp_flame_fan.webp",
+    "mainStat": "atk",
+    "baseValue": 44,
+    "uniqueEffect": {
+      "key": "hit_burn",
+      "desc": "공격 시 화상 부여",
+      "lv1Value": 25,
+      "lv2Value": 45,
+      "mythicBonus": "화상 적에게 피해 +20%"
+    }
+  },
+  {
+    "id": "we_berserk_32",
+    "name": "태양언월도",
+    "slot": "weapon",
+    "setId": "berserk",
+    "image": "/images/items/wp_vet_halberd.webp",
+    "mainStat": "atk",
+    "baseValue": 45,
+    "uniqueEffect": {
+      "key": "spd_to_atk",
+      "desc": "속도의 일정 %만큼 공격력 추가",
+      "lv1Value": 25,
+      "lv2Value": 45,
+      "mythicBonus": "선턴 방어 20% 무시"
+    }
+  },
+  {
+    "id": "we_flame_33",
+    "name": "광전대부",
+    "slot": "weapon",
+    "setId": "flame",
+    "image": "/images/items/wp_flame_fan.webp",
+    "mainStat": "atk",
+    "baseValue": 46,
+    "uniqueEffect": {
+      "key": "shield_dmg",
+      "desc": "보호막 대상 추가 피해",
+      "lv1Value": 60,
+      "lv2Value": 100,
+      "mythicBonus": "보호막 파괴 시 기절"
+    }
+  },
+  {
+    "id": "we_gale_34",
+    "name": "혈랑창",
+    "slot": "weapon",
+    "setId": "gale",
+    "image": "/images/items/wp_gale_spear.webp",
+    "mainStat": "atk",
+    "baseValue": 47,
+    "uniqueEffect": {
+      "key": "lifesteal",
+      "desc": "가한 피해 비례 흡혈",
+      "lv1Value": 10,
+      "lv2Value": 18,
+      "mythicBonus": "치명타 시 추가 흡혈"
+    }
+  },
+  {
+    "id": "we_ironwall_35",
+    "name": "수라화극",
+    "slot": "weapon",
+    "setId": "ironwall",
+    "image": "/images/items/wp_iron_axe.webp",
+    "mainStat": "atk",
+    "baseValue": 48,
+    "uniqueEffect": {
+      "key": "basic_boost",
+      "desc": "일반 공격 피해 증가",
+      "lv1Value": 30,
+      "lv2Value": 55,
+      "mythicBonus": "평타 시 35% 추격"
+    }
+  },
+  {
+    "id": "we_veteran_36",
+    "name": "폭풍철퇴",
+    "slot": "weapon",
+    "setId": "veteran",
+    "image": "/images/items/wp_vet_halberd.webp",
+    "mainStat": "atk",
+    "baseValue": 42,
+    "uniqueEffect": {
+      "key": "hit_burn",
+      "desc": "공격 시 화상 부여",
+      "lv1Value": 25,
+      "lv2Value": 45,
+      "mythicBonus": "화상 적에게 피해 +20%"
+    }
+  },
+  {
+    "id": "we_frost_37",
+    "name": "적벽화궁",
+    "slot": "weapon",
+    "setId": "frost",
+    "image": "/images/items/wp_gale_spear.webp",
+    "mainStat": "atk",
+    "baseValue": 43,
+    "uniqueEffect": {
+      "key": "spd_to_atk",
+      "desc": "속도의 일정 %만큼 공격력 추가",
+      "lv1Value": 25,
+      "lv2Value": 45,
+      "mythicBonus": "선턴 방어 20% 무시"
+    }
+  },
+  {
+    "id": "we_shadow_38",
+    "name": "서량기창",
+    "slot": "weapon",
+    "setId": "shadow",
+    "image": "/images/items/wp_vet_bow.webp",
+    "mainStat": "atk",
+    "baseValue": 44,
+    "uniqueEffect": {
+      "key": "shield_dmg",
+      "desc": "보호막 대상 추가 피해",
+      "lv1Value": 60,
+      "lv2Value": 100,
+      "mythicBonus": "보호막 파괴 시 기절"
+    }
+  },
+  {
+    "id": "we_radiance_39",
+    "name": "남만독창",
+    "slot": "weapon",
+    "setId": "radiance",
+    "image": "/images/items/wp_flame_fan.webp",
+    "mainStat": "atk",
+    "baseValue": 45,
+    "uniqueEffect": {
+      "key": "lifesteal",
+      "desc": "가한 피해 비례 흡혈",
+      "lv1Value": 10,
+      "lv2Value": 18,
+      "mythicBonus": "치명타 시 추가 흡혈"
+    }
+  },
+  {
+    "id": "we_berserk_40",
+    "name": "관도공성부",
+    "slot": "weapon",
+    "setId": "berserk",
+    "image": "/images/items/wp_vet_halberd.webp",
+    "mainStat": "atk",
+    "baseValue": 46,
+    "uniqueEffect": {
+      "key": "basic_boost",
+      "desc": "일반 공격 피해 증가",
+      "lv1Value": 30,
+      "lv2Value": 55,
+      "mythicBonus": "평타 시 35% 추격"
+    }
+  },
+  {
+    "id": "we_flame_41",
+    "name": "낙양어검",
+    "slot": "weapon",
+    "setId": "flame",
+    "image": "/images/items/wp_flame_fan.webp",
+    "mainStat": "atk",
+    "baseValue": 47,
+    "uniqueEffect": {
+      "key": "hit_burn",
+      "desc": "공격 시 화상 부여",
+      "lv1Value": 25,
+      "lv2Value": 45,
+      "mythicBonus": "화상 적에게 피해 +20%"
+    }
+  },
+  {
+    "id": "we_gale_42",
+    "name": "한중비검",
+    "slot": "weapon",
+    "setId": "gale",
+    "image": "/images/items/wp_gale_spear.webp",
+    "mainStat": "atk",
+    "baseValue": 48,
+    "uniqueEffect": {
+      "key": "spd_to_atk",
+      "desc": "속도의 일정 %만큼 공격력 추가",
+      "lv1Value": 25,
+      "lv2Value": 45,
+      "mythicBonus": "선턴 방어 20% 무시"
+    }
+  },
+  {
+    "id": "we_ironwall_43",
+    "name": "유주철궁",
+    "slot": "weapon",
+    "setId": "ironwall",
+    "image": "/images/items/wp_iron_axe.webp",
+    "mainStat": "atk",
+    "baseValue": 42,
+    "uniqueEffect": {
+      "key": "shield_dmg",
+      "desc": "보호막 대상 추가 피해",
+      "lv1Value": 60,
+      "lv2Value": 100,
+      "mythicBonus": "보호막 파괴 시 기절"
+    }
+  },
+  {
+    "id": "we_veteran_44",
+    "name": "형주수군도",
+    "slot": "weapon",
+    "setId": "veteran",
+    "image": "/images/items/wp_vet_halberd.webp",
+    "mainStat": "atk",
+    "baseValue": 43,
+    "uniqueEffect": {
+      "key": "lifesteal",
+      "desc": "가한 피해 비례 흡혈",
+      "lv1Value": 10,
+      "lv2Value": 18,
+      "mythicBonus": "치명타 시 추가 흡혈"
+    }
+  },
+  {
+    "id": "we_frost_45",
+    "name": "백전장도",
+    "slot": "weapon",
+    "setId": "frost",
+    "image": "/images/items/wp_gale_spear.webp",
+    "mainStat": "atk",
+    "baseValue": 44,
+    "uniqueEffect": {
+      "key": "basic_boost",
+      "desc": "일반 공격 피해 증가",
+      "lv1Value": 30,
+      "lv2Value": 55,
+      "mythicBonus": "평타 시 35% 추격"
+    }
+  },
+  {
+    "id": "ar_flame_01",
+    "name": "금쇄연환갑",
+    "slot": "armor",
+    "setId": "flame",
+    "image": "/images/items/ar_flame_robe.webp",
+    "mainStat": "def",
+    "baseValue": 34,
+    "uniqueEffect": {
+      "key": "hit_attacker_burn",
+      "desc": "피격 시 공격자에게 화상",
+      "lv1Value": 30,
+      "lv2Value": 55,
+      "mythicBonus": "화상 적 피해 -20%"
+    }
+  },
+  {
+    "id": "ar_gale_02",
+    "name": "명광갑",
+    "slot": "armor",
+    "setId": "gale",
+    "image": "/images/items/ar_gale_mail.webp",
+    "mainStat": "hp",
+    "baseValue": 251,
+    "uniqueEffect": {
+      "key": "crit_dmg_reduce",
+      "desc": "받는 치명타 피해 감소",
+      "lv1Value": 25,
+      "lv2Value": 45,
+      "mythicBonus": "피격 시 게이지 +10%"
+    }
+  },
+  {
+    "id": "ar_ironwall_03",
+    "name": "당예갑",
+    "slot": "armor",
+    "setId": "ironwall",
+    "image": "/images/items/ar_iron_shield.webp",
+    "mainStat": "hp",
+    "baseValue": 252,
+    "uniqueEffect": {
+      "key": "thorns",
+      "desc": "직접 피해 피격 시 반사",
+      "lv1Value": 15,
+      "lv2Value": 28,
+      "mythicBonus": "방어력 비례 반사"
+    }
+  },
+  {
+    "id": "ar_veteran_04",
+    "name": "현철중갑",
+    "slot": "armor",
+    "setId": "veteran",
+    "image": "/images/items/ar_vet_cloak.webp",
+    "mainStat": "def",
+    "baseValue": 37,
+    "uniqueEffect": {
+      "key": "start_shield",
+      "desc": "전투 시작 시 최대 체력 비례 보호막",
+      "lv1Value": 15,
+      "lv2Value": 28,
+      "mythicBonus": "3턴마다 재충전"
+    }
+  },
+  {
+    "id": "ar_frost_05",
+    "name": "비룡전포",
+    "slot": "armor",
+    "setId": "frost",
+    "image": "/images/items/ar_gale_mail.webp",
+    "mainStat": "hp",
+    "baseValue": 254,
+    "uniqueEffect": {
+      "key": "cc_resist_aura",
+      "desc": "효과저항 추가 상승",
+      "lv1Value": 15,
+      "lv2Value": 30,
+      "mythicBonus": "저항 시 체력 10% 회복"
+    }
+  },
+  {
+    "id": "ar_shadow_06",
+    "name": "주작전포",
+    "slot": "armor",
+    "setId": "shadow",
+    "image": "/images/items/ar_vet_cloak.webp",
+    "mainStat": "hp",
+    "baseValue": 255,
+    "uniqueEffect": {
+      "key": "hit_attacker_burn",
+      "desc": "피격 시 공격자에게 화상",
+      "lv1Value": 30,
+      "lv2Value": 55,
+      "mythicBonus": "화상 적 피해 -20%"
+    }
+  },
+  {
+    "id": "ar_radiance_07",
+    "name": "백호전갑",
+    "slot": "armor",
+    "setId": "radiance",
+    "image": "/images/items/ar_flame_robe.webp",
+    "mainStat": "def",
+    "baseValue": 40,
+    "uniqueEffect": {
+      "key": "crit_dmg_reduce",
+      "desc": "받는 치명타 피해 감소",
+      "lv1Value": 25,
+      "lv2Value": 45,
+      "mythicBonus": "피격 시 게이지 +10%"
+    }
+  },
+  {
+    "id": "ar_berserk_08",
+    "name": "청룡린갑",
+    "slot": "armor",
+    "setId": "berserk",
+    "image": "/images/items/ar_iron_plate.webp",
+    "mainStat": "hp",
+    "baseValue": 257,
+    "uniqueEffect": {
+      "key": "thorns",
+      "desc": "직접 피해 피격 시 반사",
+      "lv1Value": 15,
+      "lv2Value": 28,
+      "mythicBonus": "방어력 비례 반사"
+    }
+  },
+  {
+    "id": "ar_flame_09",
+    "name": "금사갑",
+    "slot": "armor",
+    "setId": "flame",
+    "image": "/images/items/ar_flame_robe.webp",
+    "mainStat": "hp",
+    "baseValue": 258,
+    "uniqueEffect": {
+      "key": "start_shield",
+      "desc": "전투 시작 시 최대 체력 비례 보호막",
+      "lv1Value": 15,
+      "lv2Value": 28,
+      "mythicBonus": "3턴마다 재충전"
+    }
+  },
+  {
+    "id": "ar_gale_10",
+    "name": "칠보갑",
+    "slot": "armor",
+    "setId": "gale",
+    "image": "/images/items/ar_gale_mail.webp",
+    "mainStat": "def",
+    "baseValue": 35,
+    "uniqueEffect": {
+      "key": "cc_resist_aura",
+      "desc": "효과저항 추가 상승",
+      "lv1Value": 15,
+      "lv2Value": 30,
+      "mythicBonus": "저항 시 체력 10% 회복"
+    }
+  },
+  {
+    "id": "ar_ironwall_11",
+    "name": "어린갑",
+    "slot": "armor",
+    "setId": "ironwall",
+    "image": "/images/items/ar_iron_shield.webp",
+    "mainStat": "hp",
+    "baseValue": 260,
+    "uniqueEffect": {
+      "key": "hit_attacker_burn",
+      "desc": "피격 시 공격자에게 화상",
+      "lv1Value": 30,
+      "lv2Value": 55,
+      "mythicBonus": "화상 적 피해 -20%"
+    }
+  },
+  {
+    "id": "ar_veteran_12",
+    "name": "수라갑",
+    "slot": "armor",
+    "setId": "veteran",
+    "image": "/images/items/ar_vet_cloak.webp",
+    "mainStat": "hp",
+    "baseValue": 261,
+    "uniqueEffect": {
+      "key": "crit_dmg_reduce",
+      "desc": "받는 치명타 피해 감소",
+      "lv1Value": 25,
+      "lv2Value": 45,
+      "mythicBonus": "피격 시 게이지 +10%"
+    }
+  },
+  {
+    "id": "ar_frost_13",
+    "name": "호치전갑",
+    "slot": "armor",
+    "setId": "frost",
+    "image": "/images/items/ar_gale_mail.webp",
+    "mainStat": "def",
+    "baseValue": 38,
+    "uniqueEffect": {
+      "key": "thorns",
+      "desc": "직접 피해 피격 시 반사",
+      "lv1Value": 15,
+      "lv2Value": 28,
+      "mythicBonus": "방어력 비례 반사"
+    }
+  },
+  {
+    "id": "ar_shadow_14",
+    "name": "서량철갑",
+    "slot": "armor",
+    "setId": "shadow",
+    "image": "/images/items/ar_vet_cloak.webp",
+    "mainStat": "hp",
+    "baseValue": 263,
+    "uniqueEffect": {
+      "key": "start_shield",
+      "desc": "전투 시작 시 최대 체력 비례 보호막",
+      "lv1Value": 15,
+      "lv2Value": 28,
+      "mythicBonus": "3턴마다 재충전"
+    }
+  },
+  {
+    "id": "ar_radiance_15",
+    "name": "남만수피갑",
+    "slot": "armor",
+    "setId": "radiance",
+    "image": "/images/items/ar_flame_robe.webp",
+    "mainStat": "hp",
+    "baseValue": 264,
+    "uniqueEffect": {
+      "key": "cc_resist_aura",
+      "desc": "효과저항 추가 상승",
+      "lv1Value": 15,
+      "lv2Value": 30,
+      "mythicBonus": "저항 시 체력 10% 회복"
+    }
+  },
+  {
+    "id": "ar_berserk_16",
+    "name": "한빙사자갑",
+    "slot": "armor",
+    "setId": "berserk",
+    "image": "/images/items/ar_iron_plate.webp",
+    "mainStat": "def",
+    "baseValue": 41,
+    "uniqueEffect": {
+      "key": "hit_attacker_burn",
+      "desc": "피격 시 공격자에게 화상",
+      "lv1Value": 30,
+      "lv2Value": 55,
+      "mythicBonus": "화상 적 피해 -20%"
+    }
+  },
+  {
+    "id": "ar_flame_17",
+    "name": "설원모피갑",
+    "slot": "armor",
+    "setId": "flame",
+    "image": "/images/items/ar_flame_robe.webp",
+    "mainStat": "hp",
+    "baseValue": 266,
+    "uniqueEffect": {
+      "key": "crit_dmg_reduce",
+      "desc": "받는 치명타 피해 감소",
+      "lv1Value": 25,
+      "lv2Value": 45,
+      "mythicBonus": "피격 시 게이지 +10%"
+    }
+  },
+  {
+    "id": "ar_gale_18",
+    "name": "빙결린갑",
+    "slot": "armor",
+    "setId": "gale",
+    "image": "/images/items/ar_gale_mail.webp",
+    "mainStat": "hp",
+    "baseValue": 267,
+    "uniqueEffect": {
+      "key": "thorns",
+      "desc": "직접 피해 피격 시 반사",
+      "lv1Value": 15,
+      "lv2Value": 28,
+      "mythicBonus": "방어력 비례 반사"
+    }
+  },
+  {
+    "id": "ar_ironwall_19",
+    "name": "서리망토",
+    "slot": "armor",
+    "setId": "ironwall",
+    "image": "/images/items/ar_iron_shield.webp",
+    "mainStat": "def",
+    "baseValue": 36,
+    "uniqueEffect": {
+      "key": "start_shield",
+      "desc": "전투 시작 시 최대 체력 비례 보호막",
+      "lv1Value": 15,
+      "lv2Value": 28,
+      "mythicBonus": "3턴마다 재충전"
+    }
+  },
+  {
+    "id": "ar_veteran_20",
+    "name": "암영야행복",
+    "slot": "armor",
+    "setId": "veteran",
+    "image": "/images/items/ar_vet_cloak.webp",
+    "mainStat": "hp",
+    "baseValue": 269,
+    "uniqueEffect": {
+      "key": "cc_resist_aura",
+      "desc": "효과저항 추가 상승",
+      "lv1Value": 15,
+      "lv2Value": 30,
+      "mythicBonus": "저항 시 체력 10% 회복"
+    }
+  },
+  {
+    "id": "ar_frost_21",
+    "name": "흑풍경갑",
+    "slot": "armor",
+    "setId": "frost",
+    "image": "/images/items/ar_gale_mail.webp",
+    "mainStat": "hp",
+    "baseValue": 270,
+    "uniqueEffect": {
+      "key": "hit_attacker_burn",
+      "desc": "피격 시 공격자에게 화상",
+      "lv1Value": 30,
+      "lv2Value": 55,
+      "mythicBonus": "화상 적 피해 -20%"
+    }
+  },
+  {
+    "id": "ar_shadow_22",
+    "name": "야습두건갑",
+    "slot": "armor",
+    "setId": "shadow",
+    "image": "/images/items/ar_vet_cloak.webp",
+    "mainStat": "def",
+    "baseValue": 39,
+    "uniqueEffect": {
+      "key": "crit_dmg_reduce",
+      "desc": "받는 치명타 피해 감소",
+      "lv1Value": 25,
+      "lv2Value": 45,
+      "mythicBonus": "피격 시 게이지 +10%"
+    }
+  },
+  {
+    "id": "ar_radiance_23",
+    "name": "그림자망토",
+    "slot": "armor",
+    "setId": "radiance",
+    "image": "/images/items/ar_flame_robe.webp",
+    "mainStat": "hp",
+    "baseValue": 272,
+    "uniqueEffect": {
+      "key": "thorns",
+      "desc": "직접 피해 피격 시 반사",
+      "lv1Value": 15,
+      "lv2Value": 28,
+      "mythicBonus": "방어력 비례 반사"
+    }
+  },
+  {
+    "id": "ar_berserk_24",
+    "name": "성광황금갑",
+    "slot": "armor",
+    "setId": "berserk",
+    "image": "/images/items/ar_iron_plate.webp",
+    "mainStat": "hp",
+    "baseValue": 273,
+    "uniqueEffect": {
+      "key": "start_shield",
+      "desc": "전투 시작 시 최대 체력 비례 보호막",
+      "lv1Value": 15,
+      "lv2Value": 28,
+      "mythicBonus": "3턴마다 재충전"
+    }
+  },
+  {
+    "id": "ar_flame_25",
+    "name": "천자용포",
+    "slot": "armor",
+    "setId": "flame",
+    "image": "/images/items/ar_flame_robe.webp",
+    "mainStat": "def",
+    "baseValue": 34,
+    "uniqueEffect": {
+      "key": "cc_resist_aura",
+      "desc": "효과저항 추가 상승",
+      "lv1Value": 15,
+      "lv2Value": 30,
+      "mythicBonus": "저항 시 체력 10% 회복"
+    }
+  },
+  {
+    "id": "ar_gale_26",
+    "name": "인덕비단갑",
+    "slot": "armor",
+    "setId": "gale",
+    "image": "/images/items/ar_gale_mail.webp",
+    "mainStat": "hp",
+    "baseValue": 275,
+    "uniqueEffect": {
+      "key": "hit_attacker_burn",
+      "desc": "피격 시 공격자에게 화상",
+      "lv1Value": 30,
+      "lv2Value": 55,
+      "mythicBonus": "화상 적 피해 -20%"
+    }
+  },
+  {
+    "id": "ar_ironwall_27",
+    "name": "백옥예복",
+    "slot": "armor",
+    "setId": "ironwall",
+    "image": "/images/items/ar_iron_shield.webp",
+    "mainStat": "hp",
+    "baseValue": 276,
+    "uniqueEffect": {
+      "key": "crit_dmg_reduce",
+      "desc": "받는 치명타 피해 감소",
+      "lv1Value": 25,
+      "lv2Value": 45,
+      "mythicBonus": "피격 시 게이지 +10%"
+    }
+  },
+  {
+    "id": "ar_veteran_28",
+    "name": "광전혈갑",
+    "slot": "armor",
+    "setId": "veteran",
+    "image": "/images/items/ar_vet_cloak.webp",
+    "mainStat": "def",
+    "baseValue": 37,
+    "uniqueEffect": {
+      "key": "thorns",
+      "desc": "직접 피해 피격 시 반사",
+      "lv1Value": 15,
+      "lv2Value": 28,
+      "mythicBonus": "방어력 비례 반사"
+    }
+  },
+  {
+    "id": "ar_frost_29",
+    "name": "수라피갑",
+    "slot": "armor",
+    "setId": "frost",
+    "image": "/images/items/ar_gale_mail.webp",
+    "mainStat": "hp",
+    "baseValue": 278,
+    "uniqueEffect": {
+      "key": "start_shield",
+      "desc": "전투 시작 시 최대 체력 비례 보호막",
+      "lv1Value": 15,
+      "lv2Value": 28,
+      "mythicBonus": "3턴마다 재충전"
+    }
+  },
+  {
+    "id": "ar_shadow_30",
+    "name": "파군중갑",
+    "slot": "armor",
+    "setId": "shadow",
+    "image": "/images/items/ar_vet_cloak.webp",
+    "mainStat": "hp",
+    "baseValue": 279,
+    "uniqueEffect": {
+      "key": "cc_resist_aura",
+      "desc": "효과저항 추가 상승",
+      "lv1Value": 15,
+      "lv2Value": 30,
+      "mythicBonus": "저항 시 체력 10% 회복"
+    }
+  },
+  {
+    "id": "ar_radiance_31",
+    "name": "적벽방화갑",
+    "slot": "armor",
+    "setId": "radiance",
+    "image": "/images/items/ar_flame_robe.webp",
+    "mainStat": "def",
+    "baseValue": 40,
+    "uniqueEffect": {
+      "key": "hit_attacker_burn",
+      "desc": "피격 시 공격자에게 화상",
+      "lv1Value": 30,
+      "lv2Value": 55,
+      "mythicBonus": "화상 적 피해 -20%"
+    }
+  },
+  {
+    "id": "ar_berserk_32",
+    "name": "관도수성갑",
+    "slot": "armor",
+    "setId": "berserk",
+    "image": "/images/items/ar_iron_plate.webp",
+    "mainStat": "hp",
+    "baseValue": 281,
+    "uniqueEffect": {
+      "key": "crit_dmg_reduce",
+      "desc": "받는 치명타 피해 감소",
+      "lv1Value": 25,
+      "lv2Value": 45,
+      "mythicBonus": "피격 시 게이지 +10%"
+    }
+  },
+  {
+    "id": "ar_flame_33",
+    "name": "형주수군갑",
+    "slot": "armor",
+    "setId": "flame",
+    "image": "/images/items/ar_flame_robe.webp",
+    "mainStat": "hp",
+    "baseValue": 282,
+    "uniqueEffect": {
+      "key": "thorns",
+      "desc": "직접 피해 피격 시 반사",
+      "lv1Value": 15,
+      "lv2Value": 28,
+      "mythicBonus": "방어력 비례 반사"
+    }
+  },
+  {
+    "id": "ar_gale_34",
+    "name": "유주방한갑",
+    "slot": "armor",
+    "setId": "gale",
+    "image": "/images/items/ar_gale_mail.webp",
+    "mainStat": "def",
+    "baseValue": 35,
+    "uniqueEffect": {
+      "key": "start_shield",
+      "desc": "전투 시작 시 최대 체력 비례 보호막",
+      "lv1Value": 15,
+      "lv2Value": 28,
+      "mythicBonus": "3턴마다 재충전"
+    }
+  },
+  {
+    "id": "ar_ironwall_35",
+    "name": "한중산악갑",
+    "slot": "armor",
+    "setId": "ironwall",
+    "image": "/images/items/ar_iron_shield.webp",
+    "mainStat": "hp",
+    "baseValue": 284,
+    "uniqueEffect": {
+      "key": "cc_resist_aura",
+      "desc": "효과저항 추가 상승",
+      "lv1Value": 15,
+      "lv2Value": 30,
+      "mythicBonus": "저항 시 체력 10% 회복"
+    }
+  },
+  {
+    "id": "ar_veteran_36",
+    "name": "낙양금위갑",
+    "slot": "armor",
+    "setId": "veteran",
+    "image": "/images/items/ar_vet_cloak.webp",
+    "mainStat": "hp",
+    "baseValue": 285,
+    "uniqueEffect": {
+      "key": "hit_attacker_burn",
+      "desc": "피격 시 공격자에게 화상",
+      "lv1Value": 30,
+      "lv2Value": 55,
+      "mythicBonus": "화상 적 피해 -20%"
+    }
+  },
+  {
+    "id": "ar_frost_37",
+    "name": "함진영철갑",
+    "slot": "armor",
+    "setId": "frost",
+    "image": "/images/items/ar_gale_mail.webp",
+    "mainStat": "def",
+    "baseValue": 38,
+    "uniqueEffect": {
+      "key": "crit_dmg_reduce",
+      "desc": "받는 치명타 피해 감소",
+      "lv1Value": 25,
+      "lv2Value": 45,
+      "mythicBonus": "피격 시 게이지 +10%"
+    }
+  },
+  {
+    "id": "ar_shadow_38",
+    "name": "백마의종갑",
+    "slot": "armor",
+    "setId": "shadow",
+    "image": "/images/items/ar_vet_cloak.webp",
+    "mainStat": "hp",
+    "baseValue": 287,
+    "uniqueEffect": {
+      "key": "thorns",
+      "desc": "직접 피해 피격 시 반사",
+      "lv1Value": 15,
+      "lv2Value": 28,
+      "mythicBonus": "방어력 비례 반사"
+    }
+  },
+  {
+    "id": "ar_radiance_39",
+    "name": "무당비군갑",
+    "slot": "armor",
+    "setId": "radiance",
+    "image": "/images/items/ar_flame_robe.webp",
+    "mainStat": "hp",
+    "baseValue": 288,
+    "uniqueEffect": {
+      "key": "start_shield",
+      "desc": "전투 시작 시 최대 체력 비례 보호막",
+      "lv1Value": 15,
+      "lv2Value": 28,
+      "mythicBonus": "3턴마다 재충전"
+    }
+  },
+  {
+    "id": "ar_berserk_40",
+    "name": "호표기전갑",
+    "slot": "armor",
+    "setId": "berserk",
+    "image": "/images/items/ar_iron_plate.webp",
+    "mainStat": "def",
+    "baseValue": 41,
+    "uniqueEffect": {
+      "key": "cc_resist_aura",
+      "desc": "효과저항 추가 상승",
+      "lv1Value": 15,
+      "lv2Value": 30,
+      "mythicBonus": "저항 시 체력 10% 회복"
+    }
+  },
+  {
+    "id": "ar_flame_41",
+    "name": "청주병갑",
+    "slot": "armor",
+    "setId": "flame",
+    "image": "/images/items/ar_flame_robe.webp",
+    "mainStat": "hp",
+    "baseValue": 290,
+    "uniqueEffect": {
+      "key": "hit_attacker_burn",
+      "desc": "피격 시 공격자에게 화상",
+      "lv1Value": 30,
+      "lv2Value": 55,
+      "mythicBonus": "화상 적 피해 -20%"
+    }
+  },
+  {
+    "id": "ar_gale_42",
+    "name": "단양병갑",
+    "slot": "armor",
+    "setId": "gale",
+    "image": "/images/items/ar_gale_mail.webp",
+    "mainStat": "hp",
+    "baseValue": 291,
+    "uniqueEffect": {
+      "key": "crit_dmg_reduce",
+      "desc": "받는 치명타 피해 감소",
+      "lv1Value": 25,
+      "lv2Value": 45,
+      "mythicBonus": "피격 시 게이지 +10%"
+    }
+  },
+  {
+    "id": "ar_ironwall_43",
+    "name": "선등사사갑",
+    "slot": "armor",
+    "setId": "ironwall",
+    "image": "/images/items/ar_iron_shield.webp",
+    "mainStat": "def",
+    "baseValue": 36,
+    "uniqueEffect": {
+      "key": "thorns",
+      "desc": "직접 피해 피격 시 반사",
+      "lv1Value": 15,
+      "lv2Value": 28,
+      "mythicBonus": "방어력 비례 반사"
+    }
+  },
+  {
+    "id": "ar_veteran_44",
+    "name": "대극사갑",
+    "slot": "armor",
+    "setId": "veteran",
+    "image": "/images/items/ar_vet_cloak.webp",
+    "mainStat": "hp",
+    "baseValue": 293,
+    "uniqueEffect": {
+      "key": "start_shield",
+      "desc": "전투 시작 시 최대 체력 비례 보호막",
+      "lv1Value": 15,
+      "lv2Value": 28,
+      "mythicBonus": "3턴마다 재충전"
+    }
+  },
+  {
+    "id": "ar_frost_45",
+    "name": "황건도포",
+    "slot": "armor",
+    "setId": "frost",
+    "image": "/images/items/ar_gale_mail.webp",
+    "mainStat": "hp",
+    "baseValue": 294,
+    "uniqueEffect": {
+      "key": "cc_resist_aura",
+      "desc": "효과저항 추가 상승",
+      "lv1Value": 15,
+      "lv2Value": 30,
+      "mythicBonus": "저항 시 체력 10% 회복"
+    }
+  },
+  {
+    "id": "ho_flame_01",
+    "name": "오추마",
+    "slot": "horse",
+    "setId": "flame",
+    "image": "/images/items/hr_flame_jueying.webp",
+    "mainStat": "spd",
+    "baseValue": 10,
+    "uniqueEffect": {
+      "key": "first_turn_boost",
+      "desc": "전투 시작 시 행동 게이지 충전",
+      "lv1Value": 20,
+      "lv2Value": 35,
+      "mythicBonus": "선턴 아군 속도 +10"
+    }
+  },
+  {
+    "id": "ho_gale_02",
+    "name": "백학",
+    "slot": "horse",
+    "setId": "gale",
+    "image": "/images/items/hr_gale_redhare.webp",
+    "mainStat": "spd",
+    "baseValue": 11,
+    "uniqueEffect": {
+      "key": "evade_up",
+      "desc": "회피율 증가",
+      "lv1Value": 12,
+      "lv2Value": 22,
+      "mythicBonus": "회피 성공 시 반격"
+    }
+  },
+  {
+    "id": "ho_ironwall_03",
+    "name": "백용구",
+    "slot": "horse",
+    "setId": "ironwall",
+    "image": "/images/items/hr_iron_ironhorse.webp",
+    "mainStat": "spd",
+    "baseValue": 12,
+    "uniqueEffect": {
+      "key": "skill_cd_down",
+      "desc": "스킬 사용 시 분노 환급",
+      "lv1Value": 15,
+      "lv2Value": 30,
+      "mythicBonus": "초기 분노 +30"
+    }
+  },
+  {
+    "id": "ho_veteran_04",
+    "name": "회영",
+    "slot": "horse",
+    "setId": "veteran",
+    "image": "/images/items/hr_vet_paw.webp",
+    "mainStat": "spd",
+    "baseValue": 13,
+    "uniqueEffect": {
+      "key": "dmg_reduction",
+      "desc": "받는 모든 피해 감소",
+      "lv1Value": 8,
+      "lv2Value": 15,
+      "mythicBonus": "전열 기절 면역"
+    }
+  },
+  {
+    "id": "ho_frost_05",
+    "name": "옥란백룡구",
+    "slot": "horse",
+    "setId": "frost",
+    "image": "/images/items/hr_gale_dilu.webp",
+    "mainStat": "spd",
+    "baseValue": 14,
+    "uniqueEffect": {
+      "key": "turn_heal",
+      "desc": "자신 턴 시작 시 체력 회복",
+      "lv1Value": 6,
+      "lv2Value": 12,
+      "mythicBonus": "회복 시 디버프 해제"
+    }
+  },
+  {
+    "id": "ho_shadow_06",
+    "name": "조황비전 개량",
+    "slot": "horse",
+    "setId": "shadow",
+    "image": "/images/items/hr_flame_jueying.webp",
+    "mainStat": "spd",
+    "baseValue": 15,
+    "uniqueEffect": {
+      "key": "first_turn_boost",
+      "desc": "전투 시작 시 행동 게이지 충전",
+      "lv1Value": 20,
+      "lv2Value": 35,
+      "mythicBonus": "선턴 아군 속도 +10"
+    }
+  },
+  {
+    "id": "ho_radiance_07",
+    "name": "서량준마",
+    "slot": "horse",
+    "setId": "radiance",
+    "image": "/images/items/hr_vet_paw.webp",
+    "mainStat": "spd",
+    "baseValue": 10,
+    "uniqueEffect": {
+      "key": "evade_up",
+      "desc": "회피율 증가",
+      "lv1Value": 12,
+      "lv2Value": 22,
+      "mythicBonus": "회피 성공 시 반격"
+    }
+  },
+  {
+    "id": "ho_berserk_08",
+    "name": "흉노명마",
+    "slot": "horse",
+    "setId": "berserk",
+    "image": "/images/items/hr_gale_redhare.webp",
+    "mainStat": "spd",
+    "baseValue": 11,
+    "uniqueEffect": {
+      "key": "skill_cd_down",
+      "desc": "스킬 사용 시 분노 환급",
+      "lv1Value": 15,
+      "lv2Value": 30,
+      "mythicBonus": "초기 분노 +30"
+    }
+  },
+  {
+    "id": "ho_flame_09",
+    "name": "오환철기마",
+    "slot": "horse",
+    "setId": "flame",
+    "image": "/images/items/hr_flame_jueying.webp",
+    "mainStat": "spd",
+    "baseValue": 12,
+    "uniqueEffect": {
+      "key": "dmg_reduction",
+      "desc": "받는 모든 피해 감소",
+      "lv1Value": 8,
+      "lv2Value": 15,
+      "mythicBonus": "전열 기절 면역"
+    }
+  },
+  {
+    "id": "ho_gale_10",
+    "name": "남만전상",
+    "slot": "horse",
+    "setId": "gale",
+    "image": "/images/items/hr_gale_redhare.webp",
+    "mainStat": "spd",
+    "baseValue": 13,
+    "uniqueEffect": {
+      "key": "turn_heal",
+      "desc": "자신 턴 시작 시 체력 회복",
+      "lv1Value": 6,
+      "lv2Value": 12,
+      "mythicBonus": "회복 시 디버프 해제"
+    }
+  },
+  {
+    "id": "ho_ironwall_11",
+    "name": "강동수군선",
+    "slot": "horse",
+    "setId": "ironwall",
+    "image": "/images/items/hr_iron_ironhorse.webp",
+    "mainStat": "spd",
+    "baseValue": 14,
+    "uniqueEffect": {
+      "key": "first_turn_boost",
+      "desc": "전투 시작 시 행동 게이지 충전",
+      "lv1Value": 20,
+      "lv2Value": 35,
+      "mythicBonus": "선턴 아군 속도 +10"
+    }
+  },
+  {
+    "id": "ho_veteran_12",
+    "name": "적벽화선",
+    "slot": "horse",
+    "setId": "veteran",
+    "image": "/images/items/hr_vet_paw.webp",
+    "mainStat": "spd",
+    "baseValue": 15,
+    "uniqueEffect": {
+      "key": "evade_up",
+      "desc": "회피율 증가",
+      "lv1Value": 12,
+      "lv2Value": 22,
+      "mythicBonus": "회피 성공 시 반격"
+    }
+  },
+  {
+    "id": "ho_frost_13",
+    "name": "목우유마",
+    "slot": "horse",
+    "setId": "frost",
+    "image": "/images/items/hr_gale_dilu.webp",
+    "mainStat": "spd",
+    "baseValue": 10,
+    "uniqueEffect": {
+      "key": "skill_cd_down",
+      "desc": "스킬 사용 시 분노 환급",
+      "lv1Value": 15,
+      "lv2Value": 30,
+      "mythicBonus": "초기 분노 +30"
+    }
+  },
+  {
+    "id": "ho_shadow_14",
+    "name": "한혈보마",
+    "slot": "horse",
+    "setId": "shadow",
+    "image": "/images/items/hr_flame_jueying.webp",
+    "mainStat": "spd",
+    "baseValue": 11,
+    "uniqueEffect": {
+      "key": "dmg_reduction",
+      "desc": "받는 모든 피해 감소",
+      "lv1Value": 8,
+      "lv2Value": 15,
+      "mythicBonus": "전열 기절 면역"
+    }
+  },
+  {
+    "id": "ho_radiance_15",
+    "name": "천리마",
+    "slot": "horse",
+    "setId": "radiance",
+    "image": "/images/items/hr_vet_paw.webp",
+    "mainStat": "spd",
+    "baseValue": 12,
+    "uniqueEffect": {
+      "key": "turn_heal",
+      "desc": "자신 턴 시작 시 체력 회복",
+      "lv1Value": 6,
+      "lv2Value": 12,
+      "mythicBonus": "회복 시 디버프 해제"
+    }
+  },
+  {
+    "id": "ho_berserk_16",
+    "name": "빙원백마",
+    "slot": "horse",
+    "setId": "berserk",
+    "image": "/images/items/hr_gale_redhare.webp",
+    "mainStat": "spd",
+    "baseValue": 13,
+    "uniqueEffect": {
+      "key": "first_turn_boost",
+      "desc": "전투 시작 시 행동 게이지 충전",
+      "lv1Value": 20,
+      "lv2Value": 35,
+      "mythicBonus": "선턴 아군 속도 +10"
+    }
+  },
+  {
+    "id": "ho_flame_17",
+    "name": "설산준마",
+    "slot": "horse",
+    "setId": "flame",
+    "image": "/images/items/hr_flame_jueying.webp",
+    "mainStat": "spd",
+    "baseValue": 14,
+    "uniqueEffect": {
+      "key": "evade_up",
+      "desc": "회피율 증가",
+      "lv1Value": 12,
+      "lv2Value": 22,
+      "mythicBonus": "회피 성공 시 반격"
+    }
+  },
+  {
+    "id": "ho_gale_18",
+    "name": "한빙철갑마",
+    "slot": "horse",
+    "setId": "gale",
+    "image": "/images/items/hr_gale_redhare.webp",
+    "mainStat": "spd",
+    "baseValue": 15,
+    "uniqueEffect": {
+      "key": "skill_cd_down",
+      "desc": "스킬 사용 시 분노 환급",
+      "lv1Value": 15,
+      "lv2Value": 30,
+      "mythicBonus": "초기 분노 +30"
+    }
+  },
+  {
+    "id": "ho_ironwall_19",
+    "name": "서리준마",
+    "slot": "horse",
+    "setId": "ironwall",
+    "image": "/images/items/hr_iron_ironhorse.webp",
+    "mainStat": "spd",
+    "baseValue": 10,
+    "uniqueEffect": {
+      "key": "dmg_reduction",
+      "desc": "받는 모든 피해 감소",
+      "lv1Value": 8,
+      "lv2Value": 15,
+      "mythicBonus": "전열 기절 면역"
+    }
+  },
+  {
+    "id": "ho_veteran_20",
+    "name": "암영흑마",
+    "slot": "horse",
+    "setId": "veteran",
+    "image": "/images/items/hr_vet_paw.webp",
+    "mainStat": "spd",
+    "baseValue": 11,
+    "uniqueEffect": {
+      "key": "turn_heal",
+      "desc": "자신 턴 시작 시 체력 회복",
+      "lv1Value": 6,
+      "lv2Value": 12,
+      "mythicBonus": "회복 시 디버프 해제"
+    }
+  },
+  {
+    "id": "ho_frost_21",
+    "name": "야습준마",
+    "slot": "horse",
+    "setId": "frost",
+    "image": "/images/items/hr_gale_dilu.webp",
+    "mainStat": "spd",
+    "baseValue": 12,
+    "uniqueEffect": {
+      "key": "first_turn_boost",
+      "desc": "전투 시작 시 행동 게이지 충전",
+      "lv1Value": 20,
+      "lv2Value": 35,
+      "mythicBonus": "선턴 아군 속도 +10"
+    }
+  },
+  {
+    "id": "ho_shadow_22",
+    "name": "흑풍명마",
+    "slot": "horse",
+    "setId": "shadow",
+    "image": "/images/items/hr_flame_jueying.webp",
+    "mainStat": "spd",
+    "baseValue": 13,
+    "uniqueEffect": {
+      "key": "evade_up",
+      "desc": "회피율 증가",
+      "lv1Value": 12,
+      "lv2Value": 22,
+      "mythicBonus": "회피 성공 시 반격"
+    }
+  },
+  {
+    "id": "ho_radiance_23",
+    "name": "그림자군마",
+    "slot": "horse",
+    "setId": "radiance",
+    "image": "/images/items/hr_vet_paw.webp",
+    "mainStat": "spd",
+    "baseValue": 14,
+    "uniqueEffect": {
+      "key": "skill_cd_down",
+      "desc": "스킬 사용 시 분노 환급",
+      "lv1Value": 15,
+      "lv2Value": 30,
+      "mythicBonus": "초기 분노 +30"
+    }
+  },
+  {
+    "id": "ho_berserk_24",
+    "name": "성광백마",
+    "slot": "horse",
+    "setId": "berserk",
+    "image": "/images/items/hr_gale_redhare.webp",
+    "mainStat": "spd",
+    "baseValue": 15,
+    "uniqueEffect": {
+      "key": "dmg_reduction",
+      "desc": "받는 모든 피해 감소",
+      "lv1Value": 8,
+      "lv2Value": 15,
+      "mythicBonus": "전열 기절 면역"
+    }
+  },
+  {
+    "id": "ho_flame_25",
+    "name": "천자어마",
+    "slot": "horse",
+    "setId": "flame",
+    "image": "/images/items/hr_flame_jueying.webp",
+    "mainStat": "spd",
+    "baseValue": 10,
+    "uniqueEffect": {
+      "key": "turn_heal",
+      "desc": "자신 턴 시작 시 체력 회복",
+      "lv1Value": 6,
+      "lv2Value": 12,
+      "mythicBonus": "회복 시 디버프 해제"
+    }
+  },
+  {
+    "id": "ho_gale_26",
+    "name": "황금비마",
+    "slot": "horse",
+    "setId": "gale",
+    "image": "/images/items/hr_gale_redhare.webp",
+    "mainStat": "spd",
+    "baseValue": 11,
+    "uniqueEffect": {
+      "key": "first_turn_boost",
+      "desc": "전투 시작 시 행동 게이지 충전",
+      "lv1Value": 20,
+      "lv2Value": 35,
+      "mythicBonus": "선턴 아군 속도 +10"
+    }
+  },
+  {
+    "id": "ho_ironwall_27",
+    "name": "백옥준마",
+    "slot": "horse",
+    "setId": "ironwall",
+    "image": "/images/items/hr_iron_ironhorse.webp",
+    "mainStat": "spd",
+    "baseValue": 12,
+    "uniqueEffect": {
+      "key": "evade_up",
+      "desc": "회피율 증가",
+      "lv1Value": 12,
+      "lv2Value": 22,
+      "mythicBonus": "회피 성공 시 반격"
+    }
+  },
+  {
+    "id": "ho_veteran_28",
+    "name": "광전적마",
+    "slot": "horse",
+    "setId": "veteran",
+    "image": "/images/items/hr_vet_paw.webp",
+    "mainStat": "spd",
+    "baseValue": 13,
+    "uniqueEffect": {
+      "key": "skill_cd_down",
+      "desc": "스킬 사용 시 분노 환급",
+      "lv1Value": 15,
+      "lv2Value": 30,
+      "mythicBonus": "초기 분노 +30"
+    }
+  },
+  {
+    "id": "ho_frost_29",
+    "name": "혈랑군마",
+    "slot": "horse",
+    "setId": "frost",
+    "image": "/images/items/hr_gale_dilu.webp",
+    "mainStat": "spd",
+    "baseValue": 14,
+    "uniqueEffect": {
+      "key": "dmg_reduction",
+      "desc": "받는 모든 피해 감소",
+      "lv1Value": 8,
+      "lv2Value": 15,
+      "mythicBonus": "전열 기절 면역"
+    }
+  },
+  {
+    "id": "ho_shadow_30",
+    "name": "수라전마",
+    "slot": "horse",
+    "setId": "shadow",
+    "image": "/images/items/hr_flame_jueying.webp",
+    "mainStat": "spd",
+    "baseValue": 15,
+    "uniqueEffect": {
+      "key": "turn_heal",
+      "desc": "자신 턴 시작 시 체력 회복",
+      "lv1Value": 6,
+      "lv2Value": 12,
+      "mythicBonus": "회복 시 디버프 해제"
+    }
+  },
+  {
+    "id": "ho_radiance_31",
+    "name": "폭풍준마",
+    "slot": "horse",
+    "setId": "radiance",
+    "image": "/images/items/hr_vet_paw.webp",
+    "mainStat": "spd",
+    "baseValue": 10,
+    "uniqueEffect": {
+      "key": "first_turn_boost",
+      "desc": "전투 시작 시 행동 게이지 충전",
+      "lv1Value": 20,
+      "lv2Value": 35,
+      "mythicBonus": "선턴 아군 속도 +10"
+    }
+  },
+  {
+    "id": "ho_berserk_32",
+    "name": "관도전마",
+    "slot": "horse",
+    "setId": "berserk",
+    "image": "/images/items/hr_gale_redhare.webp",
+    "mainStat": "spd",
+    "baseValue": 11,
+    "uniqueEffect": {
+      "key": "evade_up",
+      "desc": "회피율 증가",
+      "lv1Value": 12,
+      "lv2Value": 22,
+      "mythicBonus": "회피 성공 시 반격"
+    }
+  },
+  {
+    "id": "ho_flame_33",
+    "name": "낙양어마",
+    "slot": "horse",
+    "setId": "flame",
+    "image": "/images/items/hr_flame_jueying.webp",
+    "mainStat": "spd",
+    "baseValue": 12,
+    "uniqueEffect": {
+      "key": "skill_cd_down",
+      "desc": "스킬 사용 시 분노 환급",
+      "lv1Value": 15,
+      "lv2Value": 30,
+      "mythicBonus": "초기 분노 +30"
+    }
+  },
+  {
+    "id": "ho_gale_34",
+    "name": "한중산마",
+    "slot": "horse",
+    "setId": "gale",
+    "image": "/images/items/hr_gale_redhare.webp",
+    "mainStat": "spd",
+    "baseValue": 13,
+    "uniqueEffect": {
+      "key": "dmg_reduction",
+      "desc": "받는 모든 피해 감소",
+      "lv1Value": 8,
+      "lv2Value": 15,
+      "mythicBonus": "전열 기절 면역"
+    }
+  },
+  {
+    "id": "ho_ironwall_35",
+    "name": "유주설마",
+    "slot": "horse",
+    "setId": "ironwall",
+    "image": "/images/items/hr_iron_ironhorse.webp",
+    "mainStat": "spd",
+    "baseValue": 14,
+    "uniqueEffect": {
+      "key": "turn_heal",
+      "desc": "자신 턴 시작 시 체력 회복",
+      "lv1Value": 6,
+      "lv2Value": 12,
+      "mythicBonus": "회복 시 디버프 해제"
+    }
+  },
+  {
+    "id": "ho_veteran_36",
+    "name": "형주쾌선",
+    "slot": "horse",
+    "setId": "veteran",
+    "image": "/images/items/hr_vet_paw.webp",
+    "mainStat": "spd",
+    "baseValue": 15,
+    "uniqueEffect": {
+      "key": "first_turn_boost",
+      "desc": "전투 시작 시 행동 게이지 충전",
+      "lv1Value": 20,
+      "lv2Value": 35,
+      "mythicBonus": "선턴 아군 속도 +10"
+    }
+  },
+  {
+    "id": "ho_frost_37",
+    "name": "강하전함",
+    "slot": "horse",
+    "setId": "frost",
+    "image": "/images/items/hr_gale_dilu.webp",
+    "mainStat": "spd",
+    "baseValue": 10,
+    "uniqueEffect": {
+      "key": "evade_up",
+      "desc": "회피율 증가",
+      "lv1Value": 12,
+      "lv2Value": 22,
+      "mythicBonus": "회피 성공 시 반격"
+    }
+  },
+  {
+    "id": "ho_shadow_38",
+    "name": "서촉노새",
+    "slot": "horse",
+    "setId": "shadow",
+    "image": "/images/items/hr_flame_jueying.webp",
+    "mainStat": "spd",
+    "baseValue": 11,
+    "uniqueEffect": {
+      "key": "skill_cd_down",
+      "desc": "스킬 사용 시 분노 환급",
+      "lv1Value": 15,
+      "lv2Value": 30,
+      "mythicBonus": "초기 분노 +30"
+    }
+  },
+  {
+    "id": "ho_radiance_39",
+    "name": "북벌군마",
+    "slot": "horse",
+    "setId": "radiance",
+    "image": "/images/items/hr_vet_paw.webp",
+    "mainStat": "spd",
+    "baseValue": 12,
+    "uniqueEffect": {
+      "key": "dmg_reduction",
+      "desc": "받는 모든 피해 감소",
+      "lv1Value": 8,
+      "lv2Value": 15,
+      "mythicBonus": "전열 기절 면역"
+    }
+  },
+  {
+    "id": "ho_berserk_40",
+    "name": "합비돌격마",
+    "slot": "horse",
+    "setId": "berserk",
+    "image": "/images/items/hr_gale_redhare.webp",
+    "mainStat": "spd",
+    "baseValue": 13,
+    "uniqueEffect": {
+      "key": "turn_heal",
+      "desc": "자신 턴 시작 시 체력 회복",
+      "lv1Value": 6,
+      "lv2Value": 12,
+      "mythicBonus": "회복 시 디버프 해제"
+    }
+  },
+  {
+    "id": "ho_flame_41",
+    "name": "정군산명마",
+    "slot": "horse",
+    "setId": "flame",
+    "image": "/images/items/hr_flame_jueying.webp",
+    "mainStat": "spd",
+    "baseValue": 14,
+    "uniqueEffect": {
+      "key": "first_turn_boost",
+      "desc": "전투 시작 시 행동 게이지 충전",
+      "lv1Value": 20,
+      "lv2Value": 35,
+      "mythicBonus": "선턴 아군 속도 +10"
+    }
+  },
+  {
+    "id": "ho_gale_42",
+    "name": "이릉화마",
+    "slot": "horse",
+    "setId": "gale",
+    "image": "/images/items/hr_gale_redhare.webp",
+    "mainStat": "spd",
+    "baseValue": 15,
+    "uniqueEffect": {
+      "key": "evade_up",
+      "desc": "회피율 증가",
+      "lv1Value": 12,
+      "lv2Value": 22,
+      "mythicBonus": "회피 성공 시 반격"
+    }
+  },
+  {
+    "id": "ho_ironwall_43",
+    "name": "장판교명마",
+    "slot": "horse",
+    "setId": "ironwall",
+    "image": "/images/items/hr_iron_ironhorse.webp",
+    "mainStat": "spd",
+    "baseValue": 10,
+    "uniqueEffect": {
+      "key": "skill_cd_down",
+      "desc": "스킬 사용 시 분노 환급",
+      "lv1Value": 15,
+      "lv2Value": 30,
+      "mythicBonus": "초기 분노 +30"
+    }
+  },
+  {
+    "id": "ho_veteran_44",
+    "name": "호로관전마",
+    "slot": "horse",
+    "setId": "veteran",
+    "image": "/images/items/hr_vet_paw.webp",
+    "mainStat": "spd",
+    "baseValue": 11,
+    "uniqueEffect": {
+      "key": "dmg_reduction",
+      "desc": "받는 모든 피해 감소",
+      "lv1Value": 8,
+      "lv2Value": 15,
+      "mythicBonus": "전열 기절 면역"
+    }
+  },
+  {
+    "id": "ho_frost_45",
+    "name": "사수관준마",
+    "slot": "horse",
+    "setId": "frost",
+    "image": "/images/items/hr_gale_dilu.webp",
+    "mainStat": "spd",
+    "baseValue": 12,
+    "uniqueEffect": {
+      "key": "turn_heal",
+      "desc": "자신 턴 시작 시 체력 회복",
+      "lv1Value": 6,
+      "lv2Value": 12,
+      "mythicBonus": "회복 시 디버프 해제"
+    }
+  },
+  {
+    "id": "tr_flame_01",
+    "name": "육도",
+    "slot": "treasure",
+    "setId": "flame",
+    "image": "/images/items/tr_flame_book.webp",
+    "mainStat": "effHit",
+    "baseValue": 14,
+    "uniqueEffect": {
+      "key": "dot_double",
+      "desc": "도트 디버프 부여 시 추가 스택",
+      "lv1Value": 30,
+      "lv2Value": 60,
+      "mythicBonus": "지속 시간 +1턴"
+    }
+  },
+  {
+    "id": "tr_gale_02",
+    "name": "삼략",
+    "slot": "treasure",
+    "setId": "gale",
+    "image": "/images/items/tr_gale_artwar.webp",
+    "mainStat": "critRate",
+    "baseValue": 11,
+    "uniqueEffect": {
+      "key": "crit_cdmg_up",
+      "desc": "치명타 피해 증가",
+      "lv1Value": 20,
+      "lv2Value": 40,
+      "mythicBonus": "치명타 시 방어 -15%"
+    }
+  },
+  {
+    "id": "tr_ironwall_03",
+    "name": "오자병법",
+    "slot": "treasure",
+    "setId": "ironwall",
+    "image": "/images/items/tr_iron_seal.webp",
+    "mainStat": "effRes",
+    "baseValue": 17,
+    "uniqueEffect": {
+      "key": "revive_once",
+      "desc": "사망 시 1회 부활 (체력 %)",
+      "lv1Value": 20,
+      "lv2Value": 40,
+      "mythicBonus": "부활 시 보호막"
+    }
+  },
+  {
+    "id": "tr_veteran_04",
+    "name": "위료자",
+    "slot": "treasure",
+    "setId": "veteran",
+    "image": "/images/items/tr_vet_mengde.webp",
+    "mainStat": "critDmg",
+    "baseValue": 21,
+    "uniqueEffect": {
+      "key": "team_atk_buff",
+      "desc": "아군 전체 공격력 증가 오라",
+      "lv1Value": 8,
+      "lv2Value": 15,
+      "mythicBonus": "치명타율 +10% 오라"
+    }
+  },
+  {
+    "id": "tr_frost_05",
+    "name": "사마법",
+    "slot": "treasure",
+    "setId": "frost",
+    "image": "/images/items/tr_gale_artwar.webp",
+    "mainStat": "effHit",
+    "baseValue": 14,
+    "uniqueEffect": {
+      "key": "heal_power",
+      "desc": "주는/받는 회복량 증가",
+      "lv1Value": 15,
+      "lv2Value": 30,
+      "mythicBonus": "저체력 방어 +30%"
+    }
+  },
+  {
+    "id": "tr_shadow_06",
+    "name": "태공병법",
+    "slot": "treasure",
+    "setId": "shadow",
+    "image": "/images/items/tr_flame_book.webp",
+    "mainStat": "critRate",
+    "baseValue": 11,
+    "uniqueEffect": {
+      "key": "dot_double",
+      "desc": "도트 디버프 부여 시 추가 스택",
+      "lv1Value": 30,
+      "lv2Value": 60,
+      "mythicBonus": "지속 시간 +1턴"
+    }
+  },
+  {
+    "id": "tr_radiance_07",
+    "name": "둔갑천서",
+    "slot": "treasure",
+    "setId": "radiance",
+    "image": "/images/items/tr_vet_medkit.webp",
+    "mainStat": "effRes",
+    "baseValue": 17,
+    "uniqueEffect": {
+      "key": "crit_cdmg_up",
+      "desc": "치명타 피해 증가",
+      "lv1Value": 20,
+      "lv2Value": 40,
+      "mythicBonus": "치명타 시 방어 -15%"
+    }
+  },
+  {
+    "id": "tr_berserk_08",
+    "name": "옥대조",
+    "slot": "treasure",
+    "setId": "berserk",
+    "image": "/images/items/tr_vet_mengde.webp",
+    "mainStat": "critDmg",
+    "baseValue": 21,
+    "uniqueEffect": {
+      "key": "revive_once",
+      "desc": "사망 시 1회 부활 (체력 %)",
+      "lv1Value": 20,
+      "lv2Value": 40,
+      "mythicBonus": "부활 시 보호막"
+    }
+  },
+  {
+    "id": "tr_flame_09",
+    "name": "칠성등",
+    "slot": "treasure",
+    "setId": "flame",
+    "image": "/images/items/tr_flame_book.webp",
+    "mainStat": "effHit",
+    "baseValue": 14,
+    "uniqueEffect": {
+      "key": "team_atk_buff",
+      "desc": "아군 전체 공격력 증가 오라",
+      "lv1Value": 8,
+      "lv2Value": 15,
+      "mythicBonus": "치명타율 +10% 오라"
+    }
+  },
+  {
+    "id": "tr_gale_10",
+    "name": "팔진도 도면",
+    "slot": "treasure",
+    "setId": "gale",
+    "image": "/images/items/tr_gale_artwar.webp",
+    "mainStat": "critRate",
+    "baseValue": 11,
+    "uniqueEffect": {
+      "key": "heal_power",
+      "desc": "주는/받는 회복량 증가",
+      "lv1Value": 15,
+      "lv2Value": 30,
+      "mythicBonus": "저체력 방어 +30%"
+    }
+  },
+  {
+    "id": "tr_ironwall_11",
+    "name": "화타약낭",
+    "slot": "treasure",
+    "setId": "ironwall",
+    "image": "/images/items/tr_iron_seal.webp",
+    "mainStat": "effRes",
+    "baseValue": 17,
+    "uniqueEffect": {
+      "key": "dot_double",
+      "desc": "도트 디버프 부여 시 추가 스택",
+      "lv1Value": 30,
+      "lv2Value": 60,
+      "mythicBonus": "지속 시간 +1턴"
+    }
+  },
+  {
+    "id": "tr_veteran_12",
+    "name": "오금희 비급",
+    "slot": "treasure",
+    "setId": "veteran",
+    "image": "/images/items/tr_vet_mengde.webp",
+    "mainStat": "critDmg",
+    "baseValue": 21,
+    "uniqueEffect": {
+      "key": "crit_cdmg_up",
+      "desc": "치명타 피해 증가",
+      "lv1Value": 20,
+      "lv2Value": 40,
+      "mythicBonus": "치명타 시 방어 -15%"
+    }
+  },
+  {
+    "id": "tr_frost_13",
+    "name": "산해경",
+    "slot": "treasure",
+    "setId": "frost",
+    "image": "/images/items/tr_gale_artwar.webp",
+    "mainStat": "effHit",
+    "baseValue": 14,
+    "uniqueEffect": {
+      "key": "revive_once",
+      "desc": "사망 시 1회 부활 (체력 %)",
+      "lv1Value": 20,
+      "lv2Value": 40,
+      "mythicBonus": "부활 시 보호막"
+    }
+  },
+  {
+    "id": "tr_shadow_14",
+    "name": "논어 죽간",
+    "slot": "treasure",
+    "setId": "shadow",
+    "image": "/images/items/tr_flame_book.webp",
+    "mainStat": "critRate",
+    "baseValue": 11,
+    "uniqueEffect": {
+      "key": "team_atk_buff",
+      "desc": "아군 전체 공격력 증가 오라",
+      "lv1Value": 8,
+      "lv2Value": 15,
+      "mythicBonus": "치명타율 +10% 오라"
+    }
+  },
+  {
+    "id": "tr_radiance_15",
+    "name": "춘추좌전",
+    "slot": "treasure",
+    "setId": "radiance",
+    "image": "/images/items/tr_vet_medkit.webp",
+    "mainStat": "effRes",
+    "baseValue": 17,
+    "uniqueEffect": {
+      "key": "heal_power",
+      "desc": "주는/받는 회복량 증가",
+      "lv1Value": 15,
+      "lv2Value": 30,
+      "mythicBonus": "저체력 방어 +30%"
+    }
+  },
+  {
+    "id": "tr_berserk_16",
+    "name": "빙결옥패",
+    "slot": "treasure",
+    "setId": "berserk",
+    "image": "/images/items/tr_vet_mengde.webp",
+    "mainStat": "critDmg",
+    "baseValue": 21,
+    "uniqueEffect": {
+      "key": "dot_double",
+      "desc": "도트 디버프 부여 시 추가 스택",
+      "lv1Value": 30,
+      "lv2Value": 60,
+      "mythicBonus": "지속 시간 +1턴"
+    }
+  },
+  {
+    "id": "tr_flame_17",
+    "name": "설원수정",
+    "slot": "treasure",
+    "setId": "flame",
+    "image": "/images/items/tr_flame_book.webp",
+    "mainStat": "effHit",
+    "baseValue": 14,
+    "uniqueEffect": {
+      "key": "crit_cdmg_up",
+      "desc": "치명타 피해 증가",
+      "lv1Value": 20,
+      "lv2Value": 40,
+      "mythicBonus": "치명타 시 방어 -15%"
+    }
+  },
+  {
+    "id": "tr_gale_18",
+    "name": "한빙부적",
+    "slot": "treasure",
+    "setId": "gale",
+    "image": "/images/items/tr_gale_artwar.webp",
+    "mainStat": "critRate",
+    "baseValue": 11,
+    "uniqueEffect": {
+      "key": "revive_once",
+      "desc": "사망 시 1회 부활 (체력 %)",
+      "lv1Value": 20,
+      "lv2Value": 40,
+      "mythicBonus": "부활 시 보호막"
+    }
+  },
+  {
+    "id": "tr_ironwall_19",
+    "name": "서리인장",
+    "slot": "treasure",
+    "setId": "ironwall",
+    "image": "/images/items/tr_iron_seal.webp",
+    "mainStat": "effRes",
+    "baseValue": 17,
+    "uniqueEffect": {
+      "key": "team_atk_buff",
+      "desc": "아군 전체 공격력 증가 오라",
+      "lv1Value": 8,
+      "lv2Value": 15,
+      "mythicBonus": "치명타율 +10% 오라"
+    }
+  },
+  {
+    "id": "tr_veteran_20",
+    "name": "암영비수집",
+    "slot": "treasure",
+    "setId": "veteran",
+    "image": "/images/items/tr_vet_mengde.webp",
+    "mainStat": "critDmg",
+    "baseValue": 21,
+    "uniqueEffect": {
+      "key": "heal_power",
+      "desc": "주는/받는 회복량 증가",
+      "lv1Value": 15,
+      "lv2Value": 30,
+      "mythicBonus": "저체력 방어 +30%"
+    }
+  },
+  {
+    "id": "tr_frost_21",
+    "name": "야습나침반",
+    "slot": "treasure",
+    "setId": "frost",
+    "image": "/images/items/tr_gale_artwar.webp",
+    "mainStat": "effHit",
+    "baseValue": 14,
+    "uniqueEffect": {
+      "key": "dot_double",
+      "desc": "도트 디버프 부여 시 추가 스택",
+      "lv1Value": 30,
+      "lv2Value": 60,
+      "mythicBonus": "지속 시간 +1턴"
+    }
+  },
+  {
+    "id": "tr_shadow_22",
+    "name": "흑풍가면",
+    "slot": "treasure",
+    "setId": "shadow",
+    "image": "/images/items/tr_flame_book.webp",
+    "mainStat": "critRate",
+    "baseValue": 11,
+    "uniqueEffect": {
+      "key": "crit_cdmg_up",
+      "desc": "치명타 피해 증가",
+      "lv1Value": 20,
+      "lv2Value": 40,
+      "mythicBonus": "치명타 시 방어 -15%"
+    }
+  },
+  {
+    "id": "tr_radiance_23",
+    "name": "그림자부적",
+    "slot": "treasure",
+    "setId": "radiance",
+    "image": "/images/items/tr_vet_medkit.webp",
+    "mainStat": "effRes",
+    "baseValue": 17,
+    "uniqueEffect": {
+      "key": "revive_once",
+      "desc": "사망 시 1회 부활 (체력 %)",
+      "lv1Value": 20,
+      "lv2Value": 40,
+      "mythicBonus": "부활 시 보호막"
+    }
+  },
+  {
+    "id": "tr_berserk_24",
+    "name": "성광옥새",
+    "slot": "treasure",
+    "setId": "berserk",
+    "image": "/images/items/tr_vet_mengde.webp",
+    "mainStat": "critDmg",
+    "baseValue": 21,
+    "uniqueEffect": {
+      "key": "team_atk_buff",
+      "desc": "아군 전체 공격력 증가 오라",
+      "lv1Value": 8,
+      "lv2Value": 15,
+      "mythicBonus": "치명타율 +10% 오라"
+    }
+  },
+  {
+    "id": "tr_flame_25",
+    "name": "천자면류관",
+    "slot": "treasure",
+    "setId": "flame",
+    "image": "/images/items/tr_flame_book.webp",
+    "mainStat": "effHit",
+    "baseValue": 14,
+    "uniqueEffect": {
+      "key": "heal_power",
+      "desc": "주는/받는 회복량 증가",
+      "lv1Value": 15,
+      "lv2Value": 30,
+      "mythicBonus": "저체력 방어 +30%"
+    }
+  },
+  {
+    "id": "tr_gale_26",
+    "name": "인덕옥패",
+    "slot": "treasure",
+    "setId": "gale",
+    "image": "/images/items/tr_gale_artwar.webp",
+    "mainStat": "critRate",
+    "baseValue": 11,
+    "uniqueEffect": {
+      "key": "dot_double",
+      "desc": "도트 디버프 부여 시 추가 스택",
+      "lv1Value": 30,
+      "lv2Value": 60,
+      "mythicBonus": "지속 시간 +1턴"
+    }
+  },
+  {
+    "id": "tr_ironwall_27",
+    "name": "황금향로",
+    "slot": "treasure",
+    "setId": "ironwall",
+    "image": "/images/items/tr_iron_seal.webp",
+    "mainStat": "effRes",
+    "baseValue": 17,
+    "uniqueEffect": {
+      "key": "crit_cdmg_up",
+      "desc": "치명타 피해 증가",
+      "lv1Value": 20,
+      "lv2Value": 40,
+      "mythicBonus": "치명타 시 방어 -15%"
+    }
+  },
+  {
+    "id": "tr_veteran_28",
+    "name": "광전전고",
+    "slot": "treasure",
+    "setId": "veteran",
+    "image": "/images/items/tr_vet_mengde.webp",
+    "mainStat": "critDmg",
+    "baseValue": 21,
+    "uniqueEffect": {
+      "key": "revive_once",
+      "desc": "사망 시 1회 부활 (체력 %)",
+      "lv1Value": 20,
+      "lv2Value": 40,
+      "mythicBonus": "부활 시 보호막"
+    }
+  },
+  {
+    "id": "tr_frost_29",
+    "name": "혈랑군기",
+    "slot": "treasure",
+    "setId": "frost",
+    "image": "/images/items/tr_gale_artwar.webp",
+    "mainStat": "effHit",
+    "baseValue": 14,
+    "uniqueEffect": {
+      "key": "team_atk_buff",
+      "desc": "아군 전체 공격력 증가 오라",
+      "lv1Value": 8,
+      "lv2Value": 15,
+      "mythicBonus": "치명타율 +10% 오라"
+    }
+  },
+  {
+    "id": "tr_shadow_30",
+    "name": "수라호부",
+    "slot": "treasure",
+    "setId": "shadow",
+    "image": "/images/items/tr_flame_book.webp",
+    "mainStat": "critRate",
+    "baseValue": 11,
+    "uniqueEffect": {
+      "key": "heal_power",
+      "desc": "주는/받는 회복량 증가",
+      "lv1Value": 15,
+      "lv2Value": 30,
+      "mythicBonus": "저체력 방어 +30%"
+    }
+  },
+  {
+    "id": "tr_radiance_31",
+    "name": "폭풍나팔",
+    "slot": "treasure",
+    "setId": "radiance",
+    "image": "/images/items/tr_vet_medkit.webp",
+    "mainStat": "effRes",
+    "baseValue": 17,
+    "uniqueEffect": {
+      "key": "dot_double",
+      "desc": "도트 디버프 부여 시 추가 스택",
+      "lv1Value": 30,
+      "lv2Value": 60,
+      "mythicBonus": "지속 시간 +1턴"
+    }
+  },
+  {
+    "id": "tr_berserk_32",
+    "name": "적벽화약통",
+    "slot": "treasure",
+    "setId": "berserk",
+    "image": "/images/items/tr_vet_mengde.webp",
+    "mainStat": "critDmg",
+    "baseValue": 21,
+    "uniqueEffect": {
+      "key": "crit_cdmg_up",
+      "desc": "치명타 피해 증가",
+      "lv1Value": 20,
+      "lv2Value": 40,
+      "mythicBonus": "치명타 시 방어 -15%"
+    }
+  },
+  {
+    "id": "tr_flame_33",
+    "name": "서량말채찍",
+    "slot": "treasure",
+    "setId": "flame",
+    "image": "/images/items/tr_flame_book.webp",
+    "mainStat": "effHit",
+    "baseValue": 14,
+    "uniqueEffect": {
+      "key": "revive_once",
+      "desc": "사망 시 1회 부활 (체력 %)",
+      "lv1Value": 20,
+      "lv2Value": 40,
+      "mythicBonus": "부활 시 보호막"
+    }
+  },
+  {
+    "id": "tr_gale_34",
+    "name": "남만해독환",
+    "slot": "treasure",
+    "setId": "gale",
+    "image": "/images/items/tr_gale_artwar.webp",
+    "mainStat": "critRate",
+    "baseValue": 11,
+    "uniqueEffect": {
+      "key": "team_atk_buff",
+      "desc": "아군 전체 공격력 증가 오라",
+      "lv1Value": 8,
+      "lv2Value": 15,
+      "mythicBonus": "치명타율 +10% 오라"
+    }
+  },
+  {
+    "id": "tr_ironwall_35",
+    "name": "관도군량부",
+    "slot": "treasure",
+    "setId": "ironwall",
+    "image": "/images/items/tr_iron_seal.webp",
+    "mainStat": "effRes",
+    "baseValue": 17,
+    "uniqueEffect": {
+      "key": "heal_power",
+      "desc": "주는/받는 회복량 증가",
+      "lv1Value": 15,
+      "lv2Value": 30,
+      "mythicBonus": "저체력 방어 +30%"
+    }
+  },
+  {
+    "id": "tr_veteran_36",
+    "name": "낙양금인",
+    "slot": "treasure",
+    "setId": "veteran",
+    "image": "/images/items/tr_vet_mengde.webp",
+    "mainStat": "critDmg",
+    "baseValue": 21,
+    "uniqueEffect": {
+      "key": "dot_double",
+      "desc": "도트 디버프 부여 시 추가 스택",
+      "lv1Value": 30,
+      "lv2Value": 60,
+      "mythicBonus": "지속 시간 +1턴"
+    }
+  },
+  {
+    "id": "tr_frost_37",
+    "name": "한중지형도",
+    "slot": "treasure",
+    "setId": "frost",
+    "image": "/images/items/tr_gale_artwar.webp",
+    "mainStat": "effHit",
+    "baseValue": 14,
+    "uniqueEffect": {
+      "key": "crit_cdmg_up",
+      "desc": "치명타 피해 증가",
+      "lv1Value": 20,
+      "lv2Value": 40,
+      "mythicBonus": "치명타 시 방어 -15%"
+    }
+  },
+  {
+    "id": "tr_shadow_38",
+    "name": "유주봉화통",
+    "slot": "treasure",
+    "setId": "shadow",
+    "image": "/images/items/tr_flame_book.webp",
+    "mainStat": "critRate",
+    "baseValue": 11,
+    "uniqueEffect": {
+      "key": "revive_once",
+      "desc": "사망 시 1회 부활 (체력 %)",
+      "lv1Value": 20,
+      "lv2Value": 40,
+      "mythicBonus": "부활 시 보호막"
+    }
+  },
+  {
+    "id": "tr_radiance_39",
+    "name": "형주수군기",
+    "slot": "treasure",
+    "setId": "radiance",
+    "image": "/images/items/tr_vet_medkit.webp",
+    "mainStat": "effRes",
+    "baseValue": 17,
+    "uniqueEffect": {
+      "key": "team_atk_buff",
+      "desc": "아군 전체 공격력 증가 오라",
+      "lv1Value": 8,
+      "lv2Value": 15,
+      "mythicBonus": "치명타율 +10% 오라"
+    }
+  },
+  {
+    "id": "tr_berserk_40",
+    "name": "출사표 원본",
+    "slot": "treasure",
+    "setId": "berserk",
+    "image": "/images/items/tr_vet_mengde.webp",
+    "mainStat": "critDmg",
+    "baseValue": 21,
+    "uniqueEffect": {
+      "key": "heal_power",
+      "desc": "주는/받는 회복량 증가",
+      "lv1Value": 15,
+      "lv2Value": 30,
+      "mythicBonus": "저체력 방어 +30%"
+    }
+  },
+  {
+    "id": "tr_flame_41",
+    "name": "단가행 친필",
+    "slot": "treasure",
+    "setId": "flame",
+    "image": "/images/items/tr_flame_book.webp",
+    "mainStat": "effHit",
+    "baseValue": 14,
+    "uniqueEffect": {
+      "key": "dot_double",
+      "desc": "도트 디버프 부여 시 추가 스택",
+      "lv1Value": 30,
+      "lv2Value": 60,
+      "mythicBonus": "지속 시간 +1턴"
+    }
+  },
+  {
+    "id": "tr_gale_42",
+    "name": "구품중정서",
+    "slot": "treasure",
+    "setId": "gale",
+    "image": "/images/items/tr_gale_artwar.webp",
+    "mainStat": "critRate",
+    "baseValue": 11,
+    "uniqueEffect": {
+      "key": "crit_cdmg_up",
+      "desc": "치명타 피해 증가",
+      "lv1Value": 20,
+      "lv2Value": 40,
+      "mythicBonus": "치명타 시 방어 -15%"
+    }
+  },
+  {
+    "id": "tr_ironwall_43",
+    "name": "서촉지도",
+    "slot": "treasure",
+    "setId": "ironwall",
+    "image": "/images/items/tr_iron_seal.webp",
+    "mainStat": "effRes",
+    "baseValue": 17,
+    "uniqueEffect": {
+      "key": "revive_once",
+      "desc": "사망 시 1회 부활 (체력 %)",
+      "lv1Value": 20,
+      "lv2Value": 40,
+      "mythicBonus": "부활 시 보호막"
+    }
+  },
+  {
+    "id": "tr_veteran_44",
+    "name": "연환계 밀서",
+    "slot": "treasure",
+    "setId": "veteran",
+    "image": "/images/items/tr_vet_mengde.webp",
+    "mainStat": "critDmg",
+    "baseValue": 21,
+    "uniqueEffect": {
+      "key": "team_atk_buff",
+      "desc": "아군 전체 공격력 증가 오라",
+      "lv1Value": 8,
+      "lv2Value": 15,
+      "mythicBonus": "치명타율 +10% 오라"
+    }
+  },
+  {
+    "id": "tr_frost_45",
+    "name": "동남풍 제단부",
+    "slot": "treasure",
+    "setId": "frost",
+    "image": "/images/items/tr_gale_artwar.webp",
+    "mainStat": "effHit",
+    "baseValue": 14,
+    "uniqueEffect": {
+      "key": "heal_power",
+      "desc": "주는/받는 회복량 증가",
+      "lv1Value": 15,
+      "lv2Value": 30,
+      "mythicBonus": "저체력 방어 +30%"
+    }
+  }
+]

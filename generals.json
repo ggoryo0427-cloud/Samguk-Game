@@ -1,0 +1,7149 @@
+[
+  {
+    "id": "gen_panfeng",
+    "name": "반봉",
+    "hanja": "潘",
+    "role": "수호",
+    "tags": [
+      "광기",
+      "대식가"
+    ],
+    "image": "/images/generals/gen_panfeng.webp",
+    "baseStats": {
+      "hp": 1250,
+      "atk": 95,
+      "def": 115,
+      "spd": 95,
+      "critRate": 10,
+      "critDmg": 150,
+      "effHit": 10,
+      "effRes": 20
+    },
+    "skill": {
+      "name": "상장군의 도끼",
+      "target": "front",
+      "multiplier": 1.4,
+      "status": "reflect",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "pf_sr1",
+        "name": "철벽 기세",
+        "desc": "피격 시 아군 전체 방어력 +15%",
+        "effectKey": "ally_def_on_hit",
+        "value": 15
+      },
+      {
+        "id": "pf_sr2",
+        "name": "광전사의 반격",
+        "desc": "잃은 체력 비례 고정 피해 추가",
+        "effectKey": "missing_hp_true_dmg",
+        "value": 20
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "pf_ur1",
+        "name": "불멸의 상장군",
+        "desc": "전투당 1회 치명상 시 체력 30%로 생존",
+        "effectKey": "survive_once",
+        "value": 30
+      },
+      {
+        "id": "pf_ur2",
+        "name": "도끼 폭풍",
+        "desc": "반격 발동 시 적 전체에 50% 광역 피해",
+        "effectKey": "counter_aoe",
+        "value": 50
+      }
+    ]
+  },
+  {
+    "id": "gen_xingdaorong",
+    "name": "형도영",
+    "hanja": "邢",
+    "role": "맹장",
+    "tags": [
+      "야심",
+      "광기"
+    ],
+    "image": "/images/generals/gen_xingdaorong.webp",
+    "baseStats": {
+      "hp": 980,
+      "atk": 135,
+      "def": 85,
+      "spd": 105,
+      "critRate": 20,
+      "critDmg": 160,
+      "effHit": 10,
+      "effRes": 10
+    },
+    "skill": {
+      "name": "영릉 최강의 일격",
+      "target": "single",
+      "multiplier": 2.3
+    },
+    "srBranches": [
+      {
+        "id": "xd_sr1",
+        "name": "파쇄 강타",
+        "desc": "보호막 대상 피해 2배",
+        "effectKey": "shield_breaker",
+        "value": 100
+      },
+      {
+        "id": "xd_sr2",
+        "name": "위장 퇴각",
+        "desc": "치명타 시 행동 게이지 +30%",
+        "effectKey": "crit_gauge",
+        "value": 30
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "xd_ur1",
+        "name": "일도양단",
+        "desc": "대상 방어력 40% 무시",
+        "effectKey": "def_pen",
+        "value": 40
+      },
+      {
+        "id": "xd_ur2",
+        "name": "연속 처형",
+        "desc": "적 처치 시 즉시 추가 턴 획득",
+        "effectKey": "extra_turn_kill",
+        "value": 1
+      }
+    ]
+  },
+  {
+    "id": "gen_zhugeliang",
+    "name": "제갈량",
+    "hanja": "亮",
+    "role": "책사",
+    "tags": [
+      "지략",
+      "의리"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 920,
+      "atk": 130,
+      "def": 80,
+      "spd": 118,
+      "critRate": 15,
+      "critDmg": 150,
+      "effHit": 30,
+      "effRes": 15
+    },
+    "skill": {
+      "name": "동남풍 화공",
+      "target": "all",
+      "multiplier": 1.25,
+      "status": "burn",
+      "statusChance": 75
+    },
+    "srBranches": [
+      {
+        "id": "zl_sr1",
+        "name": "화공 증폭",
+        "desc": "적의 화상 피해 즉시 1회 폭발",
+        "effectKey": "detonate_burn",
+        "value": 100
+      },
+      {
+        "id": "zl_sr2",
+        "name": "출사표 기세",
+        "desc": "아군 전체 행동 게이지 +15%",
+        "effectKey": "team_gauge",
+        "value": 15
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "zl_ur1",
+        "name": "칠성등",
+        "desc": "화상 중첩당 적 방어력 -10%",
+        "effectKey": "burn_def_shred",
+        "value": 10
+      },
+      {
+        "id": "zl_ur2",
+        "name": "연환의 지략",
+        "desc": "스킬 사용 시 35% 확률로 쿨타임 초기화",
+        "effectKey": "cd_reset",
+        "value": 35
+      }
+    ]
+  },
+  {
+    "id": "gen_zhangfei",
+    "name": "장비",
+    "hanja": "飛",
+    "role": "수호",
+    "tags": [
+      "의리",
+      "대식가",
+      "광기"
+    ],
+    "image": "/images/generals/gen_zhangfei.webp",
+    "baseStats": {
+      "hp": 1320,
+      "atk": 105,
+      "def": 105,
+      "spd": 98,
+      "critRate": 15,
+      "critDmg": 150,
+      "effHit": 20,
+      "effRes": 15
+    },
+    "skill": {
+      "name": "장판교 포효",
+      "target": "all",
+      "multiplier": 1.1,
+      "status": "stun",
+      "statusChance": 45
+    },
+    "srBranches": [
+      {
+        "id": "zf_sr1",
+        "name": "신출귀몰 회피",
+        "desc": "체력 50% 이하 시 회피율 +30%",
+        "effectKey": "low_hp_evade",
+        "value": 30
+      },
+      {
+        "id": "zf_sr2",
+        "name": "장팔 반격",
+        "desc": "피격 시 40% 확률로 공격자에게 기절 부여",
+        "effectKey": "hit_stun",
+        "value": 40
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "zf_ur1",
+        "name": "만부부당",
+        "desc": "전열 배치 시 아군이 받는 피해 25% 대신 흡수",
+        "effectKey": "cover_ally",
+        "value": 25
+      },
+      {
+        "id": "zf_ur2",
+        "name": "불굴의 투혼",
+        "desc": "매 턴 최대 체력의 12% 자동 회복",
+        "effectKey": "regen_turn",
+        "value": 12
+      }
+    ]
+  },
+  {
+    "id": "gen_lubu",
+    "name": "여포",
+    "hanja": "布",
+    "role": "맹장",
+    "tags": [
+      "광기",
+      "야심"
+    ],
+    "image": "/images/generals/gen_lubu.webp",
+    "baseStats": {
+      "hp": 1050,
+      "atk": 145,
+      "def": 80,
+      "spd": 115,
+      "critRate": 25,
+      "critDmg": 170,
+      "effHit": 10,
+      "effRes": 10
+    },
+    "skill": {
+      "name": "방천화극 난무",
+      "target": "front",
+      "multiplier": 1.85
+    },
+    "srBranches": [
+      {
+        "id": "lb_sr1",
+        "name": "무쌍 각성",
+        "desc": "치명타 발동 시 공격력 +10% (최대 5중첩)",
+        "effectKey": "stack_atk_crit",
+        "value": 10
+      },
+      {
+        "id": "lb_sr2",
+        "name": "적토 돌격",
+        "desc": "전투 시작 시 선턴 속도 +25",
+        "effectKey": "start_spd",
+        "value": 25
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "lb_ur1",
+        "name": "천하무적",
+        "desc": "단일 공격 시 대상 최대 체력 10% 추가 피해",
+        "effectKey": "max_hp_dmg",
+        "value": 10
+      },
+      {
+        "id": "lb_ur2",
+        "name": "피의 갈증",
+        "desc": "가한 피해의 25% 체력 흡수",
+        "effectKey": "lifesteal",
+        "value": 25
+      }
+    ]
+  },
+  {
+    "id": "gen_zhouyu",
+    "name": "주유",
+    "hanja": "瑜",
+    "role": "책사",
+    "tags": [
+      "풍류",
+      "지략"
+    ],
+    "image": "/images/generals/gen_zhouyu.webp",
+    "baseStats": {
+      "hp": 900,
+      "atk": 135,
+      "def": 78,
+      "spd": 122,
+      "critRate": 18,
+      "critDmg": 155,
+      "effHit": 30,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "적벽 대업화",
+      "target": "all",
+      "multiplier": 1.3,
+      "status": "burn",
+      "statusChance": 85
+    },
+    "srBranches": [
+      {
+        "id": "zy_sr1",
+        "name": "연환계",
+        "desc": "화상 지속 시간 +1턴",
+        "effectKey": "burn_extend",
+        "value": 1
+      },
+      {
+        "id": "zy_sr2",
+        "name": "음률 가속",
+        "desc": "화상 걸린 적 1명당 자신의 속도 +10",
+        "effectKey": "spd_per_burn",
+        "value": 10
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "zy_ur1",
+        "name": "불바다",
+        "desc": "화상 피해량 +40%",
+        "effectKey": "burn_dmg_up",
+        "value": 40
+      },
+      {
+        "id": "zy_ur2",
+        "name": "재점화",
+        "desc": "화상 대상 평타 시 화상 1스택 추가",
+        "effectKey": "basic_burn",
+        "value": 1
+      }
+    ]
+  },
+  {
+    "id": "gen_machao",
+    "name": "마초",
+    "hanja": "超",
+    "role": "기습",
+    "tags": [
+      "광기",
+      "의리"
+    ],
+    "image": "/images/generals/gen_machao.webp",
+    "baseStats": {
+      "hp": 940,
+      "atk": 132,
+      "def": 76,
+      "spd": 132,
+      "critRate": 22,
+      "critDmg": 165,
+      "effHit": 15,
+      "effRes": 10
+    },
+    "skill": {
+      "name": "서량 철기 돌진",
+      "target": "back",
+      "multiplier": 2.05
+    },
+    "srBranches": [
+      {
+        "id": "mc_sr1",
+        "name": "속도 비례 관통",
+        "desc": "자신 속도가 적보다 높으면 피해 +30%",
+        "effectKey": "spd_diff_dmg",
+        "value": 30
+      },
+      {
+        "id": "mc_sr2",
+        "name": "후열 봉쇄",
+        "desc": "후열 타격 시 50% 확률로 방어 감소",
+        "effectKey": "back_def_down",
+        "value": 50
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "mc_ur1",
+        "name": "신위천장군",
+        "desc": "첫 턴 무조건 치명타 확정",
+        "effectKey": "first_turn_crit",
+        "value": 100
+      },
+      {
+        "id": "mc_ur2",
+        "name": "질풍 연타",
+        "desc": "평타 시 40% 확률로 1회 추가 타격",
+        "effectKey": "double_basic",
+        "value": 40
+      }
+    ]
+  },
+  {
+    "id": "gen_ganning",
+    "name": "감녕",
+    "hanja": "寧",
+    "role": "기습",
+    "tags": [
+      "풍류",
+      "광기"
+    ],
+    "image": "/images/generals/gen_ganning.webp",
+    "baseStats": {
+      "hp": 910,
+      "atk": 128,
+      "def": 74,
+      "spd": 136,
+      "critRate": 25,
+      "critDmg": 160,
+      "effHit": 15,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "백기 야습",
+      "target": "back",
+      "multiplier": 1.95,
+      "status": "def_down",
+      "statusChance": 65
+    },
+    "srBranches": [
+      {
+        "id": "gn_sr1",
+        "name": "방울 소리",
+        "desc": "전투 시작 시 자신의 치명타율 +25% (2턴)",
+        "effectKey": "start_crit",
+        "value": 25
+      },
+      {
+        "id": "gn_sr2",
+        "name": "약탈 본능",
+        "desc": "적의 버프 1개 강탈",
+        "effectKey": "steal_buff",
+        "value": 1
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gn_ur1",
+        "name": "일격 이탈",
+        "desc": "스킬 사용 후 1턴간 회피율 +45%",
+        "effectKey": "post_skill_evade",
+        "value": 45
+      },
+      {
+        "id": "gn_ur2",
+        "name": "급소 찌르기",
+        "desc": "후열 대상 치명타 피해 +50%",
+        "effectKey": "back_crit_dmg",
+        "value": 50
+      }
+    ]
+  },
+  {
+    "id": "gen_huatuo",
+    "name": "화타",
+    "hanja": "佗",
+    "role": "지원",
+    "tags": [
+      "기인",
+      "노장"
+    ],
+    "image": "/images/generals/gen_huatuo.webp",
+    "baseStats": {
+      "hp": 1120,
+      "atk": 95,
+      "def": 95,
+      "spd": 116,
+      "critRate": 10,
+      "critDmg": 150,
+      "effHit": 15,
+      "effRes": 35
+    },
+    "skill": {
+      "name": "청낭서 치유",
+      "target": "ally_all",
+      "multiplier": 1.5,
+      "status": "shield",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "ht_sr1",
+        "name": "마취산 정화",
+        "desc": "치유 시 아군 전체 디버프 2개 해제",
+        "effectKey": "cleanse_all",
+        "value": 2
+      },
+      {
+        "id": "ht_sr2",
+        "name": "오금희 활력",
+        "desc": "치유 대상 속도 +15 (2턴)",
+        "effectKey": "heal_spd_up",
+        "value": 15
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "ht_ur1",
+        "name": "기사회생",
+        "desc": "전투당 1회 사망한 아군 1명 체력 40%로 부활",
+        "effectKey": "revive_ally",
+        "value": 40
+      },
+      {
+        "id": "ht_ur2",
+        "name": "보강 처방",
+        "desc": "초과 회복량을 보호막으로 전환",
+        "effectKey": "overheal_shield",
+        "value": 100
+      }
+    ]
+  },
+  {
+    "id": "gen_diaochan",
+    "name": "초선",
+    "hanja": "蟬",
+    "role": "지원",
+    "tags": [
+      "풍류",
+      "지략"
+    ],
+    "image": "/images/generals/gen_diaochan.webp",
+    "baseStats": {
+      "hp": 1020,
+      "atk": 102,
+      "def": 88,
+      "spd": 128,
+      "critRate": 12,
+      "critDmg": 150,
+      "effHit": 30,
+      "effRes": 25
+    },
+    "skill": {
+      "name": "연환의 춤",
+      "target": "ally_all",
+      "multiplier": 0.9,
+      "status": "spd_up",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "dc_sr1",
+        "name": "이간계",
+        "desc": "적 공격력 최고 대상 1턴 기절 (확률 70%)",
+        "effectKey": "stun_top_atk",
+        "value": 70
+      },
+      {
+        "id": "dc_sr2",
+        "name": "월광 가호",
+        "desc": "아군 전체 효과저항 +25%",
+        "effectKey": "team_eff_res",
+        "value": 25
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "dc_ur1",
+        "name": "무희의 독무대",
+        "desc": "스킬 사용 시 아군 최고 공격력 장수 즉시 추가 턴",
+        "effectKey": "grant_turn_top",
+        "value": 1
+      },
+      {
+        "id": "dc_ur2",
+        "name": "매혹의 잔향",
+        "desc": "아군 전체 치명타 피해 +35% (2턴)",
+        "effectKey": "team_crit_dmg",
+        "value": 35
+      }
+    ]
+  },
+  {
+    "id": "gen_zuoci",
+    "name": "좌자",
+    "hanja": "慈",
+    "role": "변칙",
+    "tags": [
+      "기인",
+      "노장"
+    ],
+    "image": "/images/generals/gen_zuoci.webp",
+    "baseStats": {
+      "hp": 1000,
+      "atk": 120,
+      "def": 85,
+      "spd": 120,
+      "critRate": 15,
+      "critDmg": 150,
+      "effHit": 35,
+      "effRes": 25
+    },
+    "skill": {
+      "name": "둔갑천서 독무",
+      "target": "all",
+      "multiplier": 1.05,
+      "status": "poison",
+      "statusChance": 85
+    },
+    "srBranches": [
+      {
+        "id": "zc_sr1",
+        "name": "환영 분신",
+        "desc": "전투 시작 시 2회 피해 무효화 장막",
+        "effectKey": "hit_immune",
+        "value": 2
+      },
+      {
+        "id": "zc_sr2",
+        "name": "역병 전염",
+        "desc": "적 사망 시 디버프를 다른 적에게 복사",
+        "effectKey": "spread_debuff",
+        "value": 1
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "zc_ur1",
+        "name": "신선의 저주",
+        "desc": "디버프 1개당 대상이 받는 피해 +12%",
+        "effectKey": "debuff_vuln",
+        "value": 12
+      },
+      {
+        "id": "zc_ur2",
+        "name": "운명 뒤집기",
+        "desc": "아군 디버프 1개를 적 전체에게 반사",
+        "effectKey": "reflect_debuff",
+        "value": 1
+      }
+    ]
+  },
+  {
+    "id": "gen_huangzhong",
+    "name": "황충",
+    "hanja": "忠",
+    "role": "맹장",
+    "tags": [
+      "노장",
+      "의리"
+    ],
+    "image": "/images/generals/gen_huangzhong.webp",
+    "baseStats": {
+      "hp": 960,
+      "atk": 138,
+      "def": 82,
+      "spd": 108,
+      "critRate": 30,
+      "critDmg": 170,
+      "effHit": 15,
+      "effRes": 15
+    },
+    "skill": {
+      "name": "백발백중 노익장",
+      "target": "single",
+      "multiplier": 2.15
+    },
+    "srBranches": [
+      {
+        "id": "hz_sr1",
+        "name": "정밀 조준",
+        "desc": "평타 피해량 +60%",
+        "effectKey": "basic_dmg_up",
+        "value": 60
+      },
+      {
+        "id": "hz_sr2",
+        "name": "관통 화살",
+        "desc": "단일 공격 시 후열 1명에게 50% 관통 피해",
+        "effectKey": "pierce_back",
+        "value": 50
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "hz_ur1",
+        "name": "노익장의 투혼",
+        "desc": "매 턴 공격력 +12% 무한 중첩",
+        "effectKey": "turn_atk_stack",
+        "value": 12
+      },
+      {
+        "id": "hz_ur2",
+        "name": "필중 사격",
+        "desc": "적의 회피율 무시 및 치명타 피해 +40%",
+        "effectKey": "ignore_evade_cdmg",
+        "value": 40
+      }
+    ]
+  },
+  {
+    "id": "gen_caocao",
+    "name": "조조",
+    "hanja": "操",
+    "role": "변칙",
+    "tags": [
+      "야심",
+      "지략"
+    ],
+    "image": "/images/generals/gen_caocao.webp",
+    "baseStats": {
+      "hp": 1100,
+      "atk": 122,
+      "def": 96,
+      "spd": 118,
+      "critRate": 18,
+      "critDmg": 155,
+      "effHit": 25,
+      "effRes": 20
+    },
+    "skill": {
+      "name": "난세의 간웅",
+      "target": "all",
+      "multiplier": 1.2,
+      "status": "def_down",
+      "statusChance": 80
+    },
+    "srBranches": [
+      {
+        "id": "cc_sr1",
+        "name": "인재 등용",
+        "desc": "아군 전체 공격력 +15% 오라",
+        "effectKey": "aura_atk",
+        "value": 15
+      },
+      {
+        "id": "cc_sr2",
+        "name": "의심암귀",
+        "desc": "아군 피격 시 조조가 30% 확률로 즉시 반격",
+        "effectKey": "ally_hit_counter",
+        "value": 30
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "cc_ur1",
+        "name": "패왕의 군령",
+        "desc": "매 2턴마다 아군 전체 분노 +25",
+        "effectKey": "team_fury",
+        "value": 25
+      },
+      {
+        "id": "cc_ur2",
+        "name": "천하 제패",
+        "desc": "디버프 걸린 적 공격 시 피해 +35%",
+        "effectKey": "dmg_vs_debuff",
+        "value": 35
+      }
+    ]
+  },
+  {
+    "id": "gen_liubei",
+    "name": "유비",
+    "hanja": "備",
+    "role": "지원",
+    "tags": [
+      "의리",
+      "풍류"
+    ],
+    "image": "/images/generals/gen_liubei.webp",
+    "baseStats": {
+      "hp": 1180,
+      "atk": 98,
+      "def": 98,
+      "spd": 112,
+      "critRate": 10,
+      "critDmg": 150,
+      "effHit": 15,
+      "effRes": 30
+    },
+    "skill": {
+      "name": "도원의 맹세",
+      "target": "ally_all",
+      "multiplier": 1.15,
+      "status": "shield",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "li_sr1",
+        "name": "덕망의 방패",
+        "desc": "보호막 보유 아군 공격력 +20%",
+        "effectKey": "shield_atk_up",
+        "value": 20
+      },
+      {
+        "id": "li_sr2",
+        "name": "전열 재정비",
+        "desc": "아군 체력 30% 이하 시 즉시 행동 게이지 +50%",
+        "effectKey": "clutch_gauge",
+        "value": 50
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "li_ur1",
+        "name": "인덕의 빛",
+        "desc": "매 턴 아군 전체 디버프 1개 자동 해제",
+        "effectKey": "passive_cleanse",
+        "value": 1
+      },
+      {
+        "id": "li_ur2",
+        "name": "결의 협공",
+        "desc": "유비 평타 시 가장 공격력 높은 아군 1명 협공",
+        "effectKey": "assist_attack",
+        "value": 1
+      }
+    ]
+  },
+  {
+    "id": "gen_yanbaihu",
+    "name": "엄백호",
+    "hanja": "虎",
+    "role": "변칙",
+    "tags": [
+      "야심",
+      "대식가"
+    ],
+    "image": "/images/generals/gen_yanbaihu.webp",
+    "baseStats": {
+      "hp": 1060,
+      "atk": 115,
+      "def": 92,
+      "spd": 114,
+      "critRate": 15,
+      "critDmg": 150,
+      "effHit": 25,
+      "effRes": 18
+    },
+    "skill": {
+      "name": "동오덕왕의 습격",
+      "target": "front",
+      "multiplier": 1.45,
+      "status": "poison",
+      "statusChance": 75
+    },
+    "srBranches": [
+      {
+        "id": "yb_sr1",
+        "name": "산적 약탈",
+        "desc": "공격 시 적 분노 20 강탈",
+        "effectKey": "steal_fury",
+        "value": 20
+      },
+      {
+        "id": "yb_sr2",
+        "name": "험지 매복",
+        "desc": "적 행동 시 20% 확률로 독 1스택 부여",
+        "effectKey": "ambush_poison",
+        "value": 20
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "yb_ur1",
+        "name": "덕왕의 위엄",
+        "desc": "독·화상 적에게 가하는 피해 +50%",
+        "effectKey": "dot_bonus_dmg",
+        "value": 50
+      },
+      {
+        "id": "yb_ur2",
+        "name": "끈질긴 생명력",
+        "desc": "적이 디버프 피해를 입을 때마다 최대 체력 5% 회복",
+        "effectKey": "dot_heal",
+        "value": 5
+      }
+    ]
+  },
+  {
+    "id": "gen_guanyu",
+    "name": "관우",
+    "hanja": "羽",
+    "role": "맹장",
+    "tags": [
+      "의리",
+      "야심"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 980,
+      "atk": 136,
+      "def": 78,
+      "spd": 108,
+      "critRate": 24,
+      "critDmg": 165,
+      "effHit": 12,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "청룡언월 참격",
+      "target": "front",
+      "multiplier": 1.95
+    },
+    "srBranches": [
+      {
+        "id": "gen_guanyu_sr1",
+        "name": "파쇄 강타",
+        "desc": "보호막 대상 피해 2배",
+        "effectKey": "shield_breaker",
+        "value": 100
+      },
+      {
+        "id": "gen_guanyu_sr2",
+        "name": "정밀 조준",
+        "desc": "일반 공격 피해량 +60%",
+        "effectKey": "basic_dmg_up",
+        "value": 60
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_guanyu_ur1",
+        "name": "불멸의 투지",
+        "desc": "전투당 1회 치명상 시 체력 30%로 생존",
+        "effectKey": "survive_once",
+        "value": 30
+      },
+      {
+        "id": "gen_guanyu_ur2",
+        "name": "피의 갈증",
+        "desc": "가한 피해의 25% 체력 흡수",
+        "effectKey": "lifesteal",
+        "value": 25
+      }
+    ]
+  },
+  {
+    "id": "gen_zhaoyun",
+    "name": "조운",
+    "hanja": "雲",
+    "role": "기습",
+    "tags": [
+      "의리",
+      "풍류"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 910,
+      "atk": 130,
+      "def": 73,
+      "spd": 133,
+      "critRate": 25,
+      "critDmg": 165,
+      "effHit": 18,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "칠진칠출 창무",
+      "target": "back",
+      "multiplier": 2.0,
+      "status": "spd_up",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_zhaoyun_sr1",
+        "name": "무쌍 각성",
+        "desc": "치명타 시 공격력 +10% (최대 5중첩)",
+        "effectKey": "stack_atk_crit",
+        "value": 10
+      },
+      {
+        "id": "gen_zhaoyun_sr2",
+        "name": "인재 등용",
+        "desc": "아군 전체 공격력 +15% 오라",
+        "effectKey": "aura_atk",
+        "value": 15
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_zhaoyun_ur1",
+        "name": "일도양단",
+        "desc": "대상 방어력 40% 무시",
+        "effectKey": "def_pen",
+        "value": 40
+      },
+      {
+        "id": "gen_zhaoyun_ur2",
+        "name": "신위 각성",
+        "desc": "첫 턴 무조건 치명타 확정",
+        "effectKey": "first_turn_crit",
+        "value": 100
+      }
+    ]
+  },
+  {
+    "id": "gen_tianfeng",
+    "name": "전풍",
+    "hanja": "豐",
+    "role": "책사",
+    "tags": [
+      "지략",
+      "의리"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 910,
+      "atk": 132,
+      "def": 80,
+      "spd": 120,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 32,
+      "effRes": 15
+    },
+    "skill": {
+      "name": "직언의 계책",
+      "target": "all",
+      "multiplier": 1.35,
+      "status": "stun",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_tianfeng_sr1",
+        "name": "속도 관통",
+        "desc": "자신 속도가 적보다 높으면 피해 +30%",
+        "effectKey": "spd_diff_dmg",
+        "value": 30
+      },
+      {
+        "id": "gen_tianfeng_sr2",
+        "name": "월광 가호",
+        "desc": "아군 전체 효과저항 +25%",
+        "effectKey": "team_eff_res",
+        "value": 25
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_tianfeng_ur1",
+        "name": "피의 갈증",
+        "desc": "가한 피해의 25% 체력 흡수",
+        "effectKey": "lifesteal",
+        "value": 25
+      },
+      {
+        "id": "gen_tianfeng_ur2",
+        "name": "천하 제패",
+        "desc": "디버프 걸린 적 공격 시 피해 +35%",
+        "effectKey": "dmg_vs_debuff",
+        "value": 35
+      }
+    ]
+  },
+  {
+    "id": "gen_simayi",
+    "name": "사마의",
+    "hanja": "懿",
+    "role": "변칙",
+    "tags": [
+      "야심",
+      "지략"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1060,
+      "atk": 122,
+      "def": 92,
+      "spd": 119,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 30,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "낭고지상 흉계",
+      "target": "all",
+      "multiplier": 1.25,
+      "status": "def_down",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_simayi_sr1",
+        "name": "정밀 조준",
+        "desc": "일반 공격 피해량 +60%",
+        "effectKey": "basic_dmg_up",
+        "value": 60
+      },
+      {
+        "id": "gen_simayi_sr2",
+        "name": "환영 분신",
+        "desc": "전투 시작 시 2회 피해 무효화",
+        "effectKey": "hit_immune",
+        "value": 2
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_simayi_ur1",
+        "name": "신위 각성",
+        "desc": "첫 턴 무조건 치명타 확정",
+        "effectKey": "first_turn_crit",
+        "value": 100
+      },
+      {
+        "id": "gen_simayi_ur2",
+        "name": "불굴의 재생",
+        "desc": "매 턴 최대 체력의 12% 자동 회복",
+        "effectKey": "regen_turn",
+        "value": 12
+      }
+    ]
+  },
+  {
+    "id": "gen_sunquan",
+    "name": "손권",
+    "hanja": "權",
+    "role": "지원",
+    "tags": [
+      "야심",
+      "풍류"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1160,
+      "atk": 104,
+      "def": 98,
+      "spd": 120,
+      "critRate": 10,
+      "critDmg": 150,
+      "effHit": 18,
+      "effRes": 30
+    },
+    "skill": {
+      "name": "강동의 호령",
+      "target": "ally_all",
+      "multiplier": 1.2,
+      "status": "shield",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_sunquan_sr1",
+        "name": "인재 등용",
+        "desc": "아군 전체 공격력 +15% 오라",
+        "effectKey": "aura_atk",
+        "value": 15
+      },
+      {
+        "id": "gen_sunquan_sr2",
+        "name": "위장 퇴각",
+        "desc": "치명타 시 행동 게이지 +30%",
+        "effectKey": "crit_gauge",
+        "value": 30
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_sunquan_ur1",
+        "name": "천하 제패",
+        "desc": "디버프 걸린 적 공격 시 피해 +35%",
+        "effectKey": "dmg_vs_debuff",
+        "value": 35
+      },
+      {
+        "id": "gen_sunquan_ur2",
+        "name": "독화 폭주",
+        "desc": "독·화상 적에게 가하는 피해 +50%",
+        "effectKey": "dot_bonus_dmg",
+        "value": 50
+      }
+    ]
+  },
+  {
+    "id": "gen_sunce",
+    "name": "손책",
+    "hanja": "策",
+    "role": "맹장",
+    "tags": [
+      "광기",
+      "풍류"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 980,
+      "atk": 136,
+      "def": 78,
+      "spd": 108,
+      "critRate": 24,
+      "critDmg": 165,
+      "effHit": 12,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "소패왕 돌격",
+      "target": "front",
+      "multiplier": 1.8
+    },
+    "srBranches": [
+      {
+        "id": "gen_sunce_sr1",
+        "name": "월광 가호",
+        "desc": "아군 전체 효과저항 +25%",
+        "effectKey": "team_eff_res",
+        "value": 25
+      },
+      {
+        "id": "gen_sunce_sr2",
+        "name": "파쇄 강타",
+        "desc": "보호막 대상 피해 2배",
+        "effectKey": "shield_breaker",
+        "value": 100
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_sunce_ur1",
+        "name": "불굴의 재생",
+        "desc": "매 턴 최대 체력의 12% 자동 회복",
+        "effectKey": "regen_turn",
+        "value": 12
+      },
+      {
+        "id": "gen_sunce_ur2",
+        "name": "불멸의 투지",
+        "desc": "전투당 1회 치명상 시 체력 30%로 생존",
+        "effectKey": "survive_once",
+        "value": 30
+      }
+    ]
+  },
+  {
+    "id": "gen_taishici",
+    "name": "태사자",
+    "hanja": "慈",
+    "role": "기습",
+    "tags": [
+      "의리",
+      "광기"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 910,
+      "atk": 130,
+      "def": 73,
+      "spd": 133,
+      "critRate": 25,
+      "critDmg": 165,
+      "effHit": 18,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "쌍극 연격",
+      "target": "single",
+      "multiplier": 2.25
+    },
+    "srBranches": [
+      {
+        "id": "gen_taishici_sr1",
+        "name": "환영 분신",
+        "desc": "전투 시작 시 2회 피해 무효화",
+        "effectKey": "hit_immune",
+        "value": 2
+      },
+      {
+        "id": "gen_taishici_sr2",
+        "name": "무쌍 각성",
+        "desc": "치명타 시 공격력 +10% (최대 5중첩)",
+        "effectKey": "stack_atk_crit",
+        "value": 10
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_taishici_ur1",
+        "name": "독화 폭주",
+        "desc": "독·화상 적에게 가하는 피해 +50%",
+        "effectKey": "dot_bonus_dmg",
+        "value": 50
+      },
+      {
+        "id": "gen_taishici_ur2",
+        "name": "일도양단",
+        "desc": "대상 방어력 40% 무시",
+        "effectKey": "def_pen",
+        "value": 40
+      }
+    ]
+  },
+  {
+    "id": "gen_zhangliao",
+    "name": "장료",
+    "hanja": "遼",
+    "role": "기습",
+    "tags": [
+      "지략",
+      "광기"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 930,
+      "atk": 132,
+      "def": 75,
+      "spd": 134,
+      "critRate": 25,
+      "critDmg": 165,
+      "effHit": 18,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "합비 야습섬",
+      "target": "back",
+      "multiplier": 2.1,
+      "status": "def_down",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_zhangliao_sr1",
+        "name": "위장 퇴각",
+        "desc": "치명타 시 행동 게이지 +30%",
+        "effectKey": "crit_gauge",
+        "value": 30
+      },
+      {
+        "id": "gen_zhangliao_sr2",
+        "name": "속도 관통",
+        "desc": "자신 속도가 적보다 높으면 피해 +30%",
+        "effectKey": "spd_diff_dmg",
+        "value": 30
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_zhangliao_ur1",
+        "name": "불멸의 투지",
+        "desc": "전투당 1회 치명상 시 체력 30%로 생존",
+        "effectKey": "survive_once",
+        "value": 30
+      },
+      {
+        "id": "gen_zhangliao_ur2",
+        "name": "피의 갈증",
+        "desc": "가한 피해의 25% 체력 흡수",
+        "effectKey": "lifesteal",
+        "value": 25
+      }
+    ]
+  },
+  {
+    "id": "gen_xiahoudun",
+    "name": "하후돈",
+    "hanja": "惇",
+    "role": "수호",
+    "tags": [
+      "의리",
+      "광기"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1280,
+      "atk": 100,
+      "def": 114,
+      "spd": 97,
+      "critRate": 12,
+      "critDmg": 150,
+      "effHit": 15,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "발시담정 반격",
+      "target": "front",
+      "multiplier": 1.5,
+      "status": "reflect",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_xiahoudun_sr1",
+        "name": "파쇄 강타",
+        "desc": "보호막 대상 피해 2배",
+        "effectKey": "shield_breaker",
+        "value": 100
+      },
+      {
+        "id": "gen_xiahoudun_sr2",
+        "name": "정밀 조준",
+        "desc": "일반 공격 피해량 +60%",
+        "effectKey": "basic_dmg_up",
+        "value": 60
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_xiahoudun_ur1",
+        "name": "일도양단",
+        "desc": "대상 방어력 40% 무시",
+        "effectKey": "def_pen",
+        "value": 40
+      },
+      {
+        "id": "gen_xiahoudun_ur2",
+        "name": "신위 각성",
+        "desc": "첫 턴 무조건 치명타 확정",
+        "effectKey": "first_turn_crit",
+        "value": 100
+      }
+    ]
+  },
+  {
+    "id": "gen_xiahouyuan",
+    "name": "하후연",
+    "hanja": "淵",
+    "role": "기습",
+    "tags": [
+      "광기",
+      "야심"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 970,
+      "atk": 136,
+      "def": 79,
+      "spd": 136,
+      "critRate": 25,
+      "critDmg": 165,
+      "effHit": 18,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "신속 강궁",
+      "target": "back",
+      "multiplier": 1.95
+    },
+    "srBranches": [
+      {
+        "id": "gen_xiahouyuan_sr1",
+        "name": "무쌍 각성",
+        "desc": "치명타 시 공격력 +10% (최대 5중첩)",
+        "effectKey": "stack_atk_crit",
+        "value": 10
+      },
+      {
+        "id": "gen_xiahouyuan_sr2",
+        "name": "인재 등용",
+        "desc": "아군 전체 공격력 +15% 오라",
+        "effectKey": "aura_atk",
+        "value": 15
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_xiahouyuan_ur1",
+        "name": "피의 갈증",
+        "desc": "가한 피해의 25% 체력 흡수",
+        "effectKey": "lifesteal",
+        "value": 25
+      },
+      {
+        "id": "gen_xiahouyuan_ur2",
+        "name": "천하 제패",
+        "desc": "디버프 걸린 적 공격 시 피해 +35%",
+        "effectKey": "dmg_vs_debuff",
+        "value": 35
+      }
+    ]
+  },
+  {
+    "id": "gen_xuchu",
+    "name": "허저",
+    "hanja": "褚",
+    "role": "수호",
+    "tags": [
+      "대식가",
+      "의리"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1220,
+      "atk": 94,
+      "def": 108,
+      "spd": 94,
+      "critRate": 12,
+      "critDmg": 150,
+      "effHit": 15,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "호치 맹돌진",
+      "target": "front",
+      "multiplier": 1.55,
+      "status": "stun",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_xuchu_sr1",
+        "name": "속도 관통",
+        "desc": "자신 속도가 적보다 높으면 피해 +30%",
+        "effectKey": "spd_diff_dmg",
+        "value": 30
+      },
+      {
+        "id": "gen_xuchu_sr2",
+        "name": "월광 가호",
+        "desc": "아군 전체 효과저항 +25%",
+        "effectKey": "team_eff_res",
+        "value": 25
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_xuchu_ur1",
+        "name": "신위 각성",
+        "desc": "첫 턴 무조건 치명타 확정",
+        "effectKey": "first_turn_crit",
+        "value": 100
+      },
+      {
+        "id": "gen_xuchu_ur2",
+        "name": "불굴의 재생",
+        "desc": "매 턴 최대 체력의 12% 자동 회복",
+        "effectKey": "regen_turn",
+        "value": 12
+      }
+    ]
+  },
+  {
+    "id": "gen_dianwei",
+    "name": "전위",
+    "hanja": "韋",
+    "role": "수호",
+    "tags": [
+      "의리",
+      "광기"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1240,
+      "atk": 96,
+      "def": 110,
+      "spd": 95,
+      "critRate": 12,
+      "critDmg": 150,
+      "effHit": 15,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "고지악래 쌍극",
+      "target": "front",
+      "multiplier": 1.6,
+      "status": "reflect",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_dianwei_sr1",
+        "name": "정밀 조준",
+        "desc": "일반 공격 피해량 +60%",
+        "effectKey": "basic_dmg_up",
+        "value": 60
+      },
+      {
+        "id": "gen_dianwei_sr2",
+        "name": "환영 분신",
+        "desc": "전투 시작 시 2회 피해 무효화",
+        "effectKey": "hit_immune",
+        "value": 2
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_dianwei_ur1",
+        "name": "천하 제패",
+        "desc": "디버프 걸린 적 공격 시 피해 +35%",
+        "effectKey": "dmg_vs_debuff",
+        "value": 35
+      },
+      {
+        "id": "gen_dianwei_ur2",
+        "name": "독화 폭주",
+        "desc": "독·화상 적에게 가하는 피해 +50%",
+        "effectKey": "dot_bonus_dmg",
+        "value": 50
+      }
+    ]
+  },
+  {
+    "id": "gen_guojia",
+    "name": "곽가",
+    "hanja": "嘉",
+    "role": "책사",
+    "tags": [
+      "지략",
+      "풍류"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 910,
+      "atk": 132,
+      "def": 80,
+      "spd": 120,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 32,
+      "effRes": 15
+    },
+    "skill": {
+      "name": "십승십패 빙결",
+      "target": "all",
+      "multiplier": 1.3,
+      "status": "def_down",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_guojia_sr1",
+        "name": "인재 등용",
+        "desc": "아군 전체 공격력 +15% 오라",
+        "effectKey": "aura_atk",
+        "value": 15
+      },
+      {
+        "id": "gen_guojia_sr2",
+        "name": "위장 퇴각",
+        "desc": "치명타 시 행동 게이지 +30%",
+        "effectKey": "crit_gauge",
+        "value": 30
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_guojia_ur1",
+        "name": "불굴의 재생",
+        "desc": "매 턴 최대 체력의 12% 자동 회복",
+        "effectKey": "regen_turn",
+        "value": 12
+      },
+      {
+        "id": "gen_guojia_ur2",
+        "name": "불멸의 투지",
+        "desc": "전투당 1회 치명상 시 체력 30%로 생존",
+        "effectKey": "survive_once",
+        "value": 30
+      }
+    ]
+  },
+  {
+    "id": "gen_xunyu",
+    "name": "순욱",
+    "hanja": "彧",
+    "role": "지원",
+    "tags": [
+      "지략",
+      "의리"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1140,
+      "atk": 102,
+      "def": 96,
+      "spd": 119,
+      "critRate": 10,
+      "critDmg": 150,
+      "effHit": 18,
+      "effRes": 30
+    },
+    "skill": {
+      "name": "왕좌지재 보급",
+      "target": "ally_all",
+      "multiplier": 1.3,
+      "status": "shield",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_xunyu_sr1",
+        "name": "월광 가호",
+        "desc": "아군 전체 효과저항 +25%",
+        "effectKey": "team_eff_res",
+        "value": 25
+      },
+      {
+        "id": "gen_xunyu_sr2",
+        "name": "파쇄 강타",
+        "desc": "보호막 대상 피해 2배",
+        "effectKey": "shield_breaker",
+        "value": 100
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_xunyu_ur1",
+        "name": "독화 폭주",
+        "desc": "독·화상 적에게 가하는 피해 +50%",
+        "effectKey": "dot_bonus_dmg",
+        "value": 50
+      },
+      {
+        "id": "gen_xunyu_ur2",
+        "name": "일도양단",
+        "desc": "대상 방어력 40% 무시",
+        "effectKey": "def_pen",
+        "value": 40
+      }
+    ]
+  },
+  {
+    "id": "gen_jiaxu",
+    "name": "가후",
+    "hanja": "詡",
+    "role": "변칙",
+    "tags": [
+      "야심",
+      "지략"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1080,
+      "atk": 124,
+      "def": 94,
+      "spd": 120,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 30,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "독사의 간계",
+      "target": "all",
+      "multiplier": 1.2,
+      "status": "poison",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_jiaxu_sr1",
+        "name": "환영 분신",
+        "desc": "전투 시작 시 2회 피해 무효화",
+        "effectKey": "hit_immune",
+        "value": 2
+      },
+      {
+        "id": "gen_jiaxu_sr2",
+        "name": "무쌍 각성",
+        "desc": "치명타 시 공격력 +10% (최대 5중첩)",
+        "effectKey": "stack_atk_crit",
+        "value": 10
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_jiaxu_ur1",
+        "name": "불멸의 투지",
+        "desc": "전투당 1회 치명상 시 체력 30%로 생존",
+        "effectKey": "survive_once",
+        "value": 30
+      },
+      {
+        "id": "gen_jiaxu_ur2",
+        "name": "피의 갈증",
+        "desc": "가한 피해의 25% 체력 흡수",
+        "effectKey": "lifesteal",
+        "value": 25
+      }
+    ]
+  },
+  {
+    "id": "gen_pangtong",
+    "name": "방통",
+    "hanja": "統",
+    "role": "책사",
+    "tags": [
+      "기인",
+      "지략"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 870,
+      "atk": 128,
+      "def": 76,
+      "spd": 118,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 32,
+      "effRes": 15
+    },
+    "skill": {
+      "name": "봉추 연환화공",
+      "target": "all",
+      "multiplier": 1.35,
+      "status": "burn",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_pangtong_sr1",
+        "name": "위장 퇴각",
+        "desc": "치명타 시 행동 게이지 +30%",
+        "effectKey": "crit_gauge",
+        "value": 30
+      },
+      {
+        "id": "gen_pangtong_sr2",
+        "name": "속도 관통",
+        "desc": "자신 속도가 적보다 높으면 피해 +30%",
+        "effectKey": "spd_diff_dmg",
+        "value": 30
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_pangtong_ur1",
+        "name": "일도양단",
+        "desc": "대상 방어력 40% 무시",
+        "effectKey": "def_pen",
+        "value": 40
+      },
+      {
+        "id": "gen_pangtong_ur2",
+        "name": "신위 각성",
+        "desc": "첫 턴 무조건 치명타 확정",
+        "effectKey": "first_turn_crit",
+        "value": 100
+      }
+    ]
+  },
+  {
+    "id": "gen_xushu",
+    "name": "서서",
+    "hanja": "庶",
+    "role": "책사",
+    "tags": [
+      "의리",
+      "지략"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 890,
+      "atk": 130,
+      "def": 78,
+      "spd": 119,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 32,
+      "effRes": 15
+    },
+    "skill": {
+      "name": "팔문금쇄 파훼",
+      "target": "front",
+      "multiplier": 1.55,
+      "status": "def_down",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_xushu_sr1",
+        "name": "파쇄 강타",
+        "desc": "보호막 대상 피해 2배",
+        "effectKey": "shield_breaker",
+        "value": 100
+      },
+      {
+        "id": "gen_xushu_sr2",
+        "name": "정밀 조준",
+        "desc": "일반 공격 피해량 +60%",
+        "effectKey": "basic_dmg_up",
+        "value": 60
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_xushu_ur1",
+        "name": "피의 갈증",
+        "desc": "가한 피해의 25% 체력 흡수",
+        "effectKey": "lifesteal",
+        "value": 25
+      },
+      {
+        "id": "gen_xushu_ur2",
+        "name": "천하 제패",
+        "desc": "디버프 걸린 적 공격 시 피해 +35%",
+        "effectKey": "dmg_vs_debuff",
+        "value": 35
+      }
+    ]
+  },
+  {
+    "id": "gen_jiangwei",
+    "name": "강유",
+    "hanja": "維",
+    "role": "기습",
+    "tags": [
+      "지략",
+      "의리"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 930,
+      "atk": 132,
+      "def": 75,
+      "spd": 134,
+      "critRate": 25,
+      "critDmg": 165,
+      "effHit": 18,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "구벌중원 연창",
+      "target": "back",
+      "multiplier": 1.95
+    },
+    "srBranches": [
+      {
+        "id": "gen_jiangwei_sr1",
+        "name": "무쌍 각성",
+        "desc": "치명타 시 공격력 +10% (최대 5중첩)",
+        "effectKey": "stack_atk_crit",
+        "value": 10
+      },
+      {
+        "id": "gen_jiangwei_sr2",
+        "name": "인재 등용",
+        "desc": "아군 전체 공격력 +15% 오라",
+        "effectKey": "aura_atk",
+        "value": 15
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_jiangwei_ur1",
+        "name": "신위 각성",
+        "desc": "첫 턴 무조건 치명타 확정",
+        "effectKey": "first_turn_crit",
+        "value": 100
+      },
+      {
+        "id": "gen_jiangwei_ur2",
+        "name": "불굴의 재생",
+        "desc": "매 턴 최대 체력의 12% 자동 회복",
+        "effectKey": "regen_turn",
+        "value": 12
+      }
+    ]
+  },
+  {
+    "id": "gen_weiyan",
+    "name": "위연",
+    "hanja": "延",
+    "role": "맹장",
+    "tags": [
+      "광기",
+      "야심"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1040,
+      "atk": 142,
+      "def": 84,
+      "spd": 111,
+      "critRate": 24,
+      "critDmg": 165,
+      "effHit": 12,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "자오곡 기습도",
+      "target": "single",
+      "multiplier": 2.2
+    },
+    "srBranches": [
+      {
+        "id": "gen_weiyan_sr1",
+        "name": "속도 관통",
+        "desc": "자신 속도가 적보다 높으면 피해 +30%",
+        "effectKey": "spd_diff_dmg",
+        "value": 30
+      },
+      {
+        "id": "gen_weiyan_sr2",
+        "name": "월광 가호",
+        "desc": "아군 전체 효과저항 +25%",
+        "effectKey": "team_eff_res",
+        "value": 25
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_weiyan_ur1",
+        "name": "천하 제패",
+        "desc": "디버프 걸린 적 공격 시 피해 +35%",
+        "effectKey": "dmg_vs_debuff",
+        "value": 35
+      },
+      {
+        "id": "gen_weiyan_ur2",
+        "name": "독화 폭주",
+        "desc": "독·화상 적에게 가하는 피해 +50%",
+        "effectKey": "dot_bonus_dmg",
+        "value": 50
+      }
+    ]
+  },
+  {
+    "id": "gen_dengai",
+    "name": "등애",
+    "hanja": "艾",
+    "role": "기습",
+    "tags": [
+      "지략",
+      "노장"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 970,
+      "atk": 136,
+      "def": 79,
+      "spd": 136,
+      "critRate": 25,
+      "critDmg": 165,
+      "effHit": 18,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "음평 절벽강하",
+      "target": "back",
+      "multiplier": 2.05,
+      "status": "stun",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_dengai_sr1",
+        "name": "정밀 조준",
+        "desc": "일반 공격 피해량 +60%",
+        "effectKey": "basic_dmg_up",
+        "value": 60
+      },
+      {
+        "id": "gen_dengai_sr2",
+        "name": "환영 분신",
+        "desc": "전투 시작 시 2회 피해 무효화",
+        "effectKey": "hit_immune",
+        "value": 2
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_dengai_ur1",
+        "name": "불굴의 재생",
+        "desc": "매 턴 최대 체력의 12% 자동 회복",
+        "effectKey": "regen_turn",
+        "value": 12
+      },
+      {
+        "id": "gen_dengai_ur2",
+        "name": "불멸의 투지",
+        "desc": "전투당 1회 치명상 시 체력 30%로 생존",
+        "effectKey": "survive_once",
+        "value": 30
+      }
+    ]
+  },
+  {
+    "id": "gen_zhonghui",
+    "name": "종회",
+    "hanja": "會",
+    "role": "책사",
+    "tags": [
+      "야심",
+      "지략"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 870,
+      "atk": 128,
+      "def": 76,
+      "spd": 118,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 32,
+      "effRes": 15
+    },
+    "skill": {
+      "name": "비검 만천화우",
+      "target": "all",
+      "multiplier": 1.25,
+      "status": "def_down",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_zhonghui_sr1",
+        "name": "인재 등용",
+        "desc": "아군 전체 공격력 +15% 오라",
+        "effectKey": "aura_atk",
+        "value": 15
+      },
+      {
+        "id": "gen_zhonghui_sr2",
+        "name": "위장 퇴각",
+        "desc": "치명타 시 행동 게이지 +30%",
+        "effectKey": "crit_gauge",
+        "value": 30
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_zhonghui_ur1",
+        "name": "독화 폭주",
+        "desc": "독·화상 적에게 가하는 피해 +50%",
+        "effectKey": "dot_bonus_dmg",
+        "value": 50
+      },
+      {
+        "id": "gen_zhonghui_ur2",
+        "name": "일도양단",
+        "desc": "대상 방어력 40% 무시",
+        "effectKey": "def_pen",
+        "value": 40
+      }
+    ]
+  },
+  {
+    "id": "gen_luxun",
+    "name": "육손",
+    "hanja": "遜",
+    "role": "책사",
+    "tags": [
+      "지략",
+      "풍류"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 890,
+      "atk": 130,
+      "def": 78,
+      "spd": 119,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 32,
+      "effRes": 15
+    },
+    "skill": {
+      "name": "이릉 화공연소",
+      "target": "all",
+      "multiplier": 1.4,
+      "status": "burn",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_luxun_sr1",
+        "name": "월광 가호",
+        "desc": "아군 전체 효과저항 +25%",
+        "effectKey": "team_eff_res",
+        "value": 25
+      },
+      {
+        "id": "gen_luxun_sr2",
+        "name": "파쇄 강타",
+        "desc": "보호막 대상 피해 2배",
+        "effectKey": "shield_breaker",
+        "value": 100
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_luxun_ur1",
+        "name": "불멸의 투지",
+        "desc": "전투당 1회 치명상 시 체력 30%로 생존",
+        "effectKey": "survive_once",
+        "value": 30
+      },
+      {
+        "id": "gen_luxun_ur2",
+        "name": "피의 갈증",
+        "desc": "가한 피해의 25% 체력 흡수",
+        "effectKey": "lifesteal",
+        "value": 25
+      }
+    ]
+  },
+  {
+    "id": "gen_lumeng",
+    "name": "여몽",
+    "hanja": "蒙",
+    "role": "변칙",
+    "tags": [
+      "지략",
+      "야심"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1040,
+      "atk": 120,
+      "def": 90,
+      "spd": 118,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 30,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "백의도강 기습",
+      "target": "back",
+      "multiplier": 1.9,
+      "status": "stun",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_lumeng_sr1",
+        "name": "환영 분신",
+        "desc": "전투 시작 시 2회 피해 무효화",
+        "effectKey": "hit_immune",
+        "value": 2
+      },
+      {
+        "id": "gen_lumeng_sr2",
+        "name": "무쌍 각성",
+        "desc": "치명타 시 공격력 +10% (최대 5중첩)",
+        "effectKey": "stack_atk_crit",
+        "value": 10
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_lumeng_ur1",
+        "name": "일도양단",
+        "desc": "대상 방어력 40% 무시",
+        "effectKey": "def_pen",
+        "value": 40
+      },
+      {
+        "id": "gen_lumeng_ur2",
+        "name": "신위 각성",
+        "desc": "첫 턴 무조건 치명타 확정",
+        "effectKey": "first_turn_crit",
+        "value": 100
+      }
+    ]
+  },
+  {
+    "id": "gen_huanggai",
+    "name": "황개",
+    "hanja": "蓋",
+    "role": "수호",
+    "tags": [
+      "노장",
+      "의리"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1280,
+      "atk": 100,
+      "def": 114,
+      "spd": 97,
+      "critRate": 12,
+      "critDmg": 150,
+      "effHit": 15,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "고육지계 화선",
+      "target": "all",
+      "multiplier": 1.2,
+      "status": "burn",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_huanggai_sr1",
+        "name": "위장 퇴각",
+        "desc": "치명타 시 행동 게이지 +30%",
+        "effectKey": "crit_gauge",
+        "value": 30
+      },
+      {
+        "id": "gen_huanggai_sr2",
+        "name": "속도 관통",
+        "desc": "자신 속도가 적보다 높으면 피해 +30%",
+        "effectKey": "spd_diff_dmg",
+        "value": 30
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_huanggai_ur1",
+        "name": "피의 갈증",
+        "desc": "가한 피해의 25% 체력 흡수",
+        "effectKey": "lifesteal",
+        "value": 25
+      },
+      {
+        "id": "gen_huanggai_ur2",
+        "name": "천하 제패",
+        "desc": "디버프 걸린 적 공격 시 피해 +35%",
+        "effectKey": "dmg_vs_debuff",
+        "value": 35
+      }
+    ]
+  },
+  {
+    "id": "gen_chengpu",
+    "name": "정보",
+    "hanja": "普",
+    "role": "수호",
+    "tags": [
+      "노장",
+      "의리"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1300,
+      "atk": 102,
+      "def": 116,
+      "spd": 98,
+      "critRate": 12,
+      "critDmg": 150,
+      "effHit": 15,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "철척사모 방진",
+      "target": "front",
+      "multiplier": 1.45,
+      "status": "reflect",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_chengpu_sr1",
+        "name": "파쇄 강타",
+        "desc": "보호막 대상 피해 2배",
+        "effectKey": "shield_breaker",
+        "value": 100
+      },
+      {
+        "id": "gen_chengpu_sr2",
+        "name": "정밀 조준",
+        "desc": "일반 공격 피해량 +60%",
+        "effectKey": "basic_dmg_up",
+        "value": 60
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_chengpu_ur1",
+        "name": "신위 각성",
+        "desc": "첫 턴 무조건 치명타 확정",
+        "effectKey": "first_turn_crit",
+        "value": 100
+      },
+      {
+        "id": "gen_chengpu_ur2",
+        "name": "불굴의 재생",
+        "desc": "매 턴 최대 체력의 12% 자동 회복",
+        "effectKey": "regen_turn",
+        "value": 12
+      }
+    ]
+  },
+  {
+    "id": "gen_zhoutai",
+    "name": "주태",
+    "hanja": "泰",
+    "role": "수호",
+    "tags": [
+      "의리",
+      "광기"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1220,
+      "atk": 94,
+      "def": 108,
+      "spd": 94,
+      "critRate": 12,
+      "critDmg": 150,
+      "effHit": 15,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "백창불굴 호위",
+      "target": "front",
+      "multiplier": 1.5,
+      "status": "reflect",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_zhoutai_sr1",
+        "name": "무쌍 각성",
+        "desc": "치명타 시 공격력 +10% (최대 5중첩)",
+        "effectKey": "stack_atk_crit",
+        "value": 10
+      },
+      {
+        "id": "gen_zhoutai_sr2",
+        "name": "인재 등용",
+        "desc": "아군 전체 공격력 +15% 오라",
+        "effectKey": "aura_atk",
+        "value": 15
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_zhoutai_ur1",
+        "name": "천하 제패",
+        "desc": "디버프 걸린 적 공격 시 피해 +35%",
+        "effectKey": "dmg_vs_debuff",
+        "value": 35
+      },
+      {
+        "id": "gen_zhoutai_ur2",
+        "name": "독화 폭주",
+        "desc": "독·화상 적에게 가하는 피해 +50%",
+        "effectKey": "dot_bonus_dmg",
+        "value": 50
+      }
+    ]
+  },
+  {
+    "id": "gen_lingtong",
+    "name": "능통",
+    "hanja": "統",
+    "role": "기습",
+    "tags": [
+      "풍류",
+      "의리"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 910,
+      "atk": 130,
+      "def": 73,
+      "spd": 133,
+      "critRate": 25,
+      "critDmg": 165,
+      "effHit": 18,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "쌍절곤 난타",
+      "target": "back",
+      "multiplier": 1.85,
+      "status": "spd_up",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_lingtong_sr1",
+        "name": "속도 관통",
+        "desc": "자신 속도가 적보다 높으면 피해 +30%",
+        "effectKey": "spd_diff_dmg",
+        "value": 30
+      },
+      {
+        "id": "gen_lingtong_sr2",
+        "name": "월광 가호",
+        "desc": "아군 전체 효과저항 +25%",
+        "effectKey": "team_eff_res",
+        "value": 25
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_lingtong_ur1",
+        "name": "불굴의 재생",
+        "desc": "매 턴 최대 체력의 12% 자동 회복",
+        "effectKey": "regen_turn",
+        "value": 12
+      },
+      {
+        "id": "gen_lingtong_ur2",
+        "name": "불멸의 투지",
+        "desc": "전투당 1회 치명상 시 체력 30%로 생존",
+        "effectKey": "survive_once",
+        "value": 30
+      }
+    ]
+  },
+  {
+    "id": "gen_daqiao",
+    "name": "대교",
+    "hanja": "喬",
+    "role": "지원",
+    "tags": [
+      "풍류",
+      "의리"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1120,
+      "atk": 100,
+      "def": 94,
+      "spd": 118,
+      "critRate": 10,
+      "critDmg": 150,
+      "effHit": 18,
+      "effRes": 30
+    },
+    "skill": {
+      "name": "강동 선녀의 춤",
+      "target": "ally_all",
+      "multiplier": 1.15,
+      "status": "shield",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_daqiao_sr1",
+        "name": "정밀 조준",
+        "desc": "일반 공격 피해량 +60%",
+        "effectKey": "basic_dmg_up",
+        "value": 60
+      },
+      {
+        "id": "gen_daqiao_sr2",
+        "name": "환영 분신",
+        "desc": "전투 시작 시 2회 피해 무효화",
+        "effectKey": "hit_immune",
+        "value": 2
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_daqiao_ur1",
+        "name": "독화 폭주",
+        "desc": "독·화상 적에게 가하는 피해 +50%",
+        "effectKey": "dot_bonus_dmg",
+        "value": 50
+      },
+      {
+        "id": "gen_daqiao_ur2",
+        "name": "일도양단",
+        "desc": "대상 방어력 40% 무시",
+        "effectKey": "def_pen",
+        "value": 40
+      }
+    ]
+  },
+  {
+    "id": "gen_xiaoqiao",
+    "name": "소교",
+    "hanja": "喬",
+    "role": "지원",
+    "tags": [
+      "풍류",
+      "기인"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1140,
+      "atk": 102,
+      "def": 96,
+      "spd": 119,
+      "critRate": 10,
+      "critDmg": 150,
+      "effHit": 18,
+      "effRes": 30
+    },
+    "skill": {
+      "name": "천향 화염부채",
+      "target": "ally_all",
+      "multiplier": 1.0,
+      "status": "spd_up",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_xiaoqiao_sr1",
+        "name": "인재 등용",
+        "desc": "아군 전체 공격력 +15% 오라",
+        "effectKey": "aura_atk",
+        "value": 15
+      },
+      {
+        "id": "gen_xiaoqiao_sr2",
+        "name": "위장 퇴각",
+        "desc": "치명타 시 행동 게이지 +30%",
+        "effectKey": "crit_gauge",
+        "value": 30
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_xiaoqiao_ur1",
+        "name": "불멸의 투지",
+        "desc": "전투당 1회 치명상 시 체력 30%로 생존",
+        "effectKey": "survive_once",
+        "value": 30
+      },
+      {
+        "id": "gen_xiaoqiao_ur2",
+        "name": "피의 갈증",
+        "desc": "가한 피해의 25% 체력 흡수",
+        "effectKey": "lifesteal",
+        "value": 25
+      }
+    ]
+  },
+  {
+    "id": "gen_sunshangxiang",
+    "name": "손상향",
+    "hanja": "香",
+    "role": "기습",
+    "tags": [
+      "풍류",
+      "광기"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 970,
+      "atk": 136,
+      "def": 79,
+      "spd": 136,
+      "critRate": 25,
+      "critDmg": 165,
+      "effHit": 18,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "궁요희 연사",
+      "target": "back",
+      "multiplier": 2.0
+    },
+    "srBranches": [
+      {
+        "id": "gen_sunshangxiang_sr1",
+        "name": "월광 가호",
+        "desc": "아군 전체 효과저항 +25%",
+        "effectKey": "team_eff_res",
+        "value": 25
+      },
+      {
+        "id": "gen_sunshangxiang_sr2",
+        "name": "파쇄 강타",
+        "desc": "보호막 대상 피해 2배",
+        "effectKey": "shield_breaker",
+        "value": 100
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_sunshangxiang_ur1",
+        "name": "일도양단",
+        "desc": "대상 방어력 40% 무시",
+        "effectKey": "def_pen",
+        "value": 40
+      },
+      {
+        "id": "gen_sunshangxiang_ur2",
+        "name": "신위 각성",
+        "desc": "첫 턴 무조건 치명타 확정",
+        "effectKey": "first_turn_crit",
+        "value": 100
+      }
+    ]
+  },
+  {
+    "id": "gen_yuanshao",
+    "name": "원소",
+    "hanja": "紹",
+    "role": "변칙",
+    "tags": [
+      "야심",
+      "풍류"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1000,
+      "atk": 116,
+      "def": 86,
+      "spd": 116,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 30,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "사세삼공 일제사격",
+      "target": "all",
+      "multiplier": 1.2,
+      "status": "def_down",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_yuanshao_sr1",
+        "name": "환영 분신",
+        "desc": "전투 시작 시 2회 피해 무효화",
+        "effectKey": "hit_immune",
+        "value": 2
+      },
+      {
+        "id": "gen_yuanshao_sr2",
+        "name": "무쌍 각성",
+        "desc": "치명타 시 공격력 +10% (최대 5중첩)",
+        "effectKey": "stack_atk_crit",
+        "value": 10
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_yuanshao_ur1",
+        "name": "피의 갈증",
+        "desc": "가한 피해의 25% 체력 흡수",
+        "effectKey": "lifesteal",
+        "value": 25
+      },
+      {
+        "id": "gen_yuanshao_ur2",
+        "name": "천하 제패",
+        "desc": "디버프 걸린 적 공격 시 피해 +35%",
+        "effectKey": "dmg_vs_debuff",
+        "value": 35
+      }
+    ]
+  },
+  {
+    "id": "gen_yanliang",
+    "name": "안량",
+    "hanja": "良",
+    "role": "맹장",
+    "tags": [
+      "광기",
+      "의리"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1000,
+      "atk": 138,
+      "def": 80,
+      "spd": 109,
+      "critRate": 24,
+      "critDmg": 165,
+      "effHit": 12,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "하북 쌍웅 일도",
+      "target": "single",
+      "multiplier": 2.25
+    },
+    "srBranches": [
+      {
+        "id": "gen_yanliang_sr1",
+        "name": "위장 퇴각",
+        "desc": "치명타 시 행동 게이지 +30%",
+        "effectKey": "crit_gauge",
+        "value": 30
+      },
+      {
+        "id": "gen_yanliang_sr2",
+        "name": "속도 관통",
+        "desc": "자신 속도가 적보다 높으면 피해 +30%",
+        "effectKey": "spd_diff_dmg",
+        "value": 30
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_yanliang_ur1",
+        "name": "신위 각성",
+        "desc": "첫 턴 무조건 치명타 확정",
+        "effectKey": "first_turn_crit",
+        "value": 100
+      },
+      {
+        "id": "gen_yanliang_ur2",
+        "name": "불굴의 재생",
+        "desc": "매 턴 최대 체력의 12% 자동 회복",
+        "effectKey": "regen_turn",
+        "value": 12
+      }
+    ]
+  },
+  {
+    "id": "gen_wenchou",
+    "name": "문추",
+    "hanja": "醜",
+    "role": "맹장",
+    "tags": [
+      "광기",
+      "의리"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1020,
+      "atk": 140,
+      "def": 82,
+      "spd": 110,
+      "critRate": 24,
+      "critDmg": 165,
+      "effHit": 12,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "연교 철기돌격",
+      "target": "front",
+      "multiplier": 1.8
+    },
+    "srBranches": [
+      {
+        "id": "gen_wenchou_sr1",
+        "name": "파쇄 강타",
+        "desc": "보호막 대상 피해 2배",
+        "effectKey": "shield_breaker",
+        "value": 100
+      },
+      {
+        "id": "gen_wenchou_sr2",
+        "name": "정밀 조준",
+        "desc": "일반 공격 피해량 +60%",
+        "effectKey": "basic_dmg_up",
+        "value": 60
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_wenchou_ur1",
+        "name": "천하 제패",
+        "desc": "디버프 걸린 적 공격 시 피해 +35%",
+        "effectKey": "dmg_vs_debuff",
+        "value": 35
+      },
+      {
+        "id": "gen_wenchou_ur2",
+        "name": "독화 폭주",
+        "desc": "독·화상 적에게 가하는 피해 +50%",
+        "effectKey": "dot_bonus_dmg",
+        "value": 50
+      }
+    ]
+  },
+  {
+    "id": "gen_zhanghe",
+    "name": "장합",
+    "hanja": "郃",
+    "role": "기습",
+    "tags": [
+      "풍류",
+      "지략"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 950,
+      "atk": 134,
+      "def": 77,
+      "spd": 135,
+      "critRate": 25,
+      "critDmg": 165,
+      "effHit": 18,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "교변 화접난무",
+      "target": "back",
+      "multiplier": 1.95,
+      "status": "spd_up",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_zhanghe_sr1",
+        "name": "무쌍 각성",
+        "desc": "치명타 시 공격력 +10% (최대 5중첩)",
+        "effectKey": "stack_atk_crit",
+        "value": 10
+      },
+      {
+        "id": "gen_zhanghe_sr2",
+        "name": "인재 등용",
+        "desc": "아군 전체 공격력 +15% 오라",
+        "effectKey": "aura_atk",
+        "value": 15
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_zhanghe_ur1",
+        "name": "불굴의 재생",
+        "desc": "매 턴 최대 체력의 12% 자동 회복",
+        "effectKey": "regen_turn",
+        "value": 12
+      },
+      {
+        "id": "gen_zhanghe_ur2",
+        "name": "불멸의 투지",
+        "desc": "전투당 1회 치명상 시 체력 30%로 생존",
+        "effectKey": "survive_once",
+        "value": 30
+      }
+    ]
+  },
+  {
+    "id": "gen_gaoshun",
+    "name": "고순",
+    "hanja": "順",
+    "role": "수호",
+    "tags": [
+      "의리",
+      "지략"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1300,
+      "atk": 102,
+      "def": 116,
+      "spd": 98,
+      "critRate": 12,
+      "critDmg": 150,
+      "effHit": 15,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "함진영 철벽돌파",
+      "target": "front",
+      "multiplier": 1.6,
+      "status": "reflect",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_gaoshun_sr1",
+        "name": "속도 관통",
+        "desc": "자신 속도가 적보다 높으면 피해 +30%",
+        "effectKey": "spd_diff_dmg",
+        "value": 30
+      },
+      {
+        "id": "gen_gaoshun_sr2",
+        "name": "월광 가호",
+        "desc": "아군 전체 효과저항 +25%",
+        "effectKey": "team_eff_res",
+        "value": 25
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_gaoshun_ur1",
+        "name": "독화 폭주",
+        "desc": "독·화상 적에게 가하는 피해 +50%",
+        "effectKey": "dot_bonus_dmg",
+        "value": 50
+      },
+      {
+        "id": "gen_gaoshun_ur2",
+        "name": "일도양단",
+        "desc": "대상 방어력 40% 무시",
+        "effectKey": "def_pen",
+        "value": 40
+      }
+    ]
+  },
+  {
+    "id": "gen_chengong",
+    "name": "진궁",
+    "hanja": "宮",
+    "role": "책사",
+    "tags": [
+      "지략",
+      "의리"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 870,
+      "atk": 128,
+      "def": 76,
+      "spd": 118,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 32,
+      "effRes": 15
+    },
+    "skill": {
+      "name": "배수 계책화공",
+      "target": "all",
+      "multiplier": 1.2,
+      "status": "burn",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_chengong_sr1",
+        "name": "정밀 조준",
+        "desc": "일반 공격 피해량 +60%",
+        "effectKey": "basic_dmg_up",
+        "value": 60
+      },
+      {
+        "id": "gen_chengong_sr2",
+        "name": "환영 분신",
+        "desc": "전투 시작 시 2회 피해 무효화",
+        "effectKey": "hit_immune",
+        "value": 2
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_chengong_ur1",
+        "name": "불멸의 투지",
+        "desc": "전투당 1회 치명상 시 체력 30%로 생존",
+        "effectKey": "survive_once",
+        "value": 30
+      },
+      {
+        "id": "gen_chengong_ur2",
+        "name": "피의 갈증",
+        "desc": "가한 피해의 25% 체력 흡수",
+        "effectKey": "lifesteal",
+        "value": 25
+      }
+    ]
+  },
+  {
+    "id": "gen_dongzhuo",
+    "name": "동탁",
+    "hanja": "卓",
+    "role": "수호",
+    "tags": [
+      "야심",
+      "대식가"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1240,
+      "atk": 96,
+      "def": 110,
+      "spd": 95,
+      "critRate": 12,
+      "critDmg": 150,
+      "effHit": 15,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "주지육림 폭정",
+      "target": "all",
+      "multiplier": 1.15,
+      "status": "poison",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_dongzhuo_sr1",
+        "name": "인재 등용",
+        "desc": "아군 전체 공격력 +15% 오라",
+        "effectKey": "aura_atk",
+        "value": 15
+      },
+      {
+        "id": "gen_dongzhuo_sr2",
+        "name": "위장 퇴각",
+        "desc": "치명타 시 행동 게이지 +30%",
+        "effectKey": "crit_gauge",
+        "value": 30
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_dongzhuo_ur1",
+        "name": "일도양단",
+        "desc": "대상 방어력 40% 무시",
+        "effectKey": "def_pen",
+        "value": 40
+      },
+      {
+        "id": "gen_dongzhuo_ur2",
+        "name": "신위 각성",
+        "desc": "첫 턴 무조건 치명타 확정",
+        "effectKey": "first_turn_crit",
+        "value": 100
+      }
+    ]
+  },
+  {
+    "id": "gen_huaxiong",
+    "name": "화웅",
+    "hanja": "雄",
+    "role": "맹장",
+    "tags": [
+      "광기",
+      "대식가"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1020,
+      "atk": 140,
+      "def": 82,
+      "spd": 110,
+      "critRate": 24,
+      "critDmg": 165,
+      "effHit": 12,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "사수관 참수격",
+      "target": "single",
+      "multiplier": 2.15
+    },
+    "srBranches": [
+      {
+        "id": "gen_huaxiong_sr1",
+        "name": "월광 가호",
+        "desc": "아군 전체 효과저항 +25%",
+        "effectKey": "team_eff_res",
+        "value": 25
+      },
+      {
+        "id": "gen_huaxiong_sr2",
+        "name": "파쇄 강타",
+        "desc": "보호막 대상 피해 2배",
+        "effectKey": "shield_breaker",
+        "value": 100
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_huaxiong_ur1",
+        "name": "피의 갈증",
+        "desc": "가한 피해의 25% 체력 흡수",
+        "effectKey": "lifesteal",
+        "value": 25
+      },
+      {
+        "id": "gen_huaxiong_ur2",
+        "name": "천하 제패",
+        "desc": "디버프 걸린 적 공격 시 피해 +35%",
+        "effectKey": "dmg_vs_debuff",
+        "value": 35
+      }
+    ]
+  },
+  {
+    "id": "gen_liru",
+    "name": "이유",
+    "hanja": "儒",
+    "role": "변칙",
+    "tags": [
+      "야심",
+      "지략"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1060,
+      "atk": 122,
+      "def": 92,
+      "spd": 119,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 30,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "낙양 방화독주",
+      "target": "all",
+      "multiplier": 1.15,
+      "status": "poison",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_liru_sr1",
+        "name": "환영 분신",
+        "desc": "전투 시작 시 2회 피해 무효화",
+        "effectKey": "hit_immune",
+        "value": 2
+      },
+      {
+        "id": "gen_liru_sr2",
+        "name": "무쌍 각성",
+        "desc": "치명타 시 공격력 +10% (최대 5중첩)",
+        "effectKey": "stack_atk_crit",
+        "value": 10
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_liru_ur1",
+        "name": "신위 각성",
+        "desc": "첫 턴 무조건 치명타 확정",
+        "effectKey": "first_turn_crit",
+        "value": 100
+      },
+      {
+        "id": "gen_liru_ur2",
+        "name": "불굴의 재생",
+        "desc": "매 턴 최대 체력의 12% 자동 회복",
+        "effectKey": "regen_turn",
+        "value": 12
+      }
+    ]
+  },
+  {
+    "id": "gen_yuanshu",
+    "name": "원술",
+    "hanja": "術",
+    "role": "변칙",
+    "tags": [
+      "야심",
+      "대식가"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1080,
+      "atk": 124,
+      "def": 94,
+      "spd": 120,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 30,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "옥새 참칭령",
+      "target": "all",
+      "multiplier": 1.1,
+      "status": "def_down",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_yuanshu_sr1",
+        "name": "위장 퇴각",
+        "desc": "치명타 시 행동 게이지 +30%",
+        "effectKey": "crit_gauge",
+        "value": 30
+      },
+      {
+        "id": "gen_yuanshu_sr2",
+        "name": "속도 관통",
+        "desc": "자신 속도가 적보다 높으면 피해 +30%",
+        "effectKey": "spd_diff_dmg",
+        "value": 30
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_yuanshu_ur1",
+        "name": "천하 제패",
+        "desc": "디버프 걸린 적 공격 시 피해 +35%",
+        "effectKey": "dmg_vs_debuff",
+        "value": 35
+      },
+      {
+        "id": "gen_yuanshu_ur2",
+        "name": "독화 폭주",
+        "desc": "독·화상 적에게 가하는 피해 +50%",
+        "effectKey": "dot_bonus_dmg",
+        "value": 50
+      }
+    ]
+  },
+  {
+    "id": "gen_jiling",
+    "name": "기령",
+    "hanja": "靈",
+    "role": "맹장",
+    "tags": [
+      "의리",
+      "광기"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 980,
+      "atk": 136,
+      "def": 78,
+      "spd": 108,
+      "critRate": 24,
+      "critDmg": 165,
+      "effHit": 12,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "삼첨도 회오리",
+      "target": "front",
+      "multiplier": 1.65
+    },
+    "srBranches": [
+      {
+        "id": "gen_jiling_sr1",
+        "name": "파쇄 강타",
+        "desc": "보호막 대상 피해 2배",
+        "effectKey": "shield_breaker",
+        "value": 100
+      },
+      {
+        "id": "gen_jiling_sr2",
+        "name": "정밀 조준",
+        "desc": "일반 공격 피해량 +60%",
+        "effectKey": "basic_dmg_up",
+        "value": 60
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_jiling_ur1",
+        "name": "불굴의 재생",
+        "desc": "매 턴 최대 체력의 12% 자동 회복",
+        "effectKey": "regen_turn",
+        "value": 12
+      },
+      {
+        "id": "gen_jiling_ur2",
+        "name": "불멸의 투지",
+        "desc": "전투당 1회 치명상 시 체력 30%로 생존",
+        "effectKey": "survive_once",
+        "value": 30
+      }
+    ]
+  },
+  {
+    "id": "gen_menghuo",
+    "name": "맹획",
+    "hanja": "獲",
+    "role": "수호",
+    "tags": [
+      "광기",
+      "대식가"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1240,
+      "atk": 96,
+      "def": 110,
+      "spd": 95,
+      "critRate": 12,
+      "critDmg": 150,
+      "effHit": 15,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "칠종칠금 코끼리돌진",
+      "target": "front",
+      "multiplier": 1.55,
+      "status": "stun",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_menghuo_sr1",
+        "name": "무쌍 각성",
+        "desc": "치명타 시 공격력 +10% (최대 5중첩)",
+        "effectKey": "stack_atk_crit",
+        "value": 10
+      },
+      {
+        "id": "gen_menghuo_sr2",
+        "name": "인재 등용",
+        "desc": "아군 전체 공격력 +15% 오라",
+        "effectKey": "aura_atk",
+        "value": 15
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_menghuo_ur1",
+        "name": "독화 폭주",
+        "desc": "독·화상 적에게 가하는 피해 +50%",
+        "effectKey": "dot_bonus_dmg",
+        "value": 50
+      },
+      {
+        "id": "gen_menghuo_ur2",
+        "name": "일도양단",
+        "desc": "대상 방어력 40% 무시",
+        "effectKey": "def_pen",
+        "value": 40
+      }
+    ]
+  },
+  {
+    "id": "gen_zhurong",
+    "name": "축융",
+    "hanja": "融",
+    "role": "맹장",
+    "tags": [
+      "광기",
+      "풍류"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1020,
+      "atk": 140,
+      "def": 82,
+      "spd": 110,
+      "critRate": 24,
+      "critDmg": 165,
+      "effHit": 12,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "화신의 비도",
+      "target": "all",
+      "multiplier": 1.3,
+      "status": "burn",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_zhurong_sr1",
+        "name": "속도 관통",
+        "desc": "자신 속도가 적보다 높으면 피해 +30%",
+        "effectKey": "spd_diff_dmg",
+        "value": 30
+      },
+      {
+        "id": "gen_zhurong_sr2",
+        "name": "월광 가호",
+        "desc": "아군 전체 효과저항 +25%",
+        "effectKey": "team_eff_res",
+        "value": 25
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_zhurong_ur1",
+        "name": "불멸의 투지",
+        "desc": "전투당 1회 치명상 시 체력 30%로 생존",
+        "effectKey": "survive_once",
+        "value": 30
+      },
+      {
+        "id": "gen_zhurong_ur2",
+        "name": "피의 갈증",
+        "desc": "가한 피해의 25% 체력 흡수",
+        "effectKey": "lifesteal",
+        "value": 25
+      }
+    ]
+  },
+  {
+    "id": "gen_gongsunzan",
+    "name": "공손찬",
+    "hanja": "瓚",
+    "role": "기습",
+    "tags": [
+      "야심",
+      "풍류"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 950,
+      "atk": 134,
+      "def": 77,
+      "spd": 135,
+      "critRate": 25,
+      "critDmg": 165,
+      "effHit": 18,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "백마의종 일제돌격",
+      "target": "front",
+      "multiplier": 1.7,
+      "status": "spd_up",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_gongsunzan_sr1",
+        "name": "정밀 조준",
+        "desc": "일반 공격 피해량 +60%",
+        "effectKey": "basic_dmg_up",
+        "value": 60
+      },
+      {
+        "id": "gen_gongsunzan_sr2",
+        "name": "환영 분신",
+        "desc": "전투 시작 시 2회 피해 무효화",
+        "effectKey": "hit_immune",
+        "value": 2
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_gongsunzan_ur1",
+        "name": "일도양단",
+        "desc": "대상 방어력 40% 무시",
+        "effectKey": "def_pen",
+        "value": 40
+      },
+      {
+        "id": "gen_gongsunzan_ur2",
+        "name": "신위 각성",
+        "desc": "첫 턴 무조건 치명타 확정",
+        "effectKey": "first_turn_crit",
+        "value": 100
+      }
+    ]
+  },
+  {
+    "id": "gen_mateng",
+    "name": "마등",
+    "hanja": "騰",
+    "role": "맹장",
+    "tags": [
+      "노장",
+      "의리"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1060,
+      "atk": 144,
+      "def": 86,
+      "spd": 112,
+      "critRate": 24,
+      "critDmg": 165,
+      "effHit": 12,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "서량 강병 돌격",
+      "target": "front",
+      "multiplier": 1.65
+    },
+    "srBranches": [
+      {
+        "id": "gen_mateng_sr1",
+        "name": "인재 등용",
+        "desc": "아군 전체 공격력 +15% 오라",
+        "effectKey": "aura_atk",
+        "value": 15
+      },
+      {
+        "id": "gen_mateng_sr2",
+        "name": "위장 퇴각",
+        "desc": "치명타 시 행동 게이지 +30%",
+        "effectKey": "crit_gauge",
+        "value": 30
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_mateng_ur1",
+        "name": "피의 갈증",
+        "desc": "가한 피해의 25% 체력 흡수",
+        "effectKey": "lifesteal",
+        "value": 25
+      },
+      {
+        "id": "gen_mateng_ur2",
+        "name": "천하 제패",
+        "desc": "디버프 걸린 적 공격 시 피해 +35%",
+        "effectKey": "dmg_vs_debuff",
+        "value": 35
+      }
+    ]
+  },
+  {
+    "id": "gen_pangde",
+    "name": "방덕",
+    "hanja": "德",
+    "role": "맹장",
+    "tags": [
+      "광기",
+      "의리"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 980,
+      "atk": 136,
+      "def": 78,
+      "spd": 108,
+      "critRate": 24,
+      "critDmg": 165,
+      "effHit": 12,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "여관 결사일격",
+      "target": "single",
+      "multiplier": 2.35
+    },
+    "srBranches": [
+      {
+        "id": "gen_pangde_sr1",
+        "name": "월광 가호",
+        "desc": "아군 전체 효과저항 +25%",
+        "effectKey": "team_eff_res",
+        "value": 25
+      },
+      {
+        "id": "gen_pangde_sr2",
+        "name": "파쇄 강타",
+        "desc": "보호막 대상 피해 2배",
+        "effectKey": "shield_breaker",
+        "value": 100
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_pangde_ur1",
+        "name": "신위 각성",
+        "desc": "첫 턴 무조건 치명타 확정",
+        "effectKey": "first_turn_crit",
+        "value": 100
+      },
+      {
+        "id": "gen_pangde_ur2",
+        "name": "불굴의 재생",
+        "desc": "매 턴 최대 체력의 12% 자동 회복",
+        "effectKey": "regen_turn",
+        "value": 12
+      }
+    ]
+  },
+  {
+    "id": "gen_zhangjiao",
+    "name": "장각",
+    "hanja": "角",
+    "role": "책사",
+    "tags": [
+      "기인",
+      "광기"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 890,
+      "atk": 130,
+      "def": 78,
+      "spd": 119,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 32,
+      "effRes": 15
+    },
+    "skill": {
+      "name": "창천이사 황천뇌격",
+      "target": "all",
+      "multiplier": 1.4,
+      "status": "stun",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_zhangjiao_sr1",
+        "name": "환영 분신",
+        "desc": "전투 시작 시 2회 피해 무효화",
+        "effectKey": "hit_immune",
+        "value": 2
+      },
+      {
+        "id": "gen_zhangjiao_sr2",
+        "name": "무쌍 각성",
+        "desc": "치명타 시 공격력 +10% (최대 5중첩)",
+        "effectKey": "stack_atk_crit",
+        "value": 10
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_zhangjiao_ur1",
+        "name": "천하 제패",
+        "desc": "디버프 걸린 적 공격 시 피해 +35%",
+        "effectKey": "dmg_vs_debuff",
+        "value": 35
+      },
+      {
+        "id": "gen_zhangjiao_ur2",
+        "name": "독화 폭주",
+        "desc": "독·화상 적에게 가하는 피해 +50%",
+        "effectKey": "dot_bonus_dmg",
+        "value": 50
+      }
+    ]
+  },
+  {
+    "id": "gen_zhangbao",
+    "name": "장보",
+    "hanja": "寶",
+    "role": "변칙",
+    "tags": [
+      "기인",
+      "광기"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1040,
+      "atk": 120,
+      "def": 90,
+      "spd": 118,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 30,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "지공장군 요술",
+      "target": "all",
+      "multiplier": 1.15,
+      "status": "poison",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_zhangbao_sr1",
+        "name": "위장 퇴각",
+        "desc": "치명타 시 행동 게이지 +30%",
+        "effectKey": "crit_gauge",
+        "value": 30
+      },
+      {
+        "id": "gen_zhangbao_sr2",
+        "name": "속도 관통",
+        "desc": "자신 속도가 적보다 높으면 피해 +30%",
+        "effectKey": "spd_diff_dmg",
+        "value": 30
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_zhangbao_ur1",
+        "name": "불굴의 재생",
+        "desc": "매 턴 최대 체력의 12% 자동 회복",
+        "effectKey": "regen_turn",
+        "value": 12
+      },
+      {
+        "id": "gen_zhangbao_ur2",
+        "name": "불멸의 투지",
+        "desc": "전투당 1회 치명상 시 체력 30%로 생존",
+        "effectKey": "survive_once",
+        "value": 30
+      }
+    ]
+  },
+  {
+    "id": "gen_zhangliang",
+    "name": "장량",
+    "hanja": "梁",
+    "role": "변칙",
+    "tags": [
+      "기인",
+      "야심"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1060,
+      "atk": 122,
+      "def": 92,
+      "spd": 119,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 30,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "인공장군 환술",
+      "target": "all",
+      "multiplier": 1.15,
+      "status": "burn",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_zhangliang_sr1",
+        "name": "파쇄 강타",
+        "desc": "보호막 대상 피해 2배",
+        "effectKey": "shield_breaker",
+        "value": 100
+      },
+      {
+        "id": "gen_zhangliang_sr2",
+        "name": "정밀 조준",
+        "desc": "일반 공격 피해량 +60%",
+        "effectKey": "basic_dmg_up",
+        "value": 60
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_zhangliang_ur1",
+        "name": "독화 폭주",
+        "desc": "독·화상 적에게 가하는 피해 +50%",
+        "effectKey": "dot_bonus_dmg",
+        "value": 50
+      },
+      {
+        "id": "gen_zhangliang_ur2",
+        "name": "일도양단",
+        "desc": "대상 방어력 40% 무시",
+        "effectKey": "def_pen",
+        "value": 40
+      }
+    ]
+  },
+  {
+    "id": "gen_liubiao",
+    "name": "유표",
+    "hanja": "表",
+    "role": "지원",
+    "tags": [
+      "풍류",
+      "노장"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1160,
+      "atk": 104,
+      "def": 98,
+      "spd": 120,
+      "critRate": 10,
+      "critDmg": 150,
+      "effHit": 18,
+      "effRes": 30
+    },
+    "skill": {
+      "name": "형주 수성 방책",
+      "target": "ally_all",
+      "multiplier": 1.2,
+      "status": "shield",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_liubiao_sr1",
+        "name": "무쌍 각성",
+        "desc": "치명타 시 공격력 +10% (최대 5중첩)",
+        "effectKey": "stack_atk_crit",
+        "value": 10
+      },
+      {
+        "id": "gen_liubiao_sr2",
+        "name": "인재 등용",
+        "desc": "아군 전체 공격력 +15% 오라",
+        "effectKey": "aura_atk",
+        "value": 15
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_liubiao_ur1",
+        "name": "불멸의 투지",
+        "desc": "전투당 1회 치명상 시 체력 30%로 생존",
+        "effectKey": "survive_once",
+        "value": 30
+      },
+      {
+        "id": "gen_liubiao_ur2",
+        "name": "피의 갈증",
+        "desc": "가한 피해의 25% 체력 흡수",
+        "effectKey": "lifesteal",
+        "value": 25
+      }
+    ]
+  },
+  {
+    "id": "gen_caimao",
+    "name": "채모",
+    "hanja": "瑁",
+    "role": "변칙",
+    "tags": [
+      "야심",
+      "지략"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1000,
+      "atk": 116,
+      "def": 86,
+      "spd": 116,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 30,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "형주 수군 포위",
+      "target": "front",
+      "multiplier": 1.4,
+      "status": "def_down",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_caimao_sr1",
+        "name": "속도 관통",
+        "desc": "자신 속도가 적보다 높으면 피해 +30%",
+        "effectKey": "spd_diff_dmg",
+        "value": 30
+      },
+      {
+        "id": "gen_caimao_sr2",
+        "name": "월광 가호",
+        "desc": "아군 전체 효과저항 +25%",
+        "effectKey": "team_eff_res",
+        "value": 25
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_caimao_ur1",
+        "name": "일도양단",
+        "desc": "대상 방어력 40% 무시",
+        "effectKey": "def_pen",
+        "value": 40
+      },
+      {
+        "id": "gen_caimao_ur2",
+        "name": "신위 각성",
+        "desc": "첫 턴 무조건 치명타 확정",
+        "effectKey": "first_turn_crit",
+        "value": 100
+      }
+    ]
+  },
+  {
+    "id": "gen_liuzhang",
+    "name": "유장",
+    "hanja": "璋",
+    "role": "지원",
+    "tags": [
+      "풍류",
+      "대식가"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1100,
+      "atk": 98,
+      "def": 92,
+      "spd": 117,
+      "critRate": 10,
+      "critDmg": 150,
+      "effHit": 18,
+      "effRes": 30
+    },
+    "skill": {
+      "name": "익주 군량 배급",
+      "target": "ally_all",
+      "multiplier": 1.15,
+      "status": "shield",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_liuzhang_sr1",
+        "name": "정밀 조준",
+        "desc": "일반 공격 피해량 +60%",
+        "effectKey": "basic_dmg_up",
+        "value": 60
+      },
+      {
+        "id": "gen_liuzhang_sr2",
+        "name": "환영 분신",
+        "desc": "전투 시작 시 2회 피해 무효화",
+        "effectKey": "hit_immune",
+        "value": 2
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_liuzhang_ur1",
+        "name": "피의 갈증",
+        "desc": "가한 피해의 25% 체력 흡수",
+        "effectKey": "lifesteal",
+        "value": 25
+      },
+      {
+        "id": "gen_liuzhang_ur2",
+        "name": "천하 제패",
+        "desc": "디버프 걸린 적 공격 시 피해 +35%",
+        "effectKey": "dmg_vs_debuff",
+        "value": 35
+      }
+    ]
+  },
+  {
+    "id": "gen_zhangren",
+    "name": "장임",
+    "hanja": "任",
+    "role": "기습",
+    "tags": [
+      "의리",
+      "지략"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 930,
+      "atk": 132,
+      "def": 75,
+      "spd": 134,
+      "critRate": 25,
+      "critDmg": 165,
+      "effHit": 18,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "낙봉파 매복사격",
+      "target": "back",
+      "multiplier": 1.9
+    },
+    "srBranches": [
+      {
+        "id": "gen_zhangren_sr1",
+        "name": "인재 등용",
+        "desc": "아군 전체 공격력 +15% 오라",
+        "effectKey": "aura_atk",
+        "value": 15
+      },
+      {
+        "id": "gen_zhangren_sr2",
+        "name": "위장 퇴각",
+        "desc": "치명타 시 행동 게이지 +30%",
+        "effectKey": "crit_gauge",
+        "value": 30
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_zhangren_ur1",
+        "name": "신위 각성",
+        "desc": "첫 턴 무조건 치명타 확정",
+        "effectKey": "first_turn_crit",
+        "value": 100
+      },
+      {
+        "id": "gen_zhangren_ur2",
+        "name": "불굴의 재생",
+        "desc": "매 턴 최대 체력의 12% 자동 회복",
+        "effectKey": "regen_turn",
+        "value": 12
+      }
+    ]
+  },
+  {
+    "id": "gen_yanyan",
+    "name": "엄안",
+    "hanja": "顏",
+    "role": "수호",
+    "tags": [
+      "노장",
+      "의리"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1280,
+      "atk": 100,
+      "def": 114,
+      "spd": 97,
+      "critRate": 12,
+      "critDmg": 150,
+      "effHit": 15,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "단두장군 철벽",
+      "target": "front",
+      "multiplier": 1.5,
+      "status": "reflect",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_yanyan_sr1",
+        "name": "월광 가호",
+        "desc": "아군 전체 효과저항 +25%",
+        "effectKey": "team_eff_res",
+        "value": 25
+      },
+      {
+        "id": "gen_yanyan_sr2",
+        "name": "파쇄 강타",
+        "desc": "보호막 대상 피해 2배",
+        "effectKey": "shield_breaker",
+        "value": 100
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_yanyan_ur1",
+        "name": "천하 제패",
+        "desc": "디버프 걸린 적 공격 시 피해 +35%",
+        "effectKey": "dmg_vs_debuff",
+        "value": 35
+      },
+      {
+        "id": "gen_yanyan_ur2",
+        "name": "독화 폭주",
+        "desc": "독·화상 적에게 가하는 피해 +50%",
+        "effectKey": "dot_bonus_dmg",
+        "value": 50
+      }
+    ]
+  },
+  {
+    "id": "gen_wangping",
+    "name": "왕평",
+    "hanja": "平",
+    "role": "수호",
+    "tags": [
+      "의리",
+      "지략"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1300,
+      "atk": 102,
+      "def": 116,
+      "spd": 98,
+      "critRate": 12,
+      "critDmg": 150,
+      "effHit": 15,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "무당비군 진형",
+      "target": "front",
+      "multiplier": 1.45,
+      "status": "shield",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_wangping_sr1",
+        "name": "환영 분신",
+        "desc": "전투 시작 시 2회 피해 무효화",
+        "effectKey": "hit_immune",
+        "value": 2
+      },
+      {
+        "id": "gen_wangping_sr2",
+        "name": "무쌍 각성",
+        "desc": "치명타 시 공격력 +10% (최대 5중첩)",
+        "effectKey": "stack_atk_crit",
+        "value": 10
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_wangping_ur1",
+        "name": "불굴의 재생",
+        "desc": "매 턴 최대 체력의 12% 자동 회복",
+        "effectKey": "regen_turn",
+        "value": 12
+      },
+      {
+        "id": "gen_wangping_ur2",
+        "name": "불멸의 투지",
+        "desc": "전투당 1회 치명상 시 체력 30%로 생존",
+        "effectKey": "survive_once",
+        "value": 30
+      }
+    ]
+  },
+  {
+    "id": "gen_masu",
+    "name": "마속",
+    "hanja": "謖",
+    "role": "책사",
+    "tags": [
+      "야심",
+      "지략"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 870,
+      "atk": 128,
+      "def": 76,
+      "spd": 118,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 32,
+      "effRes": 15
+    },
+    "skill": {
+      "name": "가정 산상진",
+      "target": "all",
+      "multiplier": 1.45,
+      "status": "def_down",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_masu_sr1",
+        "name": "위장 퇴각",
+        "desc": "치명타 시 행동 게이지 +30%",
+        "effectKey": "crit_gauge",
+        "value": 30
+      },
+      {
+        "id": "gen_masu_sr2",
+        "name": "속도 관통",
+        "desc": "자신 속도가 적보다 높으면 피해 +30%",
+        "effectKey": "spd_diff_dmg",
+        "value": 30
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_masu_ur1",
+        "name": "독화 폭주",
+        "desc": "독·화상 적에게 가하는 피해 +50%",
+        "effectKey": "dot_bonus_dmg",
+        "value": 50
+      },
+      {
+        "id": "gen_masu_ur2",
+        "name": "일도양단",
+        "desc": "대상 방어력 40% 무시",
+        "effectKey": "def_pen",
+        "value": 40
+      }
+    ]
+  },
+  {
+    "id": "gen_feiyi",
+    "name": "비의",
+    "hanja": "禕",
+    "role": "지원",
+    "tags": [
+      "지략",
+      "풍류"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1100,
+      "atk": 98,
+      "def": 92,
+      "spd": 117,
+      "critRate": 10,
+      "critDmg": 150,
+      "effHit": 18,
+      "effRes": 30
+    },
+    "skill": {
+      "name": "촉한 내정 조율",
+      "target": "ally_all",
+      "multiplier": 1.25,
+      "status": "spd_up",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_feiyi_sr1",
+        "name": "파쇄 강타",
+        "desc": "보호막 대상 피해 2배",
+        "effectKey": "shield_breaker",
+        "value": 100
+      },
+      {
+        "id": "gen_feiyi_sr2",
+        "name": "정밀 조준",
+        "desc": "일반 공격 피해량 +60%",
+        "effectKey": "basic_dmg_up",
+        "value": 60
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_feiyi_ur1",
+        "name": "불멸의 투지",
+        "desc": "전투당 1회 치명상 시 체력 30%로 생존",
+        "effectKey": "survive_once",
+        "value": 30
+      },
+      {
+        "id": "gen_feiyi_ur2",
+        "name": "피의 갈증",
+        "desc": "가한 피해의 25% 체력 흡수",
+        "effectKey": "lifesteal",
+        "value": 25
+      }
+    ]
+  },
+  {
+    "id": "gen_dongyun",
+    "name": "동윤",
+    "hanja": "允",
+    "role": "지원",
+    "tags": [
+      "의리",
+      "지략"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1120,
+      "atk": 100,
+      "def": 94,
+      "spd": 118,
+      "critRate": 10,
+      "critDmg": 150,
+      "effHit": 18,
+      "effRes": 30
+    },
+    "skill": {
+      "name": "궁정 규율 수호",
+      "target": "ally_all",
+      "multiplier": 1.15,
+      "status": "shield",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_dongyun_sr1",
+        "name": "무쌍 각성",
+        "desc": "치명타 시 공격력 +10% (최대 5중첩)",
+        "effectKey": "stack_atk_crit",
+        "value": 10
+      },
+      {
+        "id": "gen_dongyun_sr2",
+        "name": "인재 등용",
+        "desc": "아군 전체 공격력 +15% 오라",
+        "effectKey": "aura_atk",
+        "value": 15
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_dongyun_ur1",
+        "name": "일도양단",
+        "desc": "대상 방어력 40% 무시",
+        "effectKey": "def_pen",
+        "value": 40
+      },
+      {
+        "id": "gen_dongyun_ur2",
+        "name": "신위 각성",
+        "desc": "첫 턴 무조건 치명타 확정",
+        "effectKey": "first_turn_crit",
+        "value": 100
+      }
+    ]
+  },
+  {
+    "id": "gen_fazheng",
+    "name": "법정",
+    "hanja": "正",
+    "role": "책사",
+    "tags": [
+      "야심",
+      "지략"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 930,
+      "atk": 134,
+      "def": 82,
+      "spd": 121,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 32,
+      "effRes": 15
+    },
+    "skill": {
+      "name": "정군산 기습계",
+      "target": "all",
+      "multiplier": 1.35,
+      "status": "def_down",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_fazheng_sr1",
+        "name": "속도 관통",
+        "desc": "자신 속도가 적보다 높으면 피해 +30%",
+        "effectKey": "spd_diff_dmg",
+        "value": 30
+      },
+      {
+        "id": "gen_fazheng_sr2",
+        "name": "월광 가호",
+        "desc": "아군 전체 효과저항 +25%",
+        "effectKey": "team_eff_res",
+        "value": 25
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_fazheng_ur1",
+        "name": "피의 갈증",
+        "desc": "가한 피해의 25% 체력 흡수",
+        "effectKey": "lifesteal",
+        "value": 25
+      },
+      {
+        "id": "gen_fazheng_ur2",
+        "name": "천하 제패",
+        "desc": "디버프 걸린 적 공격 시 피해 +35%",
+        "effectKey": "dmg_vs_debuff",
+        "value": 35
+      }
+    ]
+  },
+  {
+    "id": "gen_zhangsong",
+    "name": "장송",
+    "hanja": "松",
+    "role": "변칙",
+    "tags": [
+      "기인",
+      "지략"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1080,
+      "atk": 124,
+      "def": 94,
+      "spd": 120,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 30,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "서촉 지도 헌상",
+      "target": "back",
+      "multiplier": 1.5,
+      "status": "def_down",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_zhangsong_sr1",
+        "name": "정밀 조준",
+        "desc": "일반 공격 피해량 +60%",
+        "effectKey": "basic_dmg_up",
+        "value": 60
+      },
+      {
+        "id": "gen_zhangsong_sr2",
+        "name": "환영 분신",
+        "desc": "전투 시작 시 2회 피해 무효화",
+        "effectKey": "hit_immune",
+        "value": 2
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_zhangsong_ur1",
+        "name": "신위 각성",
+        "desc": "첫 턴 무조건 치명타 확정",
+        "effectKey": "first_turn_crit",
+        "value": 100
+      },
+      {
+        "id": "gen_zhangsong_ur2",
+        "name": "불굴의 재생",
+        "desc": "매 턴 최대 체력의 12% 자동 회복",
+        "effectKey": "regen_turn",
+        "value": 12
+      }
+    ]
+  },
+  {
+    "id": "gen_mizhu",
+    "name": "미축",
+    "hanja": "竺",
+    "role": "지원",
+    "tags": [
+      "풍류",
+      "의리"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1080,
+      "atk": 96,
+      "def": 90,
+      "spd": 116,
+      "critRate": 10,
+      "critDmg": 150,
+      "effHit": 18,
+      "effRes": 30
+    },
+    "skill": {
+      "name": "거상 군자금 지원",
+      "target": "ally_all",
+      "multiplier": 1.25,
+      "status": "shield",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_mizhu_sr1",
+        "name": "인재 등용",
+        "desc": "아군 전체 공격력 +15% 오라",
+        "effectKey": "aura_atk",
+        "value": 15
+      },
+      {
+        "id": "gen_mizhu_sr2",
+        "name": "위장 퇴각",
+        "desc": "치명타 시 행동 게이지 +30%",
+        "effectKey": "crit_gauge",
+        "value": 30
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_mizhu_ur1",
+        "name": "천하 제패",
+        "desc": "디버프 걸린 적 공격 시 피해 +35%",
+        "effectKey": "dmg_vs_debuff",
+        "value": 35
+      },
+      {
+        "id": "gen_mizhu_ur2",
+        "name": "독화 폭주",
+        "desc": "독·화상 적에게 가하는 피해 +50%",
+        "effectKey": "dot_bonus_dmg",
+        "value": 50
+      }
+    ]
+  },
+  {
+    "id": "gen_sunqian",
+    "name": "손건",
+    "hanja": "乾",
+    "role": "지원",
+    "tags": [
+      "의리",
+      "풍류"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1100,
+      "atk": 98,
+      "def": 92,
+      "spd": 117,
+      "critRate": 10,
+      "critDmg": 150,
+      "effHit": 18,
+      "effRes": 30
+    },
+    "skill": {
+      "name": "외교 사절의 중재",
+      "target": "ally_all",
+      "multiplier": 1.1,
+      "status": "spd_up",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_sunqian_sr1",
+        "name": "월광 가호",
+        "desc": "아군 전체 효과저항 +25%",
+        "effectKey": "team_eff_res",
+        "value": 25
+      },
+      {
+        "id": "gen_sunqian_sr2",
+        "name": "파쇄 강타",
+        "desc": "보호막 대상 피해 2배",
+        "effectKey": "shield_breaker",
+        "value": 100
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_sunqian_ur1",
+        "name": "불굴의 재생",
+        "desc": "매 턴 최대 체력의 12% 자동 회복",
+        "effectKey": "regen_turn",
+        "value": 12
+      },
+      {
+        "id": "gen_sunqian_ur2",
+        "name": "불멸의 투지",
+        "desc": "전투당 1회 치명상 시 체력 30%로 생존",
+        "effectKey": "survive_once",
+        "value": 30
+      }
+    ]
+  },
+  {
+    "id": "gen_jianyong",
+    "name": "간옹",
+    "hanja": "雍",
+    "role": "변칙",
+    "tags": [
+      "풍류",
+      "대식가"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1040,
+      "atk": 120,
+      "def": 90,
+      "spd": 118,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 30,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "풍자 화술 교란",
+      "target": "all",
+      "multiplier": 1.05,
+      "status": "stun",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_jianyong_sr1",
+        "name": "환영 분신",
+        "desc": "전투 시작 시 2회 피해 무효화",
+        "effectKey": "hit_immune",
+        "value": 2
+      },
+      {
+        "id": "gen_jianyong_sr2",
+        "name": "무쌍 각성",
+        "desc": "치명타 시 공격력 +10% (최대 5중첩)",
+        "effectKey": "stack_atk_crit",
+        "value": 10
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_jianyong_ur1",
+        "name": "독화 폭주",
+        "desc": "독·화상 적에게 가하는 피해 +50%",
+        "effectKey": "dot_bonus_dmg",
+        "value": 50
+      },
+      {
+        "id": "gen_jianyong_ur2",
+        "name": "일도양단",
+        "desc": "대상 방어력 40% 무시",
+        "effectKey": "def_pen",
+        "value": 40
+      }
+    ]
+  },
+  {
+    "id": "gen_liaohua",
+    "name": "요화",
+    "hanja": "化",
+    "role": "수호",
+    "tags": [
+      "노장",
+      "의리"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1280,
+      "atk": 100,
+      "def": 114,
+      "spd": 97,
+      "critRate": 12,
+      "critDmg": 150,
+      "effHit": 15,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "선봉 백전노장",
+      "target": "front",
+      "multiplier": 1.5,
+      "status": "reflect",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_liaohua_sr1",
+        "name": "위장 퇴각",
+        "desc": "치명타 시 행동 게이지 +30%",
+        "effectKey": "crit_gauge",
+        "value": 30
+      },
+      {
+        "id": "gen_liaohua_sr2",
+        "name": "속도 관통",
+        "desc": "자신 속도가 적보다 높으면 피해 +30%",
+        "effectKey": "spd_diff_dmg",
+        "value": 30
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_liaohua_ur1",
+        "name": "불멸의 투지",
+        "desc": "전투당 1회 치명상 시 체력 30%로 생존",
+        "effectKey": "survive_once",
+        "value": 30
+      },
+      {
+        "id": "gen_liaohua_ur2",
+        "name": "피의 갈증",
+        "desc": "가한 피해의 25% 체력 흡수",
+        "effectKey": "lifesteal",
+        "value": 25
+      }
+    ]
+  },
+  {
+    "id": "gen_zhoucang",
+    "name": "주창",
+    "hanja": "倉",
+    "role": "맹장",
+    "tags": [
+      "의리",
+      "대식가"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1060,
+      "atk": 144,
+      "def": 86,
+      "spd": 112,
+      "critRate": 24,
+      "critDmg": 165,
+      "effHit": 12,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "청룡도 수호",
+      "target": "single",
+      "multiplier": 2.0
+    },
+    "srBranches": [
+      {
+        "id": "gen_zhoucang_sr1",
+        "name": "파쇄 강타",
+        "desc": "보호막 대상 피해 2배",
+        "effectKey": "shield_breaker",
+        "value": 100
+      },
+      {
+        "id": "gen_zhoucang_sr2",
+        "name": "정밀 조준",
+        "desc": "일반 공격 피해량 +60%",
+        "effectKey": "basic_dmg_up",
+        "value": 60
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_zhoucang_ur1",
+        "name": "일도양단",
+        "desc": "대상 방어력 40% 무시",
+        "effectKey": "def_pen",
+        "value": 40
+      },
+      {
+        "id": "gen_zhoucang_ur2",
+        "name": "신위 각성",
+        "desc": "첫 턴 무조건 치명타 확정",
+        "effectKey": "first_turn_crit",
+        "value": 100
+      }
+    ]
+  },
+  {
+    "id": "gen_guanping",
+    "name": "관평",
+    "hanja": "平",
+    "role": "맹장",
+    "tags": [
+      "의리",
+      "지략"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 980,
+      "atk": 136,
+      "def": 78,
+      "spd": 108,
+      "critRate": 24,
+      "critDmg": 165,
+      "effHit": 12,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "청룡 계승 베기",
+      "target": "front",
+      "multiplier": 1.7
+    },
+    "srBranches": [
+      {
+        "id": "gen_guanping_sr1",
+        "name": "무쌍 각성",
+        "desc": "치명타 시 공격력 +10% (최대 5중첩)",
+        "effectKey": "stack_atk_crit",
+        "value": 10
+      },
+      {
+        "id": "gen_guanping_sr2",
+        "name": "인재 등용",
+        "desc": "아군 전체 공격력 +15% 오라",
+        "effectKey": "aura_atk",
+        "value": 15
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_guanping_ur1",
+        "name": "피의 갈증",
+        "desc": "가한 피해의 25% 체력 흡수",
+        "effectKey": "lifesteal",
+        "value": 25
+      },
+      {
+        "id": "gen_guanping_ur2",
+        "name": "천하 제패",
+        "desc": "디버프 걸린 적 공격 시 피해 +35%",
+        "effectKey": "dmg_vs_debuff",
+        "value": 35
+      }
+    ]
+  },
+  {
+    "id": "gen_guanxing",
+    "name": "관흥",
+    "hanja": "興",
+    "role": "기습",
+    "tags": [
+      "의리",
+      "광기"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 910,
+      "atk": 130,
+      "def": 73,
+      "spd": 133,
+      "critRate": 25,
+      "critDmg": 165,
+      "effHit": 18,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "복수의 청룡창",
+      "target": "back",
+      "multiplier": 1.9
+    },
+    "srBranches": [
+      {
+        "id": "gen_guanxing_sr1",
+        "name": "속도 관통",
+        "desc": "자신 속도가 적보다 높으면 피해 +30%",
+        "effectKey": "spd_diff_dmg",
+        "value": 30
+      },
+      {
+        "id": "gen_guanxing_sr2",
+        "name": "월광 가호",
+        "desc": "아군 전체 효과저항 +25%",
+        "effectKey": "team_eff_res",
+        "value": 25
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_guanxing_ur1",
+        "name": "신위 각성",
+        "desc": "첫 턴 무조건 치명타 확정",
+        "effectKey": "first_turn_crit",
+        "value": 100
+      },
+      {
+        "id": "gen_guanxing_ur2",
+        "name": "불굴의 재생",
+        "desc": "매 턴 최대 체력의 12% 자동 회복",
+        "effectKey": "regen_turn",
+        "value": 12
+      }
+    ]
+  },
+  {
+    "id": "gen_zhangbao_shu",
+    "name": "장포",
+    "hanja": "苞",
+    "role": "맹장",
+    "tags": [
+      "의리",
+      "광기"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1020,
+      "atk": 140,
+      "def": 82,
+      "spd": 110,
+      "critRate": 24,
+      "critDmg": 165,
+      "effHit": 12,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "사모 돌진연격",
+      "target": "front",
+      "multiplier": 1.75,
+      "status": "stun",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_zhangbao_shu_sr1",
+        "name": "정밀 조준",
+        "desc": "일반 공격 피해량 +60%",
+        "effectKey": "basic_dmg_up",
+        "value": 60
+      },
+      {
+        "id": "gen_zhangbao_shu_sr2",
+        "name": "환영 분신",
+        "desc": "전투 시작 시 2회 피해 무효화",
+        "effectKey": "hit_immune",
+        "value": 2
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_zhangbao_shu_ur1",
+        "name": "천하 제패",
+        "desc": "디버프 걸린 적 공격 시 피해 +35%",
+        "effectKey": "dmg_vs_debuff",
+        "value": 35
+      },
+      {
+        "id": "gen_zhangbao_shu_ur2",
+        "name": "독화 폭주",
+        "desc": "독·화상 적에게 가하는 피해 +50%",
+        "effectKey": "dot_bonus_dmg",
+        "value": 50
+      }
+    ]
+  },
+  {
+    "id": "gen_caoren",
+    "name": "조인",
+    "hanja": "仁",
+    "role": "수호",
+    "tags": [
+      "의리",
+      "지략"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1280,
+      "atk": 100,
+      "def": 114,
+      "spd": 97,
+      "critRate": 12,
+      "critDmg": 150,
+      "effHit": 15,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "팔문금쇄 철옹성",
+      "target": "front",
+      "multiplier": 1.55,
+      "status": "reflect",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_caoren_sr1",
+        "name": "인재 등용",
+        "desc": "아군 전체 공격력 +15% 오라",
+        "effectKey": "aura_atk",
+        "value": 15
+      },
+      {
+        "id": "gen_caoren_sr2",
+        "name": "위장 퇴각",
+        "desc": "치명타 시 행동 게이지 +30%",
+        "effectKey": "crit_gauge",
+        "value": 30
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_caoren_ur1",
+        "name": "불굴의 재생",
+        "desc": "매 턴 최대 체력의 12% 자동 회복",
+        "effectKey": "regen_turn",
+        "value": 12
+      },
+      {
+        "id": "gen_caoren_ur2",
+        "name": "불멸의 투지",
+        "desc": "전투당 1회 치명상 시 체력 30%로 생존",
+        "effectKey": "survive_once",
+        "value": 30
+      }
+    ]
+  },
+  {
+    "id": "gen_caohong",
+    "name": "조홍",
+    "hanja": "洪",
+    "role": "수호",
+    "tags": [
+      "의리",
+      "풍류"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1300,
+      "atk": 102,
+      "def": 116,
+      "spd": 98,
+      "critRate": 12,
+      "critDmg": 150,
+      "effHit": 15,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "천하무마 헌신",
+      "target": "front",
+      "multiplier": 1.45,
+      "status": "shield",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_caohong_sr1",
+        "name": "월광 가호",
+        "desc": "아군 전체 효과저항 +25%",
+        "effectKey": "team_eff_res",
+        "value": 25
+      },
+      {
+        "id": "gen_caohong_sr2",
+        "name": "파쇄 강타",
+        "desc": "보호막 대상 피해 2배",
+        "effectKey": "shield_breaker",
+        "value": 100
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_caohong_ur1",
+        "name": "독화 폭주",
+        "desc": "독·화상 적에게 가하는 피해 +50%",
+        "effectKey": "dot_bonus_dmg",
+        "value": 50
+      },
+      {
+        "id": "gen_caohong_ur2",
+        "name": "일도양단",
+        "desc": "대상 방어력 40% 무시",
+        "effectKey": "def_pen",
+        "value": 40
+      }
+    ]
+  },
+  {
+    "id": "gen_caozhen",
+    "name": "조진",
+    "hanja": "眞",
+    "role": "맹장",
+    "tags": [
+      "의리",
+      "야심"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 980,
+      "atk": 136,
+      "def": 78,
+      "spd": 108,
+      "critRate": 24,
+      "critDmg": 165,
+      "effHit": 12,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "호표기 지휘돌격",
+      "target": "front",
+      "multiplier": 1.7
+    },
+    "srBranches": [
+      {
+        "id": "gen_caozhen_sr1",
+        "name": "환영 분신",
+        "desc": "전투 시작 시 2회 피해 무효화",
+        "effectKey": "hit_immune",
+        "value": 2
+      },
+      {
+        "id": "gen_caozhen_sr2",
+        "name": "무쌍 각성",
+        "desc": "치명타 시 공격력 +10% (최대 5중첩)",
+        "effectKey": "stack_atk_crit",
+        "value": 10
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_caozhen_ur1",
+        "name": "불멸의 투지",
+        "desc": "전투당 1회 치명상 시 체력 30%로 생존",
+        "effectKey": "survive_once",
+        "value": 30
+      },
+      {
+        "id": "gen_caozhen_ur2",
+        "name": "피의 갈증",
+        "desc": "가한 피해의 25% 체력 흡수",
+        "effectKey": "lifesteal",
+        "value": 25
+      }
+    ]
+  },
+  {
+    "id": "gen_caoxiu",
+    "name": "조휴",
+    "hanja": "休",
+    "role": "기습",
+    "tags": [
+      "야심",
+      "풍류"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 910,
+      "atk": 130,
+      "def": 73,
+      "spd": 133,
+      "critRate": 25,
+      "critDmg": 165,
+      "effHit": 18,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "천리구 기습",
+      "target": "back",
+      "multiplier": 1.75
+    },
+    "srBranches": [
+      {
+        "id": "gen_caoxiu_sr1",
+        "name": "위장 퇴각",
+        "desc": "치명타 시 행동 게이지 +30%",
+        "effectKey": "crit_gauge",
+        "value": 30
+      },
+      {
+        "id": "gen_caoxiu_sr2",
+        "name": "속도 관통",
+        "desc": "자신 속도가 적보다 높으면 피해 +30%",
+        "effectKey": "spd_diff_dmg",
+        "value": 30
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_caoxiu_ur1",
+        "name": "일도양단",
+        "desc": "대상 방어력 40% 무시",
+        "effectKey": "def_pen",
+        "value": 40
+      },
+      {
+        "id": "gen_caoxiu_ur2",
+        "name": "신위 각성",
+        "desc": "첫 턴 무조건 치명타 확정",
+        "effectKey": "first_turn_crit",
+        "value": 100
+      }
+    ]
+  },
+  {
+    "id": "gen_yuejin",
+    "name": "악진",
+    "hanja": "進",
+    "role": "기습",
+    "tags": [
+      "의리",
+      "광기"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 930,
+      "atk": 132,
+      "def": 75,
+      "spd": 134,
+      "critRate": 25,
+      "critDmg": 165,
+      "effHit": 18,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "선등 성벽돌파",
+      "target": "single",
+      "multiplier": 2.1,
+      "status": "spd_up",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_yuejin_sr1",
+        "name": "파쇄 강타",
+        "desc": "보호막 대상 피해 2배",
+        "effectKey": "shield_breaker",
+        "value": 100
+      },
+      {
+        "id": "gen_yuejin_sr2",
+        "name": "정밀 조준",
+        "desc": "일반 공격 피해량 +60%",
+        "effectKey": "basic_dmg_up",
+        "value": 60
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_yuejin_ur1",
+        "name": "피의 갈증",
+        "desc": "가한 피해의 25% 체력 흡수",
+        "effectKey": "lifesteal",
+        "value": 25
+      },
+      {
+        "id": "gen_yuejin_ur2",
+        "name": "천하 제패",
+        "desc": "디버프 걸린 적 공격 시 피해 +35%",
+        "effectKey": "dmg_vs_debuff",
+        "value": 35
+      }
+    ]
+  },
+  {
+    "id": "gen_lidian",
+    "name": "이전",
+    "hanja": "典",
+    "role": "수호",
+    "tags": [
+      "지략",
+      "의리"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1280,
+      "atk": 100,
+      "def": 114,
+      "spd": 97,
+      "critRate": 12,
+      "critDmg": 150,
+      "effHit": 15,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "학자 장수의 진형",
+      "target": "front",
+      "multiplier": 1.45,
+      "status": "def_down",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_lidian_sr1",
+        "name": "무쌍 각성",
+        "desc": "치명타 시 공격력 +10% (최대 5중첩)",
+        "effectKey": "stack_atk_crit",
+        "value": 10
+      },
+      {
+        "id": "gen_lidian_sr2",
+        "name": "인재 등용",
+        "desc": "아군 전체 공격력 +15% 오라",
+        "effectKey": "aura_atk",
+        "value": 15
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_lidian_ur1",
+        "name": "신위 각성",
+        "desc": "첫 턴 무조건 치명타 확정",
+        "effectKey": "first_turn_crit",
+        "value": 100
+      },
+      {
+        "id": "gen_lidian_ur2",
+        "name": "불굴의 재생",
+        "desc": "매 턴 최대 체력의 12% 자동 회복",
+        "effectKey": "regen_turn",
+        "value": 12
+      }
+    ]
+  },
+  {
+    "id": "gen_yujin",
+    "name": "우금",
+    "hanja": "禁",
+    "role": "수호",
+    "tags": [
+      "지략",
+      "야심"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1300,
+      "atk": 102,
+      "def": 116,
+      "spd": 98,
+      "critRate": 12,
+      "critDmg": 150,
+      "effHit": 15,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "엄정 군법 방진",
+      "target": "front",
+      "multiplier": 1.5,
+      "status": "reflect",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_yujin_sr1",
+        "name": "속도 관통",
+        "desc": "자신 속도가 적보다 높으면 피해 +30%",
+        "effectKey": "spd_diff_dmg",
+        "value": 30
+      },
+      {
+        "id": "gen_yujin_sr2",
+        "name": "월광 가호",
+        "desc": "아군 전체 효과저항 +25%",
+        "effectKey": "team_eff_res",
+        "value": 25
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_yujin_ur1",
+        "name": "천하 제패",
+        "desc": "디버프 걸린 적 공격 시 피해 +35%",
+        "effectKey": "dmg_vs_debuff",
+        "value": 35
+      },
+      {
+        "id": "gen_yujin_ur2",
+        "name": "독화 폭주",
+        "desc": "독·화상 적에게 가하는 피해 +50%",
+        "effectKey": "dot_bonus_dmg",
+        "value": 50
+      }
+    ]
+  },
+  {
+    "id": "gen_xuhuang",
+    "name": "서황",
+    "hanja": "晃",
+    "role": "맹장",
+    "tags": [
+      "의리",
+      "노장"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 980,
+      "atk": 136,
+      "def": 78,
+      "spd": 108,
+      "critRate": 24,
+      "critDmg": 165,
+      "effHit": 12,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "주아부 대부참",
+      "target": "front",
+      "multiplier": 1.85
+    },
+    "srBranches": [
+      {
+        "id": "gen_xuhuang_sr1",
+        "name": "정밀 조준",
+        "desc": "일반 공격 피해량 +60%",
+        "effectKey": "basic_dmg_up",
+        "value": 60
+      },
+      {
+        "id": "gen_xuhuang_sr2",
+        "name": "환영 분신",
+        "desc": "전투 시작 시 2회 피해 무효화",
+        "effectKey": "hit_immune",
+        "value": 2
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_xuhuang_ur1",
+        "name": "불굴의 재생",
+        "desc": "매 턴 최대 체력의 12% 자동 회복",
+        "effectKey": "regen_turn",
+        "value": 12
+      },
+      {
+        "id": "gen_xuhuang_ur2",
+        "name": "불멸의 투지",
+        "desc": "전투당 1회 치명상 시 체력 30%로 생존",
+        "effectKey": "survive_once",
+        "value": 30
+      }
+    ]
+  },
+  {
+    "id": "gen_manchong",
+    "name": "만총",
+    "hanja": "寵",
+    "role": "수호",
+    "tags": [
+      "지략",
+      "노장"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1240,
+      "atk": 96,
+      "def": 110,
+      "spd": 95,
+      "critRate": 12,
+      "critDmg": 150,
+      "effHit": 15,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "합비신성 요새화",
+      "target": "front",
+      "multiplier": 1.5,
+      "status": "shield",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_manchong_sr1",
+        "name": "인재 등용",
+        "desc": "아군 전체 공격력 +15% 오라",
+        "effectKey": "aura_atk",
+        "value": 15
+      },
+      {
+        "id": "gen_manchong_sr2",
+        "name": "위장 퇴각",
+        "desc": "치명타 시 행동 게이지 +30%",
+        "effectKey": "crit_gauge",
+        "value": 30
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_manchong_ur1",
+        "name": "독화 폭주",
+        "desc": "독·화상 적에게 가하는 피해 +50%",
+        "effectKey": "dot_bonus_dmg",
+        "value": 50
+      },
+      {
+        "id": "gen_manchong_ur2",
+        "name": "일도양단",
+        "desc": "대상 방어력 40% 무시",
+        "effectKey": "def_pen",
+        "value": 40
+      }
+    ]
+  },
+  {
+    "id": "gen_wenpin",
+    "name": "문빙",
+    "hanja": "聘",
+    "role": "수호",
+    "tags": [
+      "의리",
+      "노장"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1260,
+      "atk": 98,
+      "def": 112,
+      "spd": 96,
+      "critRate": 12,
+      "critDmg": 150,
+      "effHit": 15,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "강하 방어선",
+      "target": "front",
+      "multiplier": 1.45,
+      "status": "reflect",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_wenpin_sr1",
+        "name": "월광 가호",
+        "desc": "아군 전체 효과저항 +25%",
+        "effectKey": "team_eff_res",
+        "value": 25
+      },
+      {
+        "id": "gen_wenpin_sr2",
+        "name": "파쇄 강타",
+        "desc": "보호막 대상 피해 2배",
+        "effectKey": "shield_breaker",
+        "value": 100
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_wenpin_ur1",
+        "name": "불멸의 투지",
+        "desc": "전투당 1회 치명상 시 체력 30%로 생존",
+        "effectKey": "survive_once",
+        "value": 30
+      },
+      {
+        "id": "gen_wenpin_ur2",
+        "name": "피의 갈증",
+        "desc": "가한 피해의 25% 체력 흡수",
+        "effectKey": "lifesteal",
+        "value": 25
+      }
+    ]
+  },
+  {
+    "id": "gen_zhangxiu",
+    "name": "장수",
+    "hanja": "繡",
+    "role": "기습",
+    "tags": [
+      "광기",
+      "야심"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 950,
+      "atk": 134,
+      "def": 77,
+      "spd": 135,
+      "critRate": 25,
+      "critDmg": 165,
+      "effHit": 18,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "북지창왕 백조조봉",
+      "target": "back",
+      "multiplier": 1.95
+    },
+    "srBranches": [
+      {
+        "id": "gen_zhangxiu_sr1",
+        "name": "환영 분신",
+        "desc": "전투 시작 시 2회 피해 무효화",
+        "effectKey": "hit_immune",
+        "value": 2
+      },
+      {
+        "id": "gen_zhangxiu_sr2",
+        "name": "무쌍 각성",
+        "desc": "치명타 시 공격력 +10% (최대 5중첩)",
+        "effectKey": "stack_atk_crit",
+        "value": 10
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_zhangxiu_ur1",
+        "name": "일도양단",
+        "desc": "대상 방어력 40% 무시",
+        "effectKey": "def_pen",
+        "value": 40
+      },
+      {
+        "id": "gen_zhangxiu_ur2",
+        "name": "신위 각성",
+        "desc": "첫 턴 무조건 치명타 확정",
+        "effectKey": "first_turn_crit",
+        "value": 100
+      }
+    ]
+  },
+  {
+    "id": "gen_chendeng",
+    "name": "진등",
+    "hanja": "登",
+    "role": "책사",
+    "tags": [
+      "지략",
+      "대식가"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 950,
+      "atk": 136,
+      "def": 84,
+      "spd": 122,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 32,
+      "effRes": 15
+    },
+    "skill": {
+      "name": "광릉 수계",
+      "target": "all",
+      "multiplier": 1.2,
+      "status": "poison",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_chendeng_sr1",
+        "name": "위장 퇴각",
+        "desc": "치명타 시 행동 게이지 +30%",
+        "effectKey": "crit_gauge",
+        "value": 30
+      },
+      {
+        "id": "gen_chendeng_sr2",
+        "name": "속도 관통",
+        "desc": "자신 속도가 적보다 높으면 피해 +30%",
+        "effectKey": "spd_diff_dmg",
+        "value": 30
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_chendeng_ur1",
+        "name": "피의 갈증",
+        "desc": "가한 피해의 25% 체력 흡수",
+        "effectKey": "lifesteal",
+        "value": 25
+      },
+      {
+        "id": "gen_chendeng_ur2",
+        "name": "천하 제패",
+        "desc": "디버프 걸린 적 공격 시 피해 +35%",
+        "effectKey": "dmg_vs_debuff",
+        "value": 35
+      }
+    ]
+  },
+  {
+    "id": "gen_chengui",
+    "name": "진규",
+    "hanja": "珪",
+    "role": "변칙",
+    "tags": [
+      "노장",
+      "지략"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1000,
+      "atk": 116,
+      "def": 86,
+      "spd": 116,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 30,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "노회한 이간책",
+      "target": "all",
+      "multiplier": 1.1,
+      "status": "def_down",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_chengui_sr1",
+        "name": "파쇄 강타",
+        "desc": "보호막 대상 피해 2배",
+        "effectKey": "shield_breaker",
+        "value": 100
+      },
+      {
+        "id": "gen_chengui_sr2",
+        "name": "정밀 조준",
+        "desc": "일반 공격 피해량 +60%",
+        "effectKey": "basic_dmg_up",
+        "value": 60
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_chengui_ur1",
+        "name": "신위 각성",
+        "desc": "첫 턴 무조건 치명타 확정",
+        "effectKey": "first_turn_crit",
+        "value": 100
+      },
+      {
+        "id": "gen_chengui_ur2",
+        "name": "불굴의 재생",
+        "desc": "매 턴 최대 체력의 12% 자동 회복",
+        "effectKey": "regen_turn",
+        "value": 12
+      }
+    ]
+  },
+  {
+    "id": "gen_huaxin",
+    "name": "화흠",
+    "hanja": "歆",
+    "role": "변칙",
+    "tags": [
+      "야심",
+      "지략"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1020,
+      "atk": 118,
+      "def": 88,
+      "spd": 117,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 30,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "냉혹한 궁정 숙청",
+      "target": "single",
+      "multiplier": 1.85,
+      "status": "def_down",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_huaxin_sr1",
+        "name": "무쌍 각성",
+        "desc": "치명타 시 공격력 +10% (최대 5중첩)",
+        "effectKey": "stack_atk_crit",
+        "value": 10
+      },
+      {
+        "id": "gen_huaxin_sr2",
+        "name": "인재 등용",
+        "desc": "아군 전체 공격력 +15% 오라",
+        "effectKey": "aura_atk",
+        "value": 15
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_huaxin_ur1",
+        "name": "천하 제패",
+        "desc": "디버프 걸린 적 공격 시 피해 +35%",
+        "effectKey": "dmg_vs_debuff",
+        "value": 35
+      },
+      {
+        "id": "gen_huaxin_ur2",
+        "name": "독화 폭주",
+        "desc": "독·화상 적에게 가하는 피해 +50%",
+        "effectKey": "dot_bonus_dmg",
+        "value": 50
+      }
+    ]
+  },
+  {
+    "id": "gen_wanglang",
+    "name": "왕랑",
+    "hanja": "朗",
+    "role": "책사",
+    "tags": [
+      "노장",
+      "야심"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 910,
+      "atk": 132,
+      "def": 80,
+      "spd": 120,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 32,
+      "effRes": 15
+    },
+    "skill": {
+      "name": "노학자의 설전",
+      "target": "all",
+      "multiplier": 1.1,
+      "status": "stun",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_wanglang_sr1",
+        "name": "속도 관통",
+        "desc": "자신 속도가 적보다 높으면 피해 +30%",
+        "effectKey": "spd_diff_dmg",
+        "value": 30
+      },
+      {
+        "id": "gen_wanglang_sr2",
+        "name": "월광 가호",
+        "desc": "아군 전체 효과저항 +25%",
+        "effectKey": "team_eff_res",
+        "value": 25
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_wanglang_ur1",
+        "name": "불굴의 재생",
+        "desc": "매 턴 최대 체력의 12% 자동 회복",
+        "effectKey": "regen_turn",
+        "value": 12
+      },
+      {
+        "id": "gen_wanglang_ur2",
+        "name": "불멸의 투지",
+        "desc": "전투당 1회 치명상 시 체력 30%로 생존",
+        "effectKey": "survive_once",
+        "value": 30
+      }
+    ]
+  },
+  {
+    "id": "gen_yuji",
+    "name": "우길",
+    "hanja": "吉",
+    "role": "변칙",
+    "tags": [
+      "기인",
+      "노장"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1060,
+      "atk": 122,
+      "def": 92,
+      "spd": 119,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 30,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "태평청령 부적술",
+      "target": "all",
+      "multiplier": 1.25,
+      "status": "poison",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_yuji_sr1",
+        "name": "정밀 조준",
+        "desc": "일반 공격 피해량 +60%",
+        "effectKey": "basic_dmg_up",
+        "value": 60
+      },
+      {
+        "id": "gen_yuji_sr2",
+        "name": "환영 분신",
+        "desc": "전투 시작 시 2회 피해 무효화",
+        "effectKey": "hit_immune",
+        "value": 2
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_yuji_ur1",
+        "name": "독화 폭주",
+        "desc": "독·화상 적에게 가하는 피해 +50%",
+        "effectKey": "dot_bonus_dmg",
+        "value": 50
+      },
+      {
+        "id": "gen_yuji_ur2",
+        "name": "일도양단",
+        "desc": "대상 방어력 40% 무시",
+        "effectKey": "def_pen",
+        "value": 40
+      }
+    ]
+  },
+  {
+    "id": "gen_nanhua",
+    "name": "남화노선",
+    "hanja": "仙",
+    "role": "지원",
+    "tags": [
+      "기인",
+      "노장"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1160,
+      "atk": 104,
+      "def": 98,
+      "spd": 120,
+      "critRate": 10,
+      "critDmg": 150,
+      "effHit": 18,
+      "effRes": 30
+    },
+    "skill": {
+      "name": "태평요술 천기누설",
+      "target": "ally_all",
+      "multiplier": 1.45,
+      "status": "shield",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_nanhua_sr1",
+        "name": "인재 등용",
+        "desc": "아군 전체 공격력 +15% 오라",
+        "effectKey": "aura_atk",
+        "value": 15
+      },
+      {
+        "id": "gen_nanhua_sr2",
+        "name": "위장 퇴각",
+        "desc": "치명타 시 행동 게이지 +30%",
+        "effectKey": "crit_gauge",
+        "value": 30
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_nanhua_ur1",
+        "name": "불멸의 투지",
+        "desc": "전투당 1회 치명상 시 체력 30%로 생존",
+        "effectKey": "survive_once",
+        "value": 30
+      },
+      {
+        "id": "gen_nanhua_ur2",
+        "name": "피의 갈증",
+        "desc": "가한 피해의 25% 체력 흡수",
+        "effectKey": "lifesteal",
+        "value": 25
+      }
+    ]
+  },
+  {
+    "id": "gen_guanlu",
+    "name": "관로",
+    "hanja": "輅",
+    "role": "지원",
+    "tags": [
+      "기인",
+      "대식가"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1080,
+      "atk": 96,
+      "def": 90,
+      "spd": 116,
+      "critRate": 10,
+      "critDmg": 150,
+      "effHit": 18,
+      "effRes": 30
+    },
+    "skill": {
+      "name": "역학 수명연장",
+      "target": "ally_all",
+      "multiplier": 1.35,
+      "status": "spd_up",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_guanlu_sr1",
+        "name": "월광 가호",
+        "desc": "아군 전체 효과저항 +25%",
+        "effectKey": "team_eff_res",
+        "value": 25
+      },
+      {
+        "id": "gen_guanlu_sr2",
+        "name": "파쇄 강타",
+        "desc": "보호막 대상 피해 2배",
+        "effectKey": "shield_breaker",
+        "value": 100
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_guanlu_ur1",
+        "name": "일도양단",
+        "desc": "대상 방어력 40% 무시",
+        "effectKey": "def_pen",
+        "value": 40
+      },
+      {
+        "id": "gen_guanlu_ur2",
+        "name": "신위 각성",
+        "desc": "첫 턴 무조건 치명타 확정",
+        "effectKey": "first_turn_crit",
+        "value": 100
+      }
+    ]
+  },
+  {
+    "id": "gen_simashi",
+    "name": "사마사",
+    "hanja": "師",
+    "role": "변칙",
+    "tags": [
+      "야심",
+      "지략"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1020,
+      "atk": 118,
+      "def": 88,
+      "spd": 117,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 30,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "냉혈한 정변",
+      "target": "all",
+      "multiplier": 1.3,
+      "status": "def_down",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_simashi_sr1",
+        "name": "환영 분신",
+        "desc": "전투 시작 시 2회 피해 무효화",
+        "effectKey": "hit_immune",
+        "value": 2
+      },
+      {
+        "id": "gen_simashi_sr2",
+        "name": "무쌍 각성",
+        "desc": "치명타 시 공격력 +10% (최대 5중첩)",
+        "effectKey": "stack_atk_crit",
+        "value": 10
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_simashi_ur1",
+        "name": "피의 갈증",
+        "desc": "가한 피해의 25% 체력 흡수",
+        "effectKey": "lifesteal",
+        "value": 25
+      },
+      {
+        "id": "gen_simashi_ur2",
+        "name": "천하 제패",
+        "desc": "디버프 걸린 적 공격 시 피해 +35%",
+        "effectKey": "dmg_vs_debuff",
+        "value": 35
+      }
+    ]
+  },
+  {
+    "id": "gen_simazhao",
+    "name": "사마소",
+    "hanja": "昭",
+    "role": "변칙",
+    "tags": [
+      "야심",
+      "광기"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1040,
+      "atk": 120,
+      "def": 90,
+      "spd": 118,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 30,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "노인지심 압박",
+      "target": "all",
+      "multiplier": 1.3,
+      "status": "stun",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_simazhao_sr1",
+        "name": "위장 퇴각",
+        "desc": "치명타 시 행동 게이지 +30%",
+        "effectKey": "crit_gauge",
+        "value": 30
+      },
+      {
+        "id": "gen_simazhao_sr2",
+        "name": "속도 관통",
+        "desc": "자신 속도가 적보다 높으면 피해 +30%",
+        "effectKey": "spd_diff_dmg",
+        "value": 30
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_simazhao_ur1",
+        "name": "신위 각성",
+        "desc": "첫 턴 무조건 치명타 확정",
+        "effectKey": "first_turn_crit",
+        "value": 100
+      },
+      {
+        "id": "gen_simazhao_ur2",
+        "name": "불굴의 재생",
+        "desc": "매 턴 최대 체력의 12% 자동 회복",
+        "effectKey": "regen_turn",
+        "value": 12
+      }
+    ]
+  },
+  {
+    "id": "gen_wenyang",
+    "name": "문앙",
+    "hanja": "鴦",
+    "role": "맹장",
+    "tags": [
+      "광기",
+      "의리"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1040,
+      "atk": 142,
+      "def": 84,
+      "spd": 111,
+      "critRate": 24,
+      "critDmg": 165,
+      "effHit": 12,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "단기칠출 무쌍창",
+      "target": "front",
+      "multiplier": 1.95
+    },
+    "srBranches": [
+      {
+        "id": "gen_wenyang_sr1",
+        "name": "파쇄 강타",
+        "desc": "보호막 대상 피해 2배",
+        "effectKey": "shield_breaker",
+        "value": 100
+      },
+      {
+        "id": "gen_wenyang_sr2",
+        "name": "정밀 조준",
+        "desc": "일반 공격 피해량 +60%",
+        "effectKey": "basic_dmg_up",
+        "value": 60
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_wenyang_ur1",
+        "name": "천하 제패",
+        "desc": "디버프 걸린 적 공격 시 피해 +35%",
+        "effectKey": "dmg_vs_debuff",
+        "value": 35
+      },
+      {
+        "id": "gen_wenyang_ur2",
+        "name": "독화 폭주",
+        "desc": "독·화상 적에게 가하는 피해 +50%",
+        "effectKey": "dot_bonus_dmg",
+        "value": 50
+      }
+    ]
+  },
+  {
+    "id": "gen_yanghu",
+    "name": "양호",
+    "hanja": "祜",
+    "role": "지원",
+    "tags": [
+      "의리",
+      "풍류"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1160,
+      "atk": 104,
+      "def": 98,
+      "spd": 120,
+      "critRate": 10,
+      "critDmg": 150,
+      "effHit": 18,
+      "effRes": 30
+    },
+    "skill": {
+      "name": "덕치의 평화서신",
+      "target": "ally_all",
+      "multiplier": 1.35,
+      "status": "shield",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_yanghu_sr1",
+        "name": "무쌍 각성",
+        "desc": "치명타 시 공격력 +10% (최대 5중첩)",
+        "effectKey": "stack_atk_crit",
+        "value": 10
+      },
+      {
+        "id": "gen_yanghu_sr2",
+        "name": "인재 등용",
+        "desc": "아군 전체 공격력 +15% 오라",
+        "effectKey": "aura_atk",
+        "value": 15
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_yanghu_ur1",
+        "name": "불굴의 재생",
+        "desc": "매 턴 최대 체력의 12% 자동 회복",
+        "effectKey": "regen_turn",
+        "value": 12
+      },
+      {
+        "id": "gen_yanghu_ur2",
+        "name": "불멸의 투지",
+        "desc": "전투당 1회 치명상 시 체력 30%로 생존",
+        "effectKey": "survive_once",
+        "value": 30
+      }
+    ]
+  },
+  {
+    "id": "gen_duyu",
+    "name": "두예",
+    "hanja": "預",
+    "role": "책사",
+    "tags": [
+      "지략",
+      "노장"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 870,
+      "atk": 128,
+      "def": 76,
+      "spd": 118,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 32,
+      "effRes": 15
+    },
+    "skill": {
+      "name": "파죽지세 총공격",
+      "target": "all",
+      "multiplier": 1.35,
+      "status": "def_down",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_duyu_sr1",
+        "name": "속도 관통",
+        "desc": "자신 속도가 적보다 높으면 피해 +30%",
+        "effectKey": "spd_diff_dmg",
+        "value": 30
+      },
+      {
+        "id": "gen_duyu_sr2",
+        "name": "월광 가호",
+        "desc": "아군 전체 효과저항 +25%",
+        "effectKey": "team_eff_res",
+        "value": 25
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_duyu_ur1",
+        "name": "독화 폭주",
+        "desc": "독·화상 적에게 가하는 피해 +50%",
+        "effectKey": "dot_bonus_dmg",
+        "value": 50
+      },
+      {
+        "id": "gen_duyu_ur2",
+        "name": "일도양단",
+        "desc": "대상 방어력 40% 무시",
+        "effectKey": "def_pen",
+        "value": 40
+      }
+    ]
+  },
+  {
+    "id": "gen_lukang",
+    "name": "육항",
+    "hanja": "抗",
+    "role": "책사",
+    "tags": [
+      "지략",
+      "의리"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 890,
+      "atk": 130,
+      "def": 78,
+      "spd": 119,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 32,
+      "effRes": 15
+    },
+    "skill": {
+      "name": "서릉 철벽 화공",
+      "target": "all",
+      "multiplier": 1.3,
+      "status": "burn",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_lukang_sr1",
+        "name": "정밀 조준",
+        "desc": "일반 공격 피해량 +60%",
+        "effectKey": "basic_dmg_up",
+        "value": 60
+      },
+      {
+        "id": "gen_lukang_sr2",
+        "name": "환영 분신",
+        "desc": "전투 시작 시 2회 피해 무효화",
+        "effectKey": "hit_immune",
+        "value": 2
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_lukang_ur1",
+        "name": "불멸의 투지",
+        "desc": "전투당 1회 치명상 시 체력 30%로 생존",
+        "effectKey": "survive_once",
+        "value": 30
+      },
+      {
+        "id": "gen_lukang_ur2",
+        "name": "피의 갈증",
+        "desc": "가한 피해의 25% 체력 흡수",
+        "effectKey": "lifesteal",
+        "value": 25
+      }
+    ]
+  },
+  {
+    "id": "gen_dingfeng",
+    "name": "정봉",
+    "hanja": "奉",
+    "role": "기습",
+    "tags": [
+      "노장",
+      "광기"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 930,
+      "atk": 132,
+      "def": 75,
+      "spd": 134,
+      "critRate": 25,
+      "critDmg": 165,
+      "effHit": 18,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "설중 단병기습",
+      "target": "back",
+      "multiplier": 1.95
+    },
+    "srBranches": [
+      {
+        "id": "gen_dingfeng_sr1",
+        "name": "인재 등용",
+        "desc": "아군 전체 공격력 +15% 오라",
+        "effectKey": "aura_atk",
+        "value": 15
+      },
+      {
+        "id": "gen_dingfeng_sr2",
+        "name": "위장 퇴각",
+        "desc": "치명타 시 행동 게이지 +30%",
+        "effectKey": "crit_gauge",
+        "value": 30
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_dingfeng_ur1",
+        "name": "일도양단",
+        "desc": "대상 방어력 40% 무시",
+        "effectKey": "def_pen",
+        "value": 40
+      },
+      {
+        "id": "gen_dingfeng_ur2",
+        "name": "신위 각성",
+        "desc": "첫 턴 무조건 치명타 확정",
+        "effectKey": "first_turn_crit",
+        "value": 100
+      }
+    ]
+  },
+  {
+    "id": "gen_zhugeke",
+    "name": "제갈각",
+    "hanja": "恪",
+    "role": "책사",
+    "tags": [
+      "야심",
+      "지략"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 930,
+      "atk": 134,
+      "def": 82,
+      "spd": 121,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 32,
+      "effRes": 15
+    },
+    "skill": {
+      "name": "동흥 대첩 계책",
+      "target": "all",
+      "multiplier": 1.25,
+      "status": "burn",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_zhugeke_sr1",
+        "name": "월광 가호",
+        "desc": "아군 전체 효과저항 +25%",
+        "effectKey": "team_eff_res",
+        "value": 25
+      },
+      {
+        "id": "gen_zhugeke_sr2",
+        "name": "파쇄 강타",
+        "desc": "보호막 대상 피해 2배",
+        "effectKey": "shield_breaker",
+        "value": 100
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_zhugeke_ur1",
+        "name": "피의 갈증",
+        "desc": "가한 피해의 25% 체력 흡수",
+        "effectKey": "lifesteal",
+        "value": 25
+      },
+      {
+        "id": "gen_zhugeke_ur2",
+        "name": "천하 제패",
+        "desc": "디버프 걸린 적 공격 시 피해 +35%",
+        "effectKey": "dmg_vs_debuff",
+        "value": 35
+      }
+    ]
+  },
+  {
+    "id": "gen_buzhi",
+    "name": "보즐",
+    "hanja": "騭",
+    "role": "지원",
+    "tags": [
+      "풍류",
+      "지략"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1160,
+      "atk": 104,
+      "def": 98,
+      "spd": 120,
+      "critRate": 10,
+      "critDmg": 150,
+      "effHit": 18,
+      "effRes": 30
+    },
+    "skill": {
+      "name": "교주 회유책",
+      "target": "ally_all",
+      "multiplier": 1.15,
+      "status": "spd_up",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_buzhi_sr1",
+        "name": "환영 분신",
+        "desc": "전투 시작 시 2회 피해 무효화",
+        "effectKey": "hit_immune",
+        "value": 2
+      },
+      {
+        "id": "gen_buzhi_sr2",
+        "name": "무쌍 각성",
+        "desc": "치명타 시 공격력 +10% (최대 5중첩)",
+        "effectKey": "stack_atk_crit",
+        "value": 10
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_buzhi_ur1",
+        "name": "신위 각성",
+        "desc": "첫 턴 무조건 치명타 확정",
+        "effectKey": "first_turn_crit",
+        "value": 100
+      },
+      {
+        "id": "gen_buzhi_ur2",
+        "name": "불굴의 재생",
+        "desc": "매 턴 최대 체력의 12% 자동 회복",
+        "effectKey": "regen_turn",
+        "value": 12
+      }
+    ]
+  },
+  {
+    "id": "gen_lusu",
+    "name": "노숙",
+    "hanja": "肅",
+    "role": "지원",
+    "tags": [
+      "의리",
+      "풍류"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1080,
+      "atk": 96,
+      "def": 90,
+      "spd": 116,
+      "critRate": 10,
+      "critDmg": 150,
+      "effHit": 18,
+      "effRes": 30
+    },
+    "skill": {
+      "name": "천하양분 대계",
+      "target": "ally_all",
+      "multiplier": 1.3,
+      "status": "shield",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_lusu_sr1",
+        "name": "위장 퇴각",
+        "desc": "치명타 시 행동 게이지 +30%",
+        "effectKey": "crit_gauge",
+        "value": 30
+      },
+      {
+        "id": "gen_lusu_sr2",
+        "name": "속도 관통",
+        "desc": "자신 속도가 적보다 높으면 피해 +30%",
+        "effectKey": "spd_diff_dmg",
+        "value": 30
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_lusu_ur1",
+        "name": "천하 제패",
+        "desc": "디버프 걸린 적 공격 시 피해 +35%",
+        "effectKey": "dmg_vs_debuff",
+        "value": 35
+      },
+      {
+        "id": "gen_lusu_ur2",
+        "name": "독화 폭주",
+        "desc": "독·화상 적에게 가하는 피해 +50%",
+        "effectKey": "dot_bonus_dmg",
+        "value": 50
+      }
+    ]
+  },
+  {
+    "id": "gen_zhanghong",
+    "name": "장굉",
+    "hanja": "紘",
+    "role": "지원",
+    "tags": [
+      "노장",
+      "지략"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1100,
+      "atk": 98,
+      "def": 92,
+      "spd": 117,
+      "critRate": 10,
+      "critDmg": 150,
+      "effHit": 18,
+      "effRes": 30
+    },
+    "skill": {
+      "name": "강동 이장 내정",
+      "target": "ally_all",
+      "multiplier": 1.2,
+      "status": "shield",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_zhanghong_sr1",
+        "name": "파쇄 강타",
+        "desc": "보호막 대상 피해 2배",
+        "effectKey": "shield_breaker",
+        "value": 100
+      },
+      {
+        "id": "gen_zhanghong_sr2",
+        "name": "정밀 조준",
+        "desc": "일반 공격 피해량 +60%",
+        "effectKey": "basic_dmg_up",
+        "value": 60
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_zhanghong_ur1",
+        "name": "불굴의 재생",
+        "desc": "매 턴 최대 체력의 12% 자동 회복",
+        "effectKey": "regen_turn",
+        "value": 12
+      },
+      {
+        "id": "gen_zhanghong_ur2",
+        "name": "불멸의 투지",
+        "desc": "전투당 1회 치명상 시 체력 30%로 생존",
+        "effectKey": "survive_once",
+        "value": 30
+      }
+    ]
+  },
+  {
+    "id": "gen_zhangzhao",
+    "name": "장소",
+    "hanja": "昭",
+    "role": "책사",
+    "tags": [
+      "노장",
+      "지략"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 910,
+      "atk": 132,
+      "def": 80,
+      "spd": 120,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 32,
+      "effRes": 15
+    },
+    "skill": {
+      "name": "내사 불결 훈계",
+      "target": "all",
+      "multiplier": 1.15,
+      "status": "def_down",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_zhangzhao_sr1",
+        "name": "무쌍 각성",
+        "desc": "치명타 시 공격력 +10% (최대 5중첩)",
+        "effectKey": "stack_atk_crit",
+        "value": 10
+      },
+      {
+        "id": "gen_zhangzhao_sr2",
+        "name": "인재 등용",
+        "desc": "아군 전체 공격력 +15% 오라",
+        "effectKey": "aura_atk",
+        "value": 15
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_zhangzhao_ur1",
+        "name": "독화 폭주",
+        "desc": "독·화상 적에게 가하는 피해 +50%",
+        "effectKey": "dot_bonus_dmg",
+        "value": 50
+      },
+      {
+        "id": "gen_zhangzhao_ur2",
+        "name": "일도양단",
+        "desc": "대상 방어력 40% 무시",
+        "effectKey": "def_pen",
+        "value": 40
+      }
+    ]
+  },
+  {
+    "id": "gen_panzhang",
+    "name": "반장",
+    "hanja": "璋",
+    "role": "기습",
+    "tags": [
+      "야심",
+      "광기"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 950,
+      "atk": 134,
+      "def": 77,
+      "spd": 135,
+      "critRate": 25,
+      "critDmg": 165,
+      "effHit": 18,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "마충 매복포획",
+      "target": "single",
+      "multiplier": 2.0,
+      "status": "stun",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_panzhang_sr1",
+        "name": "속도 관통",
+        "desc": "자신 속도가 적보다 높으면 피해 +30%",
+        "effectKey": "spd_diff_dmg",
+        "value": 30
+      },
+      {
+        "id": "gen_panzhang_sr2",
+        "name": "월광 가호",
+        "desc": "아군 전체 효과저항 +25%",
+        "effectKey": "team_eff_res",
+        "value": 25
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_panzhang_ur1",
+        "name": "불멸의 투지",
+        "desc": "전투당 1회 치명상 시 체력 30%로 생존",
+        "effectKey": "survive_once",
+        "value": 30
+      },
+      {
+        "id": "gen_panzhang_ur2",
+        "name": "피의 갈증",
+        "desc": "가한 피해의 25% 체력 흡수",
+        "effectKey": "lifesteal",
+        "value": 25
+      }
+    ]
+  },
+  {
+    "id": "gen_xusheng",
+    "name": "서성",
+    "hanja": "盛",
+    "role": "수호",
+    "tags": [
+      "지략",
+      "의리"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1300,
+      "atk": 102,
+      "def": 116,
+      "spd": 98,
+      "critRate": 12,
+      "critDmg": 150,
+      "effHit": 15,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "허성 가짜성벽",
+      "target": "front",
+      "multiplier": 1.55,
+      "status": "reflect",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_xusheng_sr1",
+        "name": "정밀 조준",
+        "desc": "일반 공격 피해량 +60%",
+        "effectKey": "basic_dmg_up",
+        "value": 60
+      },
+      {
+        "id": "gen_xusheng_sr2",
+        "name": "환영 분신",
+        "desc": "전투 시작 시 2회 피해 무효화",
+        "effectKey": "hit_immune",
+        "value": 2
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_xusheng_ur1",
+        "name": "일도양단",
+        "desc": "대상 방어력 40% 무시",
+        "effectKey": "def_pen",
+        "value": 40
+      },
+      {
+        "id": "gen_xusheng_ur2",
+        "name": "신위 각성",
+        "desc": "첫 턴 무조건 치명타 확정",
+        "effectKey": "first_turn_crit",
+        "value": 100
+      }
+    ]
+  },
+  {
+    "id": "gen_haozhao",
+    "name": "학소",
+    "hanja": "昭",
+    "role": "수호",
+    "tags": [
+      "의리",
+      "지략"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1220,
+      "atk": 94,
+      "def": 108,
+      "spd": 94,
+      "critRate": 12,
+      "critDmg": 150,
+      "effHit": 15,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "진창성 결사방어",
+      "target": "front",
+      "multiplier": 1.6,
+      "status": "burn",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_haozhao_sr1",
+        "name": "인재 등용",
+        "desc": "아군 전체 공격력 +15% 오라",
+        "effectKey": "aura_atk",
+        "value": 15
+      },
+      {
+        "id": "gen_haozhao_sr2",
+        "name": "위장 퇴각",
+        "desc": "치명타 시 행동 게이지 +30%",
+        "effectKey": "crit_gauge",
+        "value": 30
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_haozhao_ur1",
+        "name": "피의 갈증",
+        "desc": "가한 피해의 25% 체력 흡수",
+        "effectKey": "lifesteal",
+        "value": 25
+      },
+      {
+        "id": "gen_haozhao_ur2",
+        "name": "천하 제패",
+        "desc": "디버프 걸린 적 공격 시 피해 +35%",
+        "effectKey": "dmg_vs_debuff",
+        "value": 35
+      }
+    ]
+  },
+  {
+    "id": "gen_jushou",
+    "name": "저수",
+    "hanja": "授",
+    "role": "책사",
+    "tags": [
+      "지략",
+      "의리"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1100,
+      "atk": 98,
+      "def": 92,
+      "spd": 117,
+      "critRate": 10,
+      "critDmg": 150,
+      "effHit": 18,
+      "effRes": 30
+    },
+    "skill": {
+      "name": "하북 수성책",
+      "target": "ally_all",
+      "multiplier": 1.35,
+      "status": "shield",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_jushou_sr1",
+        "name": "월광 가호",
+        "desc": "아군 전체 효과저항 +25%",
+        "effectKey": "team_eff_res",
+        "value": 25
+      },
+      {
+        "id": "gen_jushou_sr2",
+        "name": "파쇄 강타",
+        "desc": "보호막 대상 피해 2배",
+        "effectKey": "shield_breaker",
+        "value": 100
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_jushou_ur1",
+        "name": "신위 각성",
+        "desc": "첫 턴 무조건 치명타 확정",
+        "effectKey": "first_turn_crit",
+        "value": 100
+      },
+      {
+        "id": "gen_jushou_ur2",
+        "name": "불굴의 재생",
+        "desc": "매 턴 최대 체력의 12% 자동 회복",
+        "effectKey": "regen_turn",
+        "value": 12
+      }
+    ]
+  },
+  {
+    "id": "gen_huangquan",
+    "name": "황권",
+    "hanja": "權",
+    "role": "책사",
+    "tags": [
+      "지략",
+      "의리"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1260,
+      "atk": 98,
+      "def": 112,
+      "spd": 96,
+      "critRate": 12,
+      "critDmg": 150,
+      "effHit": 15,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "이릉 진법계",
+      "target": "all",
+      "multiplier": 1.3,
+      "status": "def_down",
+      "statusChance": 70
+    },
+    "srBranches": [
+      {
+        "id": "gen_huangquan_sr1",
+        "name": "환영 분신",
+        "desc": "전투 시작 시 2회 피해 무효화",
+        "effectKey": "hit_immune",
+        "value": 2
+      },
+      {
+        "id": "gen_huangquan_sr2",
+        "name": "무쌍 각성",
+        "desc": "치명타 시 공격력 +10% (최대 5중첩)",
+        "effectKey": "stack_atk_crit",
+        "value": 10
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_huangquan_ur1",
+        "name": "천하 제패",
+        "desc": "디버프 걸린 적 공격 시 피해 +35%",
+        "effectKey": "dmg_vs_debuff",
+        "value": 35
+      },
+      {
+        "id": "gen_huangquan_ur2",
+        "name": "독화 폭주",
+        "desc": "독·화상 적에게 가하는 피해 +50%",
+        "effectKey": "dot_bonus_dmg",
+        "value": 50
+      }
+    ]
+  },
+  {
+    "id": "gen_xurong",
+    "name": "서영",
+    "hanja": "榮",
+    "role": "맹장",
+    "tags": [
+      "광기",
+      "야심"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 950,
+      "atk": 134,
+      "def": 77,
+      "spd": 135,
+      "critRate": 25,
+      "critDmg": 165,
+      "effHit": 18,
+      "effRes": 12
+    },
+    "skill": {
+      "name": "형양 매복돌격",
+      "target": "front",
+      "multiplier": 1.85,
+      "status": "stun",
+      "statusChance": 60
+    },
+    "srBranches": [
+      {
+        "id": "gen_xurong_sr1",
+        "name": "위장 퇴각",
+        "desc": "치명타 시 행동 게이지 +30%",
+        "effectKey": "crit_gauge",
+        "value": 30
+      },
+      {
+        "id": "gen_xurong_sr2",
+        "name": "속도 관통",
+        "desc": "자신 속도가 적보다 높으면 피해 +30%",
+        "effectKey": "spd_diff_dmg",
+        "value": 30
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_xurong_ur1",
+        "name": "불굴의 재생",
+        "desc": "매 턴 최대 체력의 12% 자동 회복",
+        "effectKey": "regen_turn",
+        "value": 12
+      },
+      {
+        "id": "gen_xurong_ur2",
+        "name": "불멸의 투지",
+        "desc": "전투당 1회 치명상 시 체력 30%로 생존",
+        "effectKey": "survive_once",
+        "value": 30
+      }
+    ]
+  },
+  {
+    "id": "gen_liushan",
+    "name": "유선",
+    "hanja": "禪",
+    "role": "변칙",
+    "tags": [
+      "대식가",
+      "풍류"
+    ],
+    "image": "",
+    "baseStats": {
+      "hp": 1080,
+      "atk": 124,
+      "def": 94,
+      "spd": 120,
+      "critRate": 16,
+      "critDmg": 155,
+      "effHit": 30,
+      "effRes": 22
+    },
+    "skill": {
+      "name": "촉한 안위",
+      "target": "ally_all",
+      "multiplier": 1.05,
+      "status": "shield",
+      "statusChance": 100
+    },
+    "srBranches": [
+      {
+        "id": "gen_liushan_sr1",
+        "name": "파쇄 강타",
+        "desc": "보호막 대상 피해 2배",
+        "effectKey": "shield_breaker",
+        "value": 100
+      },
+      {
+        "id": "gen_liushan_sr2",
+        "name": "정밀 조준",
+        "desc": "일반 공격 피해량 +60%",
+        "effectKey": "basic_dmg_up",
+        "value": 60
+      }
+    ],
+    "urBranches": [
+      {
+        "id": "gen_liushan_ur1",
+        "name": "독화 폭주",
+        "desc": "독·화상 적에게 가하는 피해 +50%",
+        "effectKey": "dot_bonus_dmg",
+        "value": 50
+      },
+      {
+        "id": "gen_liushan_ur2",
+        "name": "일도양단",
+        "desc": "대상 방어력 40% 무시",
+        "effectKey": "def_pen",
+        "value": 40
+      }
+    ]
+  }
+]

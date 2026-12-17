@@ -1,0 +1,790 @@
+import type {
+  CitadelState,
+  GeneralGrade,
+  TacticsState,
+  GeneralMaster,
+  ItemGrade,
+  ItemMaster,
+  NodeMaster,
+  RegionId,
+  SetId,
+  Stats,
+  StepLevel,
+  UserGeneral,
+  UserItem,
+} from '../types/game';
+import { evaluatePartySynergies, type EvaluatedSynergy } from './progressionSystem';
+
+export type DecreeId =
+  | 'enemy_atk_up'
+  | 'heal_down'
+  | 'turn_limit_10'
+  | 'enemy_res_up'
+  | 'front_def_down'
+  | 'crit_dmg_half';
+
+export interface StatusEffect {
+  type: 'burn' | 'poison' | 'stun' | 'def_down' | 'spd_up' | 'reflect';
+  duration: number;
+  sourceAtk: number;
+}
+
+export interface ActiveItemEffect {
+  key: string;
+  value: number;
+  isMythic: boolean;
+}
+
+export interface BattleUnit {
+  uid: string;
+  masterId: string;
+  name: string;
+  hanja: string;
+  image: string;
+  team: 'ally' | 'enemy';
+  position: 'front' | 'back';
+  slotIndex: number;
+  grade: GeneralGrade;
+  isBoss: boolean;
+  master: GeneralMaster;
+  stats: Stats;
+  maxHp: number;
+  currentHp: number;
+  shield: number;
+  gauge: number;
+  fury: number;
+  alive: boolean;
+  activeSets: Partial<Record<SetId, number>>;
+  itemEffects: ActiveItemEffect[];
+  activeBranchKeys: string[]; // resolved effectKeys from srBranchId & urBranchId
+  statuses: StatusEffect[];
+  surviveUsed: boolean;
+  veteranStacks: number;
+  critAtkStacks: number;
+  synergyLifestealPct: number;
+  synergyRegenPct: number;
+  synergyOldTimerPct: number;
+  tacticBackBonusPct: number;
+  tacticReflectPct: number;
+  tacticDotBonusPct: number;
+  hitImmuneCharges: number;
+  frostSlowDebuff: boolean;
+}
+
+export interface BattleLogEntry {
+  round: number;
+  actorUid?: string;
+  targetUid?: string;
+  actorName: string;
+  actorImage?: string;
+  message: string;
+  damage?: number;
+  isCrit?: boolean;
+  skillName?: string;
+  type: 'attack' | 'skill' | 'dot' | 'gimmick' | 'system';
+}
+
+export interface BattleState {
+  round: number;
+  tickCount: number;
+  regionId: RegionId;
+  bossGimmick?: NodeMaster['bossGimmick'];
+  decrees: DecreeId[];
+  units: BattleUnit[];
+  logs: BattleLogEntry[];
+  lastEvent?: BattleLogEntry;
+  status: 'ongoing' | 'victory' | 'defeat';
+  totalAllyDamage: number;
+}
+
+const GENERAL_GRADE_MULT: Record<GeneralGrade, number> = { N: 1.0, R: 1.35, SR: 1.8, SSR: 2.4, UR: 3.2 };
+const ITEM_GRADE_MULT: Record<ItemGrade, number> = { COMMON: 1.0, RARE: 1.35, EPIC: 1.8, LEGENDARY: 2.4, MYTHIC: 3.2 };
+const STEP_MULT: Record<StepLevel, number> = { 1: 1.0, 2: 1.1, 3: 1.22 };
+
+const REGION_LABEL: Record<RegionId, string> = {
+  chibi_heat: '적벽 열기',
+  xiliang_gale: '서량 광풍',
+  hanzhong_fog: '한중 안개',
+  nanman_swamp: '남만 독기',
+  youzhou_frost: '유주 한파',
+  guandu_wall: '관도 공성',
+  jingzhou_rain: '형주 강우',
+  luoyang_night: '낙양 야습',
+};
+
+export function calculateUnitStats(
+  master: GeneralMaster,
+  userGen: Pick<UserGeneral, 'grade' | 'step'>,
+  equippedItems: { instance: UserItem; master: ItemMaster }[]
+): { stats: Stats; activeSets: Partial<Record<SetId, number>>; itemEffects: ActiveItemEffect[] } {
+  const gradeMult = GENERAL_GRADE_MULT[userGen.grade];
+  const stepMult = STEP_MULT[userGen.step];
+  const totalMult = gradeMult * stepMult;
+
+  const stats: Stats = {
+    hp: Math.round(master.baseStats.hp * totalMult),
+    atk: Math.round(master.baseStats.atk * totalMult),
+    def: Math.round(master.baseStats.def * totalMult),
+    spd: Math.round(master.baseStats.spd + (gradeMult - 1) * 8),
+    critRate: master.baseStats.critRate,
+    critDmg: master.baseStats.critDmg,
+    effHit: master.baseStats.effHit,
+    effRes: master.baseStats.effRes,
+  };
+
+  const setCounts: Partial<Record<SetId, number>> = {};
+  const itemEffects: ActiveItemEffect[] = [];
+
+  for (const { instance, master: itemMaster } of equippedItems) {
+    const itemMult = ITEM_GRADE_MULT[instance.grade] * STEP_MULT[instance.step];
+    stats[itemMaster.mainStat] += Math.round(itemMaster.baseValue * itemMult);
+    for (const sub of instance.substats) stats[sub.stat] += sub.value;
+    setCounts[itemMaster.setId] = (setCounts[itemMaster.setId] ?? 0) + 1;
+
+    const isHigh = instance.grade === 'LEGENDARY' || instance.grade === 'MYTHIC';
+    itemEffects.push({
+      key: itemMaster.uniqueEffect.key,
+      value: isHigh ? itemMaster.uniqueEffect.lv2Value : itemMaster.uniqueEffect.lv1Value,
+      isMythic: instance.grade === 'MYTHIC',
+    });
+  }
+
+  for (const eff of itemEffects) {
+    if (eff.key === 'spd_to_atk') stats.atk += Math.round((stats.spd * eff.value) / 100);
+    if (eff.key === 'crit_cdmg_up') stats.critDmg += eff.value;
+    if (eff.key === 'cc_resist_aura') stats.effRes += eff.value;
+  }
+
+  // 8대 세트 2세트 효과
+  if ((setCounts.flame ?? 0) >= 2) stats.effHit += 20;
+  if ((setCounts.gale ?? 0) >= 2) stats.spd += 15;
+  if ((setCounts.ironwall ?? 0) >= 2) {
+    stats.hp = Math.round(stats.hp * 1.18);
+    stats.def = Math.round(stats.def * 1.18);
+  }
+  if ((setCounts.veteran ?? 0) >= 2) stats.atk = Math.round(stats.atk * 1.15);
+  if ((setCounts.frost ?? 0) >= 2) {
+    stats.def = Math.round(stats.def * 1.15);
+    stats.effHit += 15;
+  }
+  if ((setCounts.shadow ?? 0) >= 2) stats.critRate += 15;
+  if ((setCounts.radiance ?? 0) >= 2) {
+    stats.hp = Math.round(stats.hp * 1.15);
+    stats.effRes += 20;
+  }
+  if ((setCounts.berserk ?? 0) >= 2) stats.critDmg += 25;
+
+  return { stats, activeSets: setCounts, itemEffects };
+}
+
+export interface UnitSetupInput {
+  uid: string;
+  master: GeneralMaster;
+  grade: GeneralGrade;
+  step: StepLevel;
+  srBranchId?: string;
+  urBranchId?: string;
+  equippedItems?: { instance: UserItem; master: ItemMaster }[];
+  isBoss?: boolean;
+}
+
+const getEffectVal = (u: BattleUnit, key: string) =>
+  u.itemEffects.filter((e) => e.key === key).reduce((s, e) => s + e.value, 0);
+const hasBranch = (u: BattleUnit, key: string) => u.activeBranchKeys.includes(key);
+
+export function createBattleState(params: {
+  allies: UnitSetupInput[];
+  enemies: UnitSetupInput[];
+  regionId: RegionId;
+  bossGimmick?: NodeMaster['bossGimmick'];
+  decrees: DecreeId[];
+  allyCitadel?: CitadelState;
+  allyTactics?: TacticsState;
+}): BattleState {
+  const buildUnits = (list: UnitSetupInput[], team: 'ally' | 'enemy'): BattleUnit[] => {
+    const teamMasters = list.slice(0, 5).map((x) => x.master);
+    const activeSyns: EvaluatedSynergy[] = evaluatePartySynergies(teamMasters).filter((s) => s.tier >= 2);
+    const synTier = (tag: string) => activeSyns.find((s) => s.tag === tag)?.tier ?? 0;
+    const cit = team === 'ally' ? params.allyCitadel : undefined;
+    const tac = team === 'ally' ? params.allyTactics : undefined;
+    const rawUnits = list.slice(0, 5).map((input, idx) => {
+      const { stats, activeSets, itemEffects } = calculateUnitStats(
+        input.master,
+        { grade: input.grade, step: input.step },
+        input.equippedItems ?? []
+      );
+      const position: 'front' | 'back' = idx < 2 ? 'front' : 'back';
+
+      const activeBranchKeys: string[] = [];
+      if (input.srBranchId) {
+        const b = input.master.srBranches.find((x) => x.id === input.srBranchId);
+        if (b) activeBranchKeys.push(b.effectKey);
+      }
+      if (input.urBranchId) {
+        const b = input.master.urBranches.find((x) => x.id === input.urBranchId);
+        if (b) activeBranchKeys.push(b.effectKey);
+      }
+
+      if (activeBranchKeys.includes('start_spd')) stats.spd += 25;
+      if (activeBranchKeys.includes('start_crit')) stats.critRate += 25;
+
+      // 군령 제약
+      if (team === 'enemy') {
+        if (params.decrees.includes('enemy_atk_up')) stats.atk = Math.round(stats.atk * 1.25);
+        if (params.decrees.includes('enemy_res_up')) stats.effRes += 50;
+        if (input.isBoss) {
+          stats.hp = Math.round(stats.hp * 2.5);
+          if (params.bossGimmick === 'speed_frenzy') stats.spd = Math.round(stats.spd * 1.45);
+        }
+      } else {
+        if (params.decrees.includes('front_def_down') && position === 'front') stats.def = Math.round(stats.def * 0.65);
+        if (params.decrees.includes('crit_dmg_half')) stats.critDmg = Math.max(110, Math.round(stats.critDmg * 0.5));
+      }
+
+      // 8대 전장 환경 (시작 시 스탯 보정)
+      let envShield = 0;
+      if (params.regionId === 'xiliang_gale' && stats.spd >= 130) {
+        stats.atk = Math.round(stats.atk * 1.25);
+        stats.critRate += 15;
+      } else if (params.regionId === 'nanman_swamp') {
+        stats.effHit += 25;
+      } else if (params.regionId === 'youzhou_frost') {
+        stats.spd = Math.max(60, Math.round(stats.spd * 0.85));
+        stats.def = Math.round(stats.def * 1.2);
+      } else if (params.regionId === 'guandu_wall' && position === 'front') {
+        stats.def = Math.round(stats.def * 1.35);
+        envShield = Math.round(stats.hp * 0.15);
+      } else if (params.regionId === 'luoyang_night') {
+        stats.critRate += 20;
+        stats.critDmg += 30;
+        if (position === 'back') stats.atk = Math.round(stats.atk * 1.2);
+      }
+
+      const startShieldPct = itemEffects.filter((e) => e.key === 'start_shield').reduce((s, e) => s + e.value, 0);
+      const startGaugeBonus =
+        ((activeSets.gale ?? 0) >= 4 ? 300 : 0) +
+        itemEffects.filter((e) => e.key === 'first_turn_boost').reduce((s, e) => s + e.value * 10, 0);
+
+      // 본성 병영(공/체 영구 보너스)
+      if (cit && cit.barracksLv > 0) {
+        stats.atk = Math.round(stats.atk * (1 + cit.barracksLv * 0.05));
+        stats.hp = Math.round(stats.hp * (1 + cit.barracksLv * 0.05));
+      }
+
+      // 병법서 3갈래 효과
+      let tacticStartGauge = 0;
+      let tacticStartShield = 0;
+      let tacticStartFury = 0;
+      let tacticBackBonusPct = 0;
+      let tacticReflectPct = 0;
+      let tacticDotBonusPct = 0;
+      if (tac) {
+        if (tac.galeLv > 0) {
+          tacticStartGauge += tac.galeLv * 35;
+          stats.spd += tac.galeLv * 4;
+          tacticBackBonusPct += tac.galeLv * 5;
+        }
+        if (tac.ironLv > 0) {
+          if (position === 'front') stats.def = Math.round(stats.def * (1 + tac.ironLv * 0.07));
+          tacticStartShield += Math.round((stats.hp * tac.ironLv * 4) / 100);
+          tacticReflectPct += tac.ironLv * 3;
+        }
+        if (tac.flameLv > 0) {
+          tacticDotBonusPct += tac.flameLv * 10;
+          stats.effHit += tac.flameLv * 5;
+          tacticStartFury += tac.flameLv * 7;
+        }
+      }
+
+      // 8대 장수 태그 시너지
+      let synShield = 0;
+      let synFury = 0;
+      let synLifesteal = 0;
+      let synRegen = 0;
+      let synOldTimer = 0;
+      if (synTier('의리') > 0) {
+        const t3 = synTier('의리') === 3;
+        synShield += Math.round(stats.hp * (t3 ? 0.2 : 0.1));
+        stats.def = Math.round(stats.def * (t3 ? 1.16 : 1.08));
+      }
+      if (synTier('지략') > 0) {
+        const t3 = synTier('지략') === 3;
+        synFury += t3 ? 35 : 15;
+        stats.effHit += t3 ? 30 : 15;
+      }
+      if (synTier('광기') > 0) {
+        const t3 = synTier('광기') === 3;
+        stats.critDmg += t3 ? 40 : 20;
+        synLifesteal += t3 ? 10 : 5;
+      }
+      if (synTier('야심') > 0) {
+        const t3 = synTier('야심') === 3;
+        stats.atk = Math.round(stats.atk * (t3 ? 1.2 : 1.1));
+      }
+      if (synTier('풍류') > 0) {
+        const t3 = synTier('풍류') === 3;
+        stats.spd += t3 ? 16 : 8;
+        stats.critRate += t3 ? 16 : 8;
+      }
+      if (synTier('노장') > 0) {
+        synOldTimer = synTier('노장') === 3 ? 7 : 4;
+      }
+      if (synTier('기인') > 0) {
+        const t3 = synTier('기인') === 3;
+        stats.effHit += t3 ? 30 : 15;
+        stats.effRes += t3 ? 30 : 15;
+      }
+      if (synTier('대식가') > 0) {
+        const t3 = synTier('대식가') === 3;
+        stats.hp = Math.round(stats.hp * (t3 ? 1.24 : 1.12));
+        synRegen += t3 ? 6 : 3;
+      }
+
+      return {
+        uid: input.uid,
+        masterId: input.master.id,
+        name: input.master.name,
+        hanja: input.master.hanja,
+        image: input.master.image,
+        team,
+        position,
+        slotIndex: idx,
+        grade: input.grade,
+        isBoss: Boolean(input.isBoss),
+        master: input.master,
+        stats,
+        maxHp: stats.hp,
+        currentHp: stats.hp,
+        shield: envShield + tacticStartShield + synShield + (startShieldPct > 0 ? Math.round((stats.hp * startShieldPct) / 100) : 0),
+        gauge: startGaugeBonus + tacticStartGauge,
+        fury: Math.min(100, tacticStartFury + synFury),
+        alive: true,
+        activeSets,
+        itemEffects,
+        activeBranchKeys,
+        statuses: [],
+        surviveUsed: false,
+        veteranStacks: 0,
+        critAtkStacks: 0,
+        synergyLifestealPct: synLifesteal,
+        synergyRegenPct: synRegen,
+        synergyOldTimerPct: synOldTimer,
+        tacticBackBonusPct,
+        tacticReflectPct,
+        tacticDotBonusPct,
+        hitImmuneCharges: activeBranchKeys.includes('hit_immune') ? 2 : 0,
+        frostSlowDebuff: false,
+      };
+    });
+
+    const teamAtkBonus =
+      (rawUnits.some((u) => hasBranch(u, 'aura_atk')) ? 15 : 0) +
+      rawUnits.reduce((s, u) => s + getEffectVal(u, 'team_atk_buff'), 0);
+    const teamEffResBonus = rawUnits.some((u) => hasBranch(u, 'team_eff_res')) ? 25 : 0;
+
+    if (teamAtkBonus > 0 || teamEffResBonus > 0) {
+      for (const u of rawUnits) {
+        if (teamAtkBonus > 0) u.stats.atk = Math.round(u.stats.atk * (1 + teamAtkBonus / 100));
+        if (teamEffResBonus > 0) u.stats.effRes += teamEffResBonus;
+      }
+    }
+
+    return rawUnits;
+  };
+
+  return {
+    round: 1,
+    tickCount: 0,
+    regionId: params.regionId,
+    bossGimmick: params.bossGimmick,
+    decrees: params.decrees,
+    units: [...buildUnits(params.allies, 'ally'), ...buildUnits(params.enemies, 'enemy')],
+    logs: [{
+      round: 1,
+      actorName: '전령',
+      message: `전투 개시! [${REGION_LABEL[params.regionId]}] 군령 ${params.decrees.length}종 적용`,
+      type: 'system',
+    }],
+    status: 'ongoing',
+    totalAllyDamage: 0,
+  };
+}
+
+const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+const getEffectiveSpd = (u: BattleUnit) => {
+  const spdUp = u.statuses.some((s) => s.type === 'spd_up') ? 1.25 : 1.0;
+  const frostSlow = u.frostSlowDebuff ? 0.8 : 1.0;
+  return Math.round(u.stats.spd * spdUp * frostSlow);
+};
+const getEffectiveAtk = (u: BattleUnit) => {
+  const berserkBonus = (u.activeSets.berserk ?? 0) >= 4 ? ((1 - u.currentHp / u.maxHp) * 0.8) : 0;
+  return Math.round(u.stats.atk * (1 + u.veteranStacks * (0.08 + u.synergyOldTimerPct / 100) + u.critAtkStacks * 0.1 + berserkBonus));
+};
+const getEffectiveDef = (u: BattleUnit) =>
+  Math.round(u.stats.def * (1 + u.veteranStacks * 0.08) * (u.statuses.some((s) => s.type === 'def_down') ? 0.7 : 1));
+
+function computeDamage(
+  state: BattleState,
+  attacker: BattleUnit,
+  defender: BattleUnit,
+  skillMult: number,
+  opts?: { isFirstTurn?: boolean; isBasic?: boolean; isSkill?: boolean }
+) {
+  const atk = getEffectiveAtk(attacker);
+  const forceCrit = Boolean(opts?.isFirstTurn && hasBranch(attacker, 'first_turn_crit'));
+  const isCrit = forceCrit || Math.random() * 100 < attacker.stats.critRate;
+
+  // 방어 무시 (일도양단 40% / 암습 4세트 치명타·후열 25%)
+  let defPen = hasBranch(attacker, 'def_pen') ? 0.4 : 0;
+  if ((attacker.activeSets.shadow ?? 0) >= 4 && (isCrit || defender.position === 'back')) {
+    defPen = Math.min(0.7, defPen + 0.25);
+  }
+  const effDef = getEffectiveDef(defender) * (1 - defPen);
+  const defFactor = 300 / (300 + Math.max(0, effDef));
+
+  let critMult = isCrit ? attacker.stats.critDmg / 100 : 1.0;
+  if (isCrit) {
+    const critRed = getEffectVal(defender, 'crit_dmg_reduce');
+    if (critRed > 0) critMult = Math.max(1.1, critMult * (1 - critRed / 100));
+  }
+
+  const galeMult = opts?.isFirstTurn && (attacker.activeSets.gale ?? 0) >= 4 ? 1.25 : 1.0;
+  // 한중 협곡(안개): 필살기 피해 +30%
+  const fogSkillMult = opts?.isSkill && state.regionId === 'hanzhong_fog' ? 1.3 : 1.0;
+
+  let shieldMult = 1.0;
+  if (defender.shield > 0) {
+    if (hasBranch(attacker, 'shield_breaker')) shieldMult += 1.0;
+    shieldMult += getEffectVal(attacker, 'shield_dmg') / 100;
+  }
+
+  let basicMult = 1.0;
+  if (opts?.isBasic) {
+    if (hasBranch(attacker, 'basic_dmg_up')) basicMult += 0.6;
+    basicMult += getEffectVal(attacker, 'basic_boost') / 100;
+  }
+
+  let condMult = 1.0;
+  if (hasBranch(attacker, 'spd_diff_dmg') && getEffectiveSpd(attacker) > getEffectiveSpd(defender)) condMult += 0.3;
+  if (hasBranch(attacker, 'dmg_vs_debuff') && defender.statuses.length > 0) condMult += 0.35;
+  if (hasBranch(attacker, 'dot_bonus_dmg') && defender.statuses.some((s) => s.type === 'burn' || s.type === 'poison')) condMult += 0.5;
+  if (defender.position === 'back' && attacker.tacticBackBonusPct > 0) condMult += attacker.tacticBackBonusPct / 100;
+
+  const dmgRed = getEffectVal(defender, 'dmg_reduction');
+  const redMult = Math.max(0.5, 1 - dmgRed / 100);
+
+  const raw = atk * skillMult * defFactor * critMult * galeMult * fogSkillMult * shieldMult * basicMult * condMult * redMult;
+  return { damage: Math.max(1, Math.round(raw)), isCrit };
+}
+
+function tryApplyStatus(state: BattleState, caster: BattleUnit, target: BattleUnit, type: StatusEffect['type'], baseChance: number, duration = 2) {
+  const frostStunBonus = state.regionId === 'youzhou_frost' && type === 'stun' ? 20 : 0;
+  const prob = clamp((baseChance + frostStunBonus) * (1 + (caster.stats.effHit - target.stats.effRes) / 100), 5, 100);
+  if (Math.random() * 100 < prob) {
+    target.statuses.push({ type, duration, sourceAtk: getEffectiveAtk(caster) });
+    return true;
+  }
+  return false;
+}
+
+function applyDamage(state: BattleState, attacker: BattleUnit | null, target: BattleUnit, amount: number) {
+  if (target.hitImmuneCharges > 0 && attacker) {
+    target.hitImmuneCharges -= 1;
+    state.logs.push({ round: state.round, actorName: target.name, message: `${target.name} [환영 분신] 피해 무효화!`, type: 'gimmick' });
+    return;
+  }
+
+  let remaining = amount;
+  if (target.shield > 0) {
+    const absorbed = Math.min(target.shield, remaining);
+    target.shield -= absorbed;
+    remaining -= absorbed;
+  }
+  target.currentHp = Math.max(0, target.currentHp - remaining);
+  if (attacker?.team === 'ally') state.totalAllyDamage += amount;
+
+  if (attacker && attacker.alive) {
+    const lsPct = getEffectVal(attacker, 'lifesteal') + (hasBranch(attacker, 'lifesteal') ? 25 : 0) + attacker.synergyLifestealPct;
+    if (lsPct > 0) {
+      attacker.currentHp = Math.min(attacker.maxHp, attacker.currentHp + Math.round((amount * lsPct) / 100));
+    }
+  }
+
+  const revivePct = getEffectVal(target, 'revive_once');
+  if (target.currentHp <= 0 && !target.surviveUsed && (hasBranch(target, 'survive_once') || revivePct > 0)) {
+    target.surviveUsed = true;
+    const pct = hasBranch(target, 'survive_once') ? 30 : revivePct;
+    target.currentHp = Math.round((target.maxHp * pct) / 100);
+    state.logs.push({ round: state.round, actorName: target.name, message: `${target.name} 불사 발동! 체력 ${pct}%로 복귀`, type: 'gimmick' });
+  } else if (target.currentHp <= 0) {
+    target.alive = false;
+  }
+}
+
+function selectTargets(actor: BattleUnit, units: BattleUnit[], targetType: GeneralMaster['skill']['target'], bossGimmick?: NodeMaster['bossGimmick']) {
+  const allies = units.filter((u) => u.alive && u.team === actor.team);
+  const enemies = units.filter((u) => u.alive && u.team !== actor.team);
+  if (targetType === 'ally_all') return allies;
+  if (enemies.length === 0) return [];
+  if (actor.isBoss && bossGimmick === 'back_snipe') {
+    const back = enemies.filter((u) => u.position === 'back');
+    return [(back.length > 0 ? back : enemies).sort((a, b) => b.stats.atk - a.stats.atk)[0]];
+  }
+  if (targetType === 'all') return enemies;
+  if (targetType === 'front') {
+    const front = enemies.filter((u) => u.position === 'front');
+    return front.length > 0 ? front : [enemies[0]];
+  }
+  if (targetType === 'back') {
+    const back = enemies.filter((u) => u.position === 'back');
+    return back.length > 0 ? back : [enemies[0]];
+  }
+  const front = enemies.filter((u) => u.position === 'front');
+  return [front.length > 0 ? front[0] : enemies[0]];
+}
+
+export function stepBattleTurn(prev: BattleState): BattleState {
+  if (prev.status !== 'ongoing') return prev;
+  const state: BattleState = {
+    ...prev,
+    units: prev.units.map((u) => ({ ...u, statuses: u.statuses.map((s) => ({ ...s })) })),
+    logs: [...prev.logs],
+  };
+
+  const aliveUnits = state.units.filter((u) => u.alive);
+  if (!aliveUnits.some((u) => u.team === 'enemy')) {
+    state.status = 'victory';
+    state.logs.push({ round: state.round, actorName: '전령', message: '승리! 모든 적을 격파했습니다.', type: 'system' });
+    return state;
+  }
+  if (!aliveUnits.some((u) => u.team === 'ally')) {
+    state.status = 'defeat';
+    state.logs.push({ round: state.round, actorName: '전령', message: '패배... 아군이 전멸했습니다.', type: 'system' });
+    return state;
+  }
+
+  let minTicks = Infinity;
+  for (const u of aliveUnits) {
+    const needed = Math.max(0, (1000 - u.gauge) / Math.max(1, getEffectiveSpd(u)));
+    if (needed < minTicks) minTicks = needed;
+  }
+  for (const u of aliveUnits) u.gauge += getEffectiveSpd(u) * minTicks;
+
+  const actor = [...aliveUnits].sort((a, b) => b.gauge - a.gauge)[0];
+  actor.gauge = Math.max(0, actor.gauge - 1000);
+  state.tickCount += 1;
+
+  const nextRound = Math.floor(state.tickCount / 5) + 1;
+  if (nextRound > state.round) {
+    state.round = nextRound;
+    if (state.decrees.includes('turn_limit_10') && state.round > 10) {
+      state.status = 'defeat';
+      state.logs.push({ round: state.round, actorName: '전령', message: '군령 [10라운드 제한] 초과로 패배했습니다.', type: 'system' });
+      return state;
+    }
+    for (const u of state.units.filter((x) => x.alive)) {
+      if ((u.activeSets.veteran ?? 0) >= 4 || u.synergyOldTimerPct > 0) u.veteranStacks = Math.min(10, u.veteranStacks + 1);
+      // 남만 독늪: 매 라운드 전체 독 피해 4%
+      if (state.regionId === 'nanman_swamp') {
+        applyDamage(state, null, u, Math.max(1, Math.round(u.maxHp * 0.04)));
+      }
+      // 형주 수로(강우): 매 라운드 분노 +10
+      if (state.regionId === 'jingzhou_rain') {
+        u.fury = Math.min(100, u.fury + 10);
+      }
+    }
+  }
+
+  // 성광 4세트: 턴 시작 시 아군 전체 최대 체력 6% 회복
+  if ((actor.activeSets.radiance ?? 0) >= 4) {
+    for (const ally of state.units.filter((u) => u.alive && u.team === actor.team)) {
+      ally.currentHp = Math.min(ally.maxHp, ally.currentHp + Math.round(ally.maxHp * 0.06));
+    }
+  }
+
+  const regenPct = (hasBranch(actor, 'regen_turn') ? 12 : 0) + getEffectVal(actor, 'turn_heal') + actor.synergyRegenPct;
+  if (regenPct > 0 && actor.currentHp < actor.maxHp) {
+    actor.currentHp = Math.min(actor.maxHp, actor.currentHp + Math.round((actor.maxHp * regenPct) / 100));
+  }
+
+  // 턴 시작 도트 피해
+  for (const dot of actor.statuses.filter((s) => s.type === 'burn' || s.type === 'poison')) {
+    let envMult = 1.0;
+    if (state.regionId === 'chibi_heat') envMult = 1.5;
+    if (state.regionId === 'jingzhou_rain' && dot.type === 'burn') envMult = 0.7;
+    const dotDmg = Math.round(dot.sourceAtk * 0.45 * envMult);
+    applyDamage(state, null, actor, dotDmg);
+    const entry: BattleLogEntry = { round: state.round, targetUid: actor.uid, actorName: actor.name, damage: dotDmg, message: `${actor.name} ${dot.type === 'burn' ? '화상' : '독'} 피해 -${dotDmg}`, type: 'dot' };
+    state.logs.push(entry);
+    state.lastEvent = entry;
+  }
+
+  if (!actor.alive) return checkEnd(state);
+
+  const isStunned = actor.statuses.some((s) => s.type === 'stun');
+  actor.statuses = actor.statuses.map((s) => ({ ...s, duration: s.duration - 1 })).filter((s) => s.duration > 0);
+  if (isStunned) {
+    const entry: BattleLogEntry = { round: state.round, actorUid: actor.uid, actorName: actor.name, message: `${actor.name} 기절로 행동 불가!`, type: 'gimmick' };
+    state.logs.push(entry);
+    state.lastEvent = entry;
+    return state;
+  }
+
+  // 보스 기믹: iron_shield (매 3라운드 보호막) / lightning_cc (매 2라운드 아군 전체 감전 기절 시도)
+  if (actor.isBoss && state.bossGimmick === 'iron_shield' && state.round % 3 === 0 && actor.shield === 0) {
+    actor.shield = Math.round(actor.maxHp * 0.4);
+    state.logs.push({ round: state.round, actorName: actor.name, message: `[보스 기믹] ${actor.name} 철옹성 보호막(${actor.shield}) 전개!`, type: 'gimmick' });
+  }
+  if (actor.isBoss && state.bossGimmick === 'lightning_cc' && state.round % 2 === 0) {
+    for (const t of state.units.filter((u) => u.alive && u.team === 'ally')) {
+      tryApplyStatus(state, actor, t, 'stun', 40, 1);
+    }
+    state.logs.push({ round: state.round, actorName: actor.name, message: `[보스 기믹] ${actor.name} 뇌명 진동 발동!`, type: 'gimmick' });
+  }
+
+  const useSkill = actor.fury >= 100;
+  const skill = actor.master.skill;
+
+  if (useSkill) {
+    actor.fury = getEffectVal(actor, 'skill_cd_down');
+    const targets = selectTargets(actor, state.units, skill.target, state.bossGimmick);
+    if (skill.target === 'ally_all') {
+      const healBoost = 1 + getEffectVal(actor, 'heal_power') / 100;
+      const envHealMult = state.regionId === 'chibi_heat' ? 0.7 : state.regionId === 'jingzhou_rain' ? 1.3 : 1.0;
+      const healAmt = Math.round(
+        getEffectiveAtk(actor) *
+          skill.multiplier *
+          healBoost *
+          envHealMult *
+          (actor.team === 'ally' && state.decrees.includes('heal_down') ? 0.4 : 1.0)
+      );
+      for (const ally of targets) {
+        ally.currentHp = Math.min(ally.maxHp, ally.currentHp + healAmt);
+        if (skill.status === 'shield') ally.shield += Math.round(healAmt * 0.6);
+        if (skill.status === 'spd_up') ally.statuses.push({ type: 'spd_up', duration: 2, sourceAtk: 0 });
+        if (hasBranch(actor, 'cleanse_all')) ally.statuses = ally.statuses.filter((s) => s.type === 'spd_up' || s.type === 'reflect');
+      }
+      const entry: BattleLogEntry = {
+        round: state.round,
+        actorUid: actor.uid,
+        actorName: actor.name,
+        actorImage: actor.image,
+        skillName: skill.name,
+        message: `[비기] ${actor.name}의 ${skill.name}! 아군 전체 회복 +${healAmt}`,
+        type: 'skill',
+      };
+      state.logs.push(entry);
+      state.lastEvent = entry;
+    } else {
+      const flameMult = (actor.activeSets.flame ?? 0) >= 4 ? 1.45 : 1.0;
+      for (const target of targets) {
+        const { damage, isCrit } = computeDamage(state, actor, target, skill.multiplier, { isFirstTurn: state.round === 1, isSkill: true });
+        if (isCrit && hasBranch(attackerOr(actor), 'stack_atk_crit')) actor.critAtkStacks = Math.min(5, actor.critAtkStacks + 1);
+        if (isCrit && hasBranch(actor, 'crit_gauge')) actor.gauge += 300;
+
+        applyDamage(state, actor, target, damage);
+        target.fury = Math.min(100, target.fury + 20);
+
+        if (skill.status && skill.status !== 'shield') {
+          const applied = tryApplyStatus(state, actor, target, skill.status, skill.statusChance ?? 60);
+          if (applied && (skill.status === 'burn' || skill.status === 'poison')) {
+            const dotMult = flameMult * (1 + actor.tacticDotBonusPct / 100);
+            if (dotMult > 1) target.statuses[target.statuses.length - 1].sourceAtk = Math.round(getEffectiveAtk(actor) * dotMult);
+          }
+        }
+        handleOnHitEffects(state, actor, target, damage);
+        const entry: BattleLogEntry = {
+          round: state.round,
+          actorUid: actor.uid,
+          targetUid: target.uid,
+          actorName: actor.name,
+          actorImage: actor.image,
+          skillName: skill.name,
+          damage,
+          isCrit,
+          message: `[비기] ${actor.name} → ${target.name} ${skill.name}! ${damage}${isCrit ? ' (치명타!)' : ''}`,
+          type: 'skill',
+        };
+        state.logs.push(entry);
+        state.lastEvent = entry;
+      }
+    }
+  } else {
+    const [target] = selectTargets(actor, state.units, 'single', state.bossGimmick);
+    if (target) {
+      // 한중 협곡(안개): 평타 20% 빗나감
+      if (state.regionId === 'hanzhong_fog' && Math.random() < 0.2) {
+        actor.fury = Math.min(100, actor.fury + 25);
+        const entry: BattleLogEntry = { round: state.round, actorUid: actor.uid, targetUid: target.uid, actorName: actor.name, message: `[안개] ${actor.name}의 공격이 빗나갔습니다!`, type: 'gimmick' };
+        state.logs.push(entry);
+        state.lastEvent = entry;
+        return checkEnd(state);
+      }
+
+      const { damage, isCrit } = computeDamage(state, actor, target, 1.0, { isFirstTurn: state.round === 1, isBasic: true });
+      if (isCrit && hasBranch(actor, 'stack_atk_crit')) actor.critAtkStacks = Math.min(5, actor.critAtkStacks + 1);
+      if (isCrit && hasBranch(actor, 'crit_gauge')) actor.gauge += 300;
+
+      applyDamage(state, actor, target, damage);
+      actor.fury = Math.min(100, actor.fury + 35);
+      target.fury = Math.min(100, target.fury + 20);
+
+      const hitBurn = getEffectVal(actor, 'hit_burn');
+      if (hitBurn > 0) tryApplyStatus(state, actor, target, 'burn', hitBurn);
+
+      handleOnHitEffects(state, actor, target, damage);
+      const entry: BattleLogEntry = {
+        round: state.round,
+        actorUid: actor.uid,
+        targetUid: target.uid,
+        actorName: actor.name,
+        damage,
+        isCrit,
+        message: `${actor.name} → ${target.name} 일반 공격 (${damage}${isCrit ? ' 치명타!' : ''})`,
+        type: 'attack',
+      };
+      state.logs.push(entry);
+      state.lastEvent = entry;
+    }
+  }
+
+  return checkEnd(state);
+}
+
+const attackerOr = (u: BattleUnit) => u;
+
+function handleOnHitEffects(state: BattleState, attacker: BattleUnit, defender: BattleUnit, damage: number) {
+  let reflectRate = (getEffectVal(defender, 'thorns') + defender.tacticReflectPct) / 100;
+  if ((defender.activeSets.ironwall ?? 0) >= 4) reflectRate += 0.25;
+  if (defender.statuses.some((s) => s.type === 'reflect')) reflectRate += 0.3;
+  if (defender.isBoss && state.bossGimmick === 'blood_reflect') reflectRate += 0.5;
+  if (reflectRate > 0 && attacker.alive) {
+    const reflected = Math.max(1, Math.round(damage * reflectRate));
+    applyDamage(state, null, attacker, reflected);
+    state.logs.push({ round: state.round, actorName: defender.name, message: `[반사] ${defender.name} → ${attacker.name} ${reflected} 반사 피해!`, type: 'gimmick' });
+  }
+  const burnBack = getEffectVal(defender, 'hit_attacker_burn');
+  if (burnBack > 0 && attacker.alive) tryApplyStatus(state, defender, attacker, 'burn', burnBack);
+
+  // 빙결 4세트: 피격 시 공격자 속도 -20% & 15% 확률 기절
+  if ((defender.activeSets.frost ?? 0) >= 4 && attacker.alive) {
+    attacker.frostSlowDebuff = true;
+    tryApplyStatus(state, defender, attacker, 'stun', 15, 1);
+  }
+}
+
+function checkEnd(state: BattleState): BattleState {
+  if (!state.units.some((u) => u.alive && u.team === 'enemy')) state.status = 'victory';
+  else if (!state.units.some((u) => u.alive && u.team === 'ally')) state.status = 'defeat';
+  return state;
+}
+
+export function runFullBattle(initialState: BattleState, maxSteps = 200): BattleState {
+  let cur = initialState;
+  for (let i = 0; i < maxSteps && cur.status === 'ongoing'; i++) cur = stepBattleTurn(cur);
+  if (cur.status === 'ongoing') {
+    cur.status = 'defeat';
+    cur.logs.push({ round: cur.round, actorName: '전령', message: '최대 턴 초과로 전투가 종료되었습니다.', type: 'system' });
+  }
+  return cur;
+}
