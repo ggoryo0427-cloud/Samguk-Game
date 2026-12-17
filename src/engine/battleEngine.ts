@@ -1,5 +1,7 @@
 import type {
+  CitadelState,
   GeneralGrade,
+  TacticsState,
   GeneralMaster,
   ItemGrade,
   ItemMaster,
@@ -11,6 +13,7 @@ import type {
   UserGeneral,
   UserItem,
 } from '../types/game';
+import { evaluatePartySynergies, type EvaluatedSynergy } from './progressionSystem';
 
 export type DecreeId =
   | 'enemy_atk_up'
@@ -58,6 +61,12 @@ export interface BattleUnit {
   surviveUsed: boolean;
   veteranStacks: number;
   critAtkStacks: number;
+  synergyLifestealPct: number;
+  synergyRegenPct: number;
+  synergyOldTimerPct: number;
+  tacticBackBonusPct: number;
+  tacticReflectPct: number;
+  tacticDotBonusPct: number;
   hitImmuneCharges: number;
   frostSlowDebuff: boolean;
 }
@@ -189,8 +198,15 @@ export function createBattleState(params: {
   regionId: RegionId;
   bossGimmick?: NodeMaster['bossGimmick'];
   decrees: DecreeId[];
+  allyCitadel?: CitadelState;
+  allyTactics?: TacticsState;
 }): BattleState {
   const buildUnits = (list: UnitSetupInput[], team: 'ally' | 'enemy'): BattleUnit[] => {
+    const teamMasters = list.slice(0, 5).map((x) => x.master);
+    const activeSyns: EvaluatedSynergy[] = evaluatePartySynergies(teamMasters).filter((s) => s.tier >= 2);
+    const synTier = (tag: string) => activeSyns.find((s) => s.tag === tag)?.tier ?? 0;
+    const cit = team === 'ally' ? params.allyCitadel : undefined;
+    const tac = team === 'ally' ? params.allyTactics : undefined;
     const rawUnits = list.slice(0, 5).map((input, idx) => {
       const { stats, activeSets, itemEffects } = calculateUnitStats(
         input.master,
@@ -249,6 +265,81 @@ export function createBattleState(params: {
         ((activeSets.gale ?? 0) >= 4 ? 300 : 0) +
         itemEffects.filter((e) => e.key === 'first_turn_boost').reduce((s, e) => s + e.value * 10, 0);
 
+      // 본성 병영(공/체 영구 보너스)
+      if (cit && cit.barracksLv > 0) {
+        stats.atk = Math.round(stats.atk * (1 + cit.barracksLv * 0.05));
+        stats.hp = Math.round(stats.hp * (1 + cit.barracksLv * 0.05));
+      }
+
+      // 병법서 3갈래 효과
+      let tacticStartGauge = 0;
+      let tacticStartShield = 0;
+      let tacticStartFury = 0;
+      let tacticBackBonusPct = 0;
+      let tacticReflectPct = 0;
+      let tacticDotBonusPct = 0;
+      if (tac) {
+        if (tac.galeLv > 0) {
+          tacticStartGauge += tac.galeLv * 35;
+          stats.spd += tac.galeLv * 4;
+          tacticBackBonusPct += tac.galeLv * 5;
+        }
+        if (tac.ironLv > 0) {
+          if (position === 'front') stats.def = Math.round(stats.def * (1 + tac.ironLv * 0.07));
+          tacticStartShield += Math.round((stats.hp * tac.ironLv * 4) / 100);
+          tacticReflectPct += tac.ironLv * 3;
+        }
+        if (tac.flameLv > 0) {
+          tacticDotBonusPct += tac.flameLv * 10;
+          stats.effHit += tac.flameLv * 5;
+          tacticStartFury += tac.flameLv * 7;
+        }
+      }
+
+      // 8대 장수 태그 시너지
+      let synShield = 0;
+      let synFury = 0;
+      let synLifesteal = 0;
+      let synRegen = 0;
+      let synOldTimer = 0;
+      if (synTier('의리') > 0) {
+        const t3 = synTier('의리') === 3;
+        synShield += Math.round(stats.hp * (t3 ? 0.2 : 0.1));
+        stats.def = Math.round(stats.def * (t3 ? 1.16 : 1.08));
+      }
+      if (synTier('지략') > 0) {
+        const t3 = synTier('지략') === 3;
+        synFury += t3 ? 35 : 15;
+        stats.effHit += t3 ? 30 : 15;
+      }
+      if (synTier('광기') > 0) {
+        const t3 = synTier('광기') === 3;
+        stats.critDmg += t3 ? 40 : 20;
+        synLifesteal += t3 ? 10 : 5;
+      }
+      if (synTier('야심') > 0) {
+        const t3 = synTier('야심') === 3;
+        stats.atk = Math.round(stats.atk * (t3 ? 1.2 : 1.1));
+      }
+      if (synTier('풍류') > 0) {
+        const t3 = synTier('풍류') === 3;
+        stats.spd += t3 ? 16 : 8;
+        stats.critRate += t3 ? 16 : 8;
+      }
+      if (synTier('노장') > 0) {
+        synOldTimer = synTier('노장') === 3 ? 7 : 4;
+      }
+      if (synTier('기인') > 0) {
+        const t3 = synTier('기인') === 3;
+        stats.effHit += t3 ? 30 : 15;
+        stats.effRes += t3 ? 30 : 15;
+      }
+      if (synTier('대식가') > 0) {
+        const t3 = synTier('대식가') === 3;
+        stats.hp = Math.round(stats.hp * (t3 ? 1.24 : 1.12));
+        synRegen += t3 ? 6 : 3;
+      }
+
       return {
         uid: input.uid,
         masterId: input.master.id,
@@ -264,9 +355,9 @@ export function createBattleState(params: {
         stats,
         maxHp: stats.hp,
         currentHp: stats.hp,
-        shield: envShield + (startShieldPct > 0 ? Math.round((stats.hp * startShieldPct) / 100) : 0),
-        gauge: startGaugeBonus,
-        fury: 0,
+        shield: envShield + tacticStartShield + synShield + (startShieldPct > 0 ? Math.round((stats.hp * startShieldPct) / 100) : 0),
+        gauge: startGaugeBonus + tacticStartGauge,
+        fury: Math.min(100, tacticStartFury + synFury),
         alive: true,
         activeSets,
         itemEffects,
@@ -275,6 +366,12 @@ export function createBattleState(params: {
         surviveUsed: false,
         veteranStacks: 0,
         critAtkStacks: 0,
+        synergyLifestealPct: synLifesteal,
+        synergyRegenPct: synRegen,
+        synergyOldTimerPct: synOldTimer,
+        tacticBackBonusPct,
+        tacticReflectPct,
+        tacticDotBonusPct,
         hitImmuneCharges: activeBranchKeys.includes('hit_immune') ? 2 : 0,
         frostSlowDebuff: false,
       };
@@ -321,7 +418,7 @@ const getEffectiveSpd = (u: BattleUnit) => {
 };
 const getEffectiveAtk = (u: BattleUnit) => {
   const berserkBonus = (u.activeSets.berserk ?? 0) >= 4 ? ((1 - u.currentHp / u.maxHp) * 0.8) : 0;
-  return Math.round(u.stats.atk * (1 + u.veteranStacks * 0.08 + u.critAtkStacks * 0.1 + berserkBonus));
+  return Math.round(u.stats.atk * (1 + u.veteranStacks * (0.08 + u.synergyOldTimerPct / 100) + u.critAtkStacks * 0.1 + berserkBonus));
 };
 const getEffectiveDef = (u: BattleUnit) =>
   Math.round(u.stats.def * (1 + u.veteranStacks * 0.08) * (u.statuses.some((s) => s.type === 'def_down') ? 0.7 : 1));
@@ -371,6 +468,7 @@ function computeDamage(
   if (hasBranch(attacker, 'spd_diff_dmg') && getEffectiveSpd(attacker) > getEffectiveSpd(defender)) condMult += 0.3;
   if (hasBranch(attacker, 'dmg_vs_debuff') && defender.statuses.length > 0) condMult += 0.35;
   if (hasBranch(attacker, 'dot_bonus_dmg') && defender.statuses.some((s) => s.type === 'burn' || s.type === 'poison')) condMult += 0.5;
+  if (defender.position === 'back' && attacker.tacticBackBonusPct > 0) condMult += attacker.tacticBackBonusPct / 100;
 
   const dmgRed = getEffectVal(defender, 'dmg_reduction');
   const redMult = Math.max(0.5, 1 - dmgRed / 100);
@@ -406,7 +504,7 @@ function applyDamage(state: BattleState, attacker: BattleUnit | null, target: Ba
   if (attacker?.team === 'ally') state.totalAllyDamage += amount;
 
   if (attacker && attacker.alive) {
-    const lsPct = getEffectVal(attacker, 'lifesteal') + (hasBranch(attacker, 'lifesteal') ? 25 : 0);
+    const lsPct = getEffectVal(attacker, 'lifesteal') + (hasBranch(attacker, 'lifesteal') ? 25 : 0) + attacker.synergyLifestealPct;
     if (lsPct > 0) {
       attacker.currentHp = Math.min(attacker.maxHp, attacker.currentHp + Math.round((amount * lsPct) / 100));
     }
@@ -485,7 +583,7 @@ export function stepBattleTurn(prev: BattleState): BattleState {
       return state;
     }
     for (const u of state.units.filter((x) => x.alive)) {
-      if ((u.activeSets.veteran ?? 0) >= 4) u.veteranStacks = Math.min(10, u.veteranStacks + 1);
+      if ((u.activeSets.veteran ?? 0) >= 4 || u.synergyOldTimerPct > 0) u.veteranStacks = Math.min(10, u.veteranStacks + 1);
       // 남만 독늪: 매 라운드 전체 독 피해 4%
       if (state.regionId === 'nanman_swamp') {
         applyDamage(state, null, u, Math.max(1, Math.round(u.maxHp * 0.04)));
@@ -504,7 +602,7 @@ export function stepBattleTurn(prev: BattleState): BattleState {
     }
   }
 
-  const regenPct = (hasBranch(actor, 'regen_turn') ? 12 : 0) + getEffectVal(actor, 'turn_heal');
+  const regenPct = (hasBranch(actor, 'regen_turn') ? 12 : 0) + getEffectVal(actor, 'turn_heal') + actor.synergyRegenPct;
   if (regenPct > 0 && actor.currentHp < actor.maxHp) {
     actor.currentHp = Math.min(actor.maxHp, actor.currentHp + Math.round((actor.maxHp * regenPct) / 100));
   }
@@ -589,8 +687,9 @@ export function stepBattleTurn(prev: BattleState): BattleState {
 
         if (skill.status && skill.status !== 'shield') {
           const applied = tryApplyStatus(state, actor, target, skill.status, skill.statusChance ?? 60);
-          if (applied && (skill.status === 'burn' || skill.status === 'poison') && flameMult > 1) {
-            target.statuses[target.statuses.length - 1].sourceAtk = Math.round(getEffectiveAtk(actor) * flameMult);
+          if (applied && (skill.status === 'burn' || skill.status === 'poison')) {
+            const dotMult = flameMult * (1 + actor.tacticDotBonusPct / 100);
+            if (dotMult > 1) target.statuses[target.statuses.length - 1].sourceAtk = Math.round(getEffectiveAtk(actor) * dotMult);
           }
         }
         handleOnHitEffects(state, actor, target, damage);
@@ -655,7 +754,7 @@ export function stepBattleTurn(prev: BattleState): BattleState {
 const attackerOr = (u: BattleUnit) => u;
 
 function handleOnHitEffects(state: BattleState, attacker: BattleUnit, defender: BattleUnit, damage: number) {
-  let reflectRate = getEffectVal(defender, 'thorns') / 100;
+  let reflectRate = (getEffectVal(defender, 'thorns') + defender.tacticReflectPct) / 100;
   if ((defender.activeSets.ironwall ?? 0) >= 4) reflectRate += 0.25;
   if (defender.statuses.some((s) => s.type === 'reflect')) reflectRate += 0.3;
   if (defender.isBoss && state.bossGimmick === 'blood_reflect') reflectRate += 0.5;

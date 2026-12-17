@@ -108,6 +108,8 @@ export function rollBattleRewards(params: {
   allItems: ItemMaster[];
   allGenerals: GeneralMaster[];
   isBountifulRegion?: boolean;
+  warRoomBonusPct?: number;
+  forgeGoldBonus?: number;
 }): BattleDropResult {
   const risk = calculateRiskLevel(params.decrees);
   const rates =
@@ -117,7 +119,7 @@ export function rollBattleRewards(params: {
     risk >= 1  ? { common: 48, rare: 38, epic: 12, legendary: 2, goldOption: 5 } :
                  { common: 65, rare: 30, epic: 5, legendary: 0, goldOption: 2 };
 
-  const rewardMult = (1 + 0.25 * params.node.tier) * (1 + 0.18 * risk);
+  const rewardMult = (1 + 0.25 * params.node.tier) * (1 + 0.18 * risk) * (1 + (params.warRoomBonusPct ?? 0) / 100);
   const bossBonus = params.node.type === 'boss' ? 1.5 : 1.0;
 
   const gold = Math.round(520 * rewardMult * bossBonus);
@@ -137,7 +139,7 @@ export function rollBattleRewards(params: {
       r < rates.legendary ? 'LEGENDARY' :
       r < rates.legendary + rates.epic ? 'EPIC' :
       r < rates.legendary + rates.epic + rates.rare ? 'RARE' : 'COMMON';
-    droppedItems.push(createItemInstance(master, grade, rates.goldOption));
+    droppedItems.push(createItemInstance(master, grade, rates.goldOption + (params.forgeGoldBonus ?? 0)));
   }
 
   let capturedGeneral: BattleDropResult['capturedGeneral'];

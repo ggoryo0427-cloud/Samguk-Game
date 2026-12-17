@@ -16,6 +16,7 @@ export interface PlayerResources {
   promoteStone: number;
   reforgeStone: number;
   universalShards: number;
+  tacticsPoints: number;
 }
 
 export const GENERAL_GRADES: GeneralGrade[] = ['N', 'R', 'SR', 'SSR', 'UR'];
@@ -34,7 +35,6 @@ export const STEP_COSTS: Record<number, Record<1 | 2, { enhanceStone: number; go
   4: { 1: { enhanceStone: 80, gold: 25000 }, 2: { enhanceStone: 100, gold: 40000 } },
 };
 
-/** 모든 120명 장수 공통 승급 비용 (누구나 N -> R -> SR -> SSR -> UR 가능) */
 export const GENERAL_PROMOTE_COSTS: Record<number, { promoteStone: number; shards: number }> = {
   0: { promoteStone: 5, shards: 20 },
   1: { promoteStone: 12, shards: 35 },
@@ -49,7 +49,6 @@ export const ITEM_PROMOTE_COSTS: Record<number, { promoteStone: number; fodderCo
   3: { promoteStone: 60, fodderCount: 4 },
 };
 
-/** 중복 획득 시 해당 뽑기 등급 기준 조각 지급량 */
 export const DUPLICATE_SHARDS_BY_GRADE: Record<GeneralGrade, number> = {
   N: 15,
   R: 25,
@@ -59,15 +58,6 @@ export const DUPLICATE_SHARDS_BY_GRADE: Record<GeneralGrade, number> = {
 };
 
 export const HIGHER_GRADE_BONUS_SHARDS = 10;
-
-export function canPromoteGeneral(general: UserGeneral, resources: PlayerResources): boolean {
-  const gradeIdx = GENERAL_GRADES.indexOf(general.grade);
-  if (gradeIdx < 0 || gradeIdx >= GENERAL_GRADES.length - 1) return false;
-  if (general.step < 3) return false;
-  const cost = GENERAL_PROMOTE_COSTS[gradeIdx];
-  const totalAvailableShards = general.shards + resources.universalShards;
-  return resources.promoteStone >= cost.promoteStone && totalAvailableShards >= cost.shards;
-}
 
 export function upgradeGeneralStep(general: UserGeneral, resources: PlayerResources) {
   if (general.step >= 3) return { ok: false as const, error: '이미 3단계 MAX입니다. 승급하세요.' };
@@ -97,7 +87,7 @@ export function promoteGeneralGrade(general: UserGeneral, resources: PlayerResou
   if (resources.promoteStone < cost.promoteStone || resources.universalShards < needUniversal) {
     return {
       ok: false as const,
-      error: `재료 부족 (승급석 ${cost.promoteStone}, 조각 합계 ${cost.shards} 필요 · 부족한 만능 조각 ${Math.max(0, needUniversal - resources.universalShards)}개)`,
+      error: `재료 부족 (승급석 ${cost.promoteStone}, 조각 합계 ${cost.shards} 필요)`,
     };
   }
   return {
@@ -119,7 +109,6 @@ export function promoteGeneralGrade(general: UserGeneral, resources: PlayerResou
   };
 }
 
-/** UR 달성 장수의 초과 조각을 공용 만능 조각으로 1:1 전환 */
 export function convertOverflowShardsToUniversal(general: UserGeneral, resources: PlayerResources) {
   if (general.grade !== 'UR') return { ok: false as const, error: 'UR 최고 등급 장수의 초과 조각만 전환할 수 있습니다.' };
   if (general.shards <= 0) return { ok: false as const, error: '전환할 초과 조각이 없습니다.' };
@@ -132,12 +121,6 @@ export function convertOverflowShardsToUniversal(general: UserGeneral, resources
   };
 }
 
-/**
- * 장수 획득/중복 처리 통합 함수:
- * - 미보유: 획득 등급으로 즉시 합류
- * - 보유 & 더 높은 등급 획득: 현재 장수가 즉시 그 등급으로 자동 승급(+보너스 조각 10개)
- * - 보유 & 동일/낮은 등급 획득: 등급별 조각 지급 (UR인 경우 만능 조각으로 자동 전환)
- */
 export function mergeGeneralAcquisition(params: {
   generals: UserGeneral[];
   resources: PlayerResources;
@@ -240,16 +223,17 @@ export function mergeGeneralAcquisition(params: {
   };
 }
 
-export function upgradeItemStep(item: UserItem, resources: PlayerResources) {
+export function upgradeItemStep(item: UserItem, resources: PlayerResources, forgeDiscountPct = 0) {
   if (item.step >= 3) return { ok: false as const, error: '이미 3단계 MAX입니다. 승급하세요.' };
-  const cost = STEP_COSTS[ITEM_GRADES.indexOf(item.grade)][item.step as 1 | 2];
-  if (resources.enhanceStone < cost.enhanceStone || resources.gold < cost.gold) {
-    return { ok: false as const, error: `재료 부족 (강화석 ${cost.enhanceStone}, 금화 ${cost.gold} 필요)` };
+  const rawCost = STEP_COSTS[ITEM_GRADES.indexOf(item.grade)][item.step as 1 | 2];
+  const goldCost = Math.max(100, Math.round(rawCost.gold * (1 - forgeDiscountPct / 100)));
+  if (resources.enhanceStone < rawCost.enhanceStone || resources.gold < goldCost) {
+    return { ok: false as const, error: `재료 부족 (강화석 ${rawCost.enhanceStone}, 금화 ${goldCost} 필요)` };
   }
   return {
     ok: true as const,
     item: { ...item, step: (item.step + 1) as StepLevel },
-    resources: { ...resources, enhanceStone: resources.enhanceStone - cost.enhanceStone, gold: resources.gold - cost.gold },
+    resources: { ...resources, enhanceStone: resources.enhanceStone - rawCost.enhanceStone, gold: resources.gold - goldCost },
   };
 }
 
@@ -258,8 +242,9 @@ export function promoteItemGrade(params: {
   fodderItems: UserItem[];
   itemMasters: Record<string, ItemMaster>;
   resources: PlayerResources;
+  forgeGoldBonus?: number;
 }) {
-  const { targetItem, fodderItems, itemMasters, resources } = params;
+  const { targetItem, fodderItems, itemMasters, resources, forgeGoldBonus = 0 } = params;
   const gradeIdx = ITEM_GRADES.indexOf(targetItem.grade);
   if (gradeIdx >= ITEM_GRADES.length - 1) return { ok: false as const, error: '이미 신화 등급입니다.' };
   if (targetItem.step < 3) return { ok: false as const, error: '3단계를 먼저 채워야 승급할 수 있습니다.' };
@@ -269,7 +254,7 @@ export function promoteItemGrade(params: {
   if (valid.length < cost.fodderCount) return { ok: false as const, error: `동일 부위 미장착 재료 ${cost.fodderCount}개 필요` };
   if (resources.promoteStone < cost.promoteStone) return { ok: false as const, error: `승급석 ${cost.promoteStone}개 필요` };
 
-  const newSub = rollSubstat(8 + gradeIdx * 5, targetItem.substats.map((s) => s.stat));
+  const newSub = rollSubstat(8 + gradeIdx * 5 + forgeGoldBonus, targetItem.substats.map((s) => s.stat));
   return {
     ok: true as const,
     item: { ...targetItem, grade: ITEM_GRADES[gradeIdx + 1], step: 1 as StepLevel, substats: [...targetItem.substats, newSub] },

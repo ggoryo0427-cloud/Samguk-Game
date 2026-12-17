@@ -48,7 +48,6 @@ export interface BranchOption {
   value: number;
 }
 
-/** 모든 장수는 고정 등급이 없으며, 획득 등급과 무관하게 N -> R -> SR -> SSR -> UR 승급 가능 */
 export interface GeneralMaster {
   id: string;
   name: string;
@@ -143,21 +142,6 @@ export interface DispatchSlot {
   startedAt: number;
 }
 
-export interface TradeOffer {
-  id: string;
-  sellerNickname: string;
-  isMine: boolean;
-  offerType: 'item' | 'shards';
-  itemMasterId?: string;
-  itemGrade?: ItemGrade;
-  itemUid?: string;
-  generalMasterId?: string;
-  shardCount?: number;
-  wantGold: number;
-  status: 'open' | 'completed';
-  createdAt: number;
-}
-
 export interface SummonResultEntry {
   id: string;
   masterId: string;
@@ -169,4 +153,65 @@ export interface SummonResultEntry {
   outcome: 'new' | 'grade_up' | 'shards' | 'universal_shards';
   previousGrade?: GeneralGrade;
   shardsGained: number;
+}
+
+export type CitadelBuildingKey = 'mintLv' | 'barracksLv' | 'forgeLv' | 'warRoomLv';
+
+export interface CitadelState {
+  mintLv: number;
+  barracksLv: number;
+  forgeLv: number;
+  warRoomLv: number;
+  lastMintClaimAt: number;
+}
+
+export type TacticKey = 'galeLv' | 'ironLv' | 'flameLv';
+
+export interface TacticsState {
+  galeLv: number;
+  ironLv: number;
+  flameLv: number;
+}
+
+export type DailyMissionId = 'win_battles' | 'upgrade_item' | 'pvp_duel';
+
+export interface DailyQuestState {
+  dateKey: string;
+  progress: Record<DailyMissionId, number>;
+  claimed: Record<DailyMissionId, boolean>;
+}
+
+export interface RegionRecord {
+  risk: number;
+  rounds: number;
+  updatedAt: number;
+}
+
+export interface RemoteDeckUnit {
+  masterId: string;
+  grade: GeneralGrade;
+  step: StepLevel;
+  srBranchId?: string;
+  urBranchId?: string;
+}
+
+export interface RemotePlayerProfile {
+  id: string;
+  nickname: string;
+  isBot?: boolean;
+  power: number;
+  pvpPoints: number;
+  pvpWins: number;
+  pvpLosses: number;
+  towerFloor: number;
+  deck: RemoteDeckUnit[];
+  regionRecords: Partial<Record<RegionId, RegionRecord>>;
+  updatedAt: number;
+}
+
+export interface RemoteRaidEntry {
+  userId: string;
+  nickname: string;
+  maxDamage: number;
+  isBot?: boolean;
 }

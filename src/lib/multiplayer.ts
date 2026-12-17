@@ -1,4 +1,5 @@
 import { isSupabaseConfigured, supabase } from './supabase';
+import type { RegionId, RegionRecord, RemoteDeckUnit, RemotePlayerProfile, RemoteRaidEntry } from '../types/game';
 
 export interface SimpleAuthResult {
   ok: boolean;
@@ -6,6 +7,14 @@ export interface SimpleAuthResult {
   nickname: string;
   mode: 'supabase' | 'local';
   message: string;
+}
+
+export function getCurrentWeekId(): string {
+  const d = new Date();
+  const jan1 = new Date(d.getFullYear(), 0, 1);
+  const days = Math.floor((d.getTime() - jan1.getTime()) / 86400000);
+  const week = Math.ceil((days + jan1.getDay() + 1) / 7);
+  return `${d.getFullYear()}-W${String(week).padStart(2, '0')}`;
 }
 
 async function hashPin(pin: string): Promise<string> {
@@ -16,7 +25,6 @@ async function hashPin(pin: string): Promise<string> {
     .join('');
 }
 
-/** 닉네임 + 4자리 PIN 초간단 사내 로그인 (Supabase 미설정 시 로컬 자동 전환) */
 export async function loginWithNicknamePin(nickname: string, pin: string): Promise<SimpleAuthResult> {
   const cleanName = nickname.trim();
   if (cleanName.length < 2 || !/^\d{4}$/.test(pin)) {
@@ -30,7 +38,7 @@ export async function loginWithNicknamePin(nickname: string, pin: string): Promi
       userId: `local_${cleanName}`,
       nickname: cleanName,
       mode: 'local',
-      message: `${cleanName}님(로컬 모드)으로 입장했습니다. (Vercel 환경 변수 설정 시 실서버 연동)`,
+      message: `${cleanName}님(로컬 모드)으로 입장했습니다.`,
     };
   }
 
@@ -65,7 +73,125 @@ export async function loginWithNicknamePin(nickname: string, pin: string): Promi
   return { ok: true, userId: created.id, nickname: created.nickname, mode: 'supabase', message: `${created.nickname}님 사내 서버 신규 등록 완료!` };
 }
 
-/** 실시간 득템 전광판 기록 전송 */
+/** 내 방어 덱 · 전투력 · 비무 점수 · 시련의 탑 · 8대 권역 태수 기록을 users.defense_deck JSONB에 동기화 */
+export async function syncUserSnapshot(
+  userId: string | undefined,
+  snapshot: {
+    power: number;
+    pvpPoints: number;
+    pvpWins: number;
+    pvpLosses: number;
+    towerFloor: number;
+    deck: RemoteDeckUnit[];
+    regionRecords: Partial<Record<RegionId, RegionRecord>>;
+  }
+): Promise<void> {
+  const client = supabase;
+  if (!isSupabaseConfigured || !client || !userId || userId.startsWith('local_')) return;
+  await client
+    .from('users')
+    .update({
+      defense_deck: { ...snapshot, updatedAt: Date.now() },
+    })
+    .eq('id', userId);
+}
+
+/** 실제 가입된 전체 사내 동료 프로필 & PvP 랭킹 불러오기 */
+export async function fetchAllColleagueProfiles(): Promise<RemotePlayerProfile[]> {
+  const client = supabase;
+  if (!isSupabaseConfigured || !client) return [];
+  const { data, error } = await client
+    .from('users')
+    .select('id, nickname, defense_deck');
+
+  if (error || !data) return [];
+
+  const list: RemotePlayerProfile[] = [];
+  for (const row of data) {
+    const raw = row.defense_deck as Partial<RemotePlayerProfile> | null;
+    if (!raw || !Array.isArray(raw.deck) || raw.deck.length === 0) continue;
+    list.push({
+      id: row.id as string,
+      nickname: row.nickname as string,
+      isBot: false,
+      power: typeof raw.power === 'number' ? raw.power : 3000,
+      pvpPoints: typeof raw.pvpPoints === 'number' ? raw.pvpPoints : 1000,
+      pvpWins: typeof raw.pvpWins === 'number' ? raw.pvpWins : 0,
+      pvpLosses: typeof raw.pvpLosses === 'number' ? raw.pvpLosses : 0,
+      towerFloor: typeof raw.towerFloor === 'number' ? raw.towerFloor : 0,
+      deck: raw.deck,
+      regionRecords: raw.regionRecords ?? {},
+      updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : Date.now(),
+    });
+  }
+  return list.sort((a, b) => b.pvpPoints - a.pvpPoints || b.power - a.power);
+}
+
+/** 주간 레이드 최고 기록 서버 저장 */
+export async function syncRaidDamage(
+  userId: string | undefined,
+  stageLevel: number,
+  maxDamage: number,
+  deck: RemoteDeckUnit[]
+): Promise<void> {
+  const client = supabase;
+  if (!isSupabaseConfigured || !client || !userId || userId.startsWith('local_')) return;
+  await client.from('raid_records').upsert(
+    {
+      week_id: getCurrentWeekId(),
+      stage_level: stageLevel,
+      user_id: userId,
+      max_damage: maxDamage,
+      used_deck_snapshot: deck,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'week_id,stage_level,user_id' }
+  );
+}
+
+/** 주간 레이드 실서버 딜량 랭킹 불러오기 */
+export async function fetchRaidLeaderboard(stageLevel: number): Promise<RemoteRaidEntry[]> {
+  const client = supabase;
+  if (!isSupabaseConfigured || !client) return [];
+
+  const [{ data: recs }, { data: users }] = await Promise.all([
+    client
+      .from('raid_records')
+      .select('user_id, max_damage')
+      .eq('week_id', getCurrentWeekId())
+      .eq('stage_level', stageLevel),
+    client.from('users').select('id, nickname'),
+  ]);
+
+  if (!recs) return [];
+  const nameMap = new Map<string, string>((users ?? []).map((u) => [u.id as string, u.nickname as string]));
+
+  return recs
+    .map((r) => ({
+      userId: r.user_id as string,
+      nickname: nameMap.get(r.user_id as string) ?? '사내군주',
+      maxDamage: Number(r.max_damage ?? 0),
+      isBot: false,
+    }))
+    .sort((a, b) => b.maxDamage - a.maxDamage);
+}
+
+/** 최근 전광판 12개 불러오기 */
+export async function fetchRecentActivityFeed(): Promise<string[]> {
+  const client = supabase;
+  if (!isSupabaseConfigured || !client) return [];
+  const { data } = await client
+    .from('activity_feed')
+    .select('summary')
+    .order('created_at', { ascending: false })
+    .limit(12);
+
+  if (!data) return [];
+  return data
+    .map((r) => (r.summary as { text?: string } | null)?.text)
+    .filter((t): t is string => Boolean(t));
+}
+
 export async function pushActivityFeed(userId: string | undefined, text: string): Promise<void> {
   const client = supabase;
   if (!isSupabaseConfigured || !client || !userId || userId.startsWith('local_')) return;
@@ -76,7 +202,6 @@ export async function pushActivityFeed(userId: string | undefined, text: string)
   });
 }
 
-/** 실시간 전광판 구독 */
 export function subscribeActivityFeed(onNewFeed: (text: string) => void): () => void {
   const client = supabase;
   if (!isSupabaseConfigured || !client) return () => {};
