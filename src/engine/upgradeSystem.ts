@@ -17,6 +17,8 @@ export interface PlayerResources {
   reforgeStone: number;
   universalShards: number;
   tacticsPoints: number;
+  gemDust: number;
+  relicShards: number;
 }
 
 export const GENERAL_GRADES: GeneralGrade[] = ['N', 'R', 'SR', 'SSR', 'UR'];

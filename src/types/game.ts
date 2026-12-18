@@ -195,11 +195,49 @@ export interface RemoteDeckUnit {
   urBranchId?: string;
 }
 
+// ── v8 5대 전투력 파이프라인 타입
+export type GemType = 'atk' | 'hp' | 'def' | 'spd' | 'crit';
+export type GemTier = 1 | 2 | 3 | 4 | 5;
+
+export interface UserGem {
+  uid: string;
+  type: GemType;
+  tier: GemTier;
+}
+
+export type RelicId = 'imperial_seal' | 'azure_dragon' | 'vermilion_bird' | 'black_tortoise' | 'white_tiger' | 'taiping_scroll';
+
+export type DungeonId = 'gold_convoy' | 'gem_mine' | 'ancient_ruins' | 'tactics_academy';
+
+export interface PowerBreakdown {
+  total: number;
+  generals: number;
+  equipmentAndGems: number;
+  codexAndBonds: number;
+  relics: number;
+  officeAndCitadel: number;
+  tactics: number;
+}
+
+export interface AccountBuffs {
+  atkPct: number;
+  hpPct: number;
+  defPct: number;
+  flatAtk: number;
+  flatHp: number;
+  flatDef: number;
+  flatSpd: number;
+  flatCritRate: number;
+  flatCritDmg: number;
+}
+
 export interface RemotePlayerProfile {
   id: string;
   nickname: string;
   isBot?: boolean;
+  officeRank: number;
   power: number;
+  powerBreakdown?: PowerBreakdown;
   pvpPoints: number;
   pvpWins: number;
   pvpLosses: number;

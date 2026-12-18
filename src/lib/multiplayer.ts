@@ -1,5 +1,5 @@
 import { isSupabaseConfigured, supabase } from './supabase';
-import type { RegionId, RegionRecord, RemoteDeckUnit, RemotePlayerProfile, RemoteRaidEntry } from '../types/game';
+import type { PowerBreakdown, RegionId, RegionRecord, RemoteDeckUnit, RemotePlayerProfile, RemoteRaidEntry } from '../types/game';
 
 export interface SimpleAuthResult {
   ok: boolean;
@@ -77,7 +77,9 @@ export async function loginWithNicknamePin(nickname: string, pin: string): Promi
 export async function syncUserSnapshot(
   userId: string | undefined,
   snapshot: {
+    officeRank: number;
     power: number;
+    powerBreakdown: PowerBreakdown;
     pvpPoints: number;
     pvpWins: number;
     pvpLosses: number;
@@ -114,7 +116,9 @@ export async function fetchAllColleagueProfiles(): Promise<RemotePlayerProfile[]
       id: row.id as string,
       nickname: row.nickname as string,
       isBot: false,
+      officeRank: typeof raw.officeRank === 'number' ? raw.officeRank : 0,
       power: typeof raw.power === 'number' ? raw.power : 3000,
+      powerBreakdown: raw.powerBreakdown,
       pvpPoints: typeof raw.pvpPoints === 'number' ? raw.pvpPoints : 1000,
       pvpWins: typeof raw.pvpWins === 'number' ? raw.pvpWins : 0,
       pvpLosses: typeof raw.pvpLosses === 'number' ? raw.pvpLosses : 0,

@@ -1,4 +1,5 @@
 import type {
+  AccountBuffs,
   CitadelState,
   GeneralGrade,
   TacticsState,
@@ -200,6 +201,7 @@ export function createBattleState(params: {
   decrees: DecreeId[];
   allyCitadel?: CitadelState;
   allyTactics?: TacticsState;
+  allyAccountBuffs?: AccountBuffs;
 }): BattleState {
   const buildUnits = (list: UnitSetupInput[], team: 'ally' | 'enemy'): BattleUnit[] => {
     const teamMasters = list.slice(0, 5).map((x) => x.master);
@@ -207,6 +209,7 @@ export function createBattleState(params: {
     const synTier = (tag: string) => activeSyns.find((s) => s.tag === tag)?.tier ?? 0;
     const cit = team === 'ally' ? params.allyCitadel : undefined;
     const tac = team === 'ally' ? params.allyTactics : undefined;
+    const acc = team === 'ally' ? params.allyAccountBuffs : undefined;
     const rawUnits = list.slice(0, 5).map((input, idx) => {
       const { stats, activeSets, itemEffects } = calculateUnitStats(
         input.master,
@@ -264,6 +267,16 @@ export function createBattleState(params: {
       const startGaugeBonus =
         ((activeSets.gale ?? 0) >= 4 ? 300 : 0) +
         itemEffects.filter((e) => e.key === 'first_turn_boost').reduce((s, e) => s + e.value * 10, 0);
+
+      // 계정 영구 내실(도감·인연·보옥·천하신기·관직) 실전 적용
+      if (acc) {
+        stats.atk = Math.round((stats.atk + acc.flatAtk) * (1 + acc.atkPct / 100));
+        stats.hp = Math.round((stats.hp + acc.flatHp) * (1 + acc.hpPct / 100));
+        stats.def = Math.round((stats.def + acc.flatDef) * (1 + acc.defPct / 100));
+        stats.spd += acc.flatSpd;
+        stats.critRate = Math.min(100, stats.critRate + acc.flatCritRate);
+        stats.critDmg += acc.flatCritDmg;
+      }
 
       // 본성 병영(공/체 영구 보너스)
       if (cit && cit.barracksLv > 0) {

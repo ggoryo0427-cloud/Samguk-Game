@@ -9,12 +9,17 @@ import type {
   DailyMissionId,
   DailyQuestState,
   DispatchSlot,
+  DungeonId,
+  GemTier,
+  GemType,
   GeneralMaster,
   ItemMaster,
   NodeMaster,
+  PowerBreakdown,
   RegionEnv,
   RegionId,
   RegionRecord,
+  RelicId,
   RemoteDeckUnit,
   RemotePlayerProfile,
   RemoteRaidEntry,
@@ -22,10 +27,11 @@ import type {
   SummonResultEntry,
   TacticKey,
   TacticsState,
+  UserGem,
   UserGeneral,
   UserItem,
 } from '../types/game';
-import { calculateUnitStats, createBattleState, type BattleState, type DecreeId, type UnitSetupInput } from '../engine/battleEngine';
+import { createBattleState, type BattleState, type DecreeId, type UnitSetupInput } from '../engine/battleEngine';
 import { calculateRiskLevel, createItemInstance, rollBattleRewards, rollGachaGrade, rollTavernGrade, type BattleDropResult } from '../engine/dropSystem';
 import {
   convertOverflowShardsToUniversal,
@@ -55,6 +61,20 @@ import {
   TACTICS_META,
 } from '../engine/progressionSystem';
 import {
+  computeAccountBuffs,
+  computePowerBreakdown,
+  GEM_CRAFT_DUST_COST,
+  GEM_TIER_NAME,
+  GEM_TYPE_META,
+  getGemPowerScore,
+  getOfficeMeta,
+  getRelicUpgradeCost,
+  HISTORICAL_BONDS,
+  OFFICE_RANKS,
+  RELICS_META,
+  SPECIAL_DUNGEONS,
+} from '../engine/powerSystem';
+import {
   fetchAllColleagueProfiles,
   fetchRaidLeaderboard,
   fetchRecentActivityFeed,
@@ -72,7 +92,7 @@ export const GENERAL_MAP = Object.fromEntries(GENERALS.map((g) => [g.id, g]));
 export const ITEM_MAP = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
 export const NODE_MAP = Object.fromEntries(NODES.map((n) => [n.id, n]));
 
-export type GameTab = 'map' | 'battle' | 'growth' | 'summon' | 'generals' | 'items' | 'social';
+export type GameTab = 'map' | 'battle' | 'codex' | 'relics' | 'summon' | 'roster' | 'social';
 
 export interface ActivityFeedItem {
   id: string;
@@ -97,12 +117,28 @@ const INITIAL_ITEMS: UserItem[] = [
   createItemInstance(ITEM_MAP['wp_flame_fan'], 'COMMON', 5),
 ];
 
+const INITIAL_GEMS: UserGem[] = [
+  { uid: 'gem_init_1', type: 'atk', tier: 1 },
+  { uid: 'gem_init_2', type: 'hp', tier: 1 },
+];
+
+const INITIAL_RELICS: Record<RelicId, number> = {
+  imperial_seal: 1,
+  azure_dragon: 0,
+  vermilion_bird: 0,
+  black_tortoise: 0,
+  white_tiger: 0,
+  taiping_scroll: 0,
+};
+
 const PRACTICE_BOTS: RemotePlayerProfile[] = [
   {
     id: 'bot_1',
     nickname: '연습·선봉군',
     isBot: true,
-    power: 11200,
+    officeRank: 1,
+    power: 12400,
+    powerBreakdown: { total: 12400, generals: 6200, equipmentAndGems: 2400, codexAndBonds: 1500, relics: 900, officeAndCitadel: 980, tactics: 420 },
     pvpPoints: 1020,
     pvpWins: 2,
     pvpLosses: 1,
@@ -121,7 +157,9 @@ const PRACTICE_BOTS: RemotePlayerProfile[] = [
     id: 'bot_2',
     nickname: '연습·책사군',
     isBot: true,
-    power: 16800,
+    officeRank: 3,
+    power: 21500,
+    powerBreakdown: { total: 21500, generals: 9400, equipmentAndGems: 4300, codexAndBonds: 2900, relics: 1800, officeAndCitadel: 1840, tactics: 1260 },
     pvpPoints: 1120,
     pvpWins: 5,
     pvpLosses: 2,
@@ -140,7 +178,9 @@ const PRACTICE_BOTS: RemotePlayerProfile[] = [
     id: 'bot_3',
     nickname: '연습·무쌍군',
     isBot: true,
-    power: 24500,
+    officeRank: 5,
+    power: 36800,
+    powerBreakdown: { total: 36800, generals: 14500, equipmentAndGems: 7600, codexAndBonds: 5400, relics: 4100, officeAndCitadel: 3100, tactics: 2100 },
     pvpPoints: 1260,
     pvpWins: 9,
     pvpLosses: 2,
@@ -165,6 +205,9 @@ function createFreshDailyQuest(): DailyQuestState {
   };
 }
 
+const GEM_TYPES: GemType[] = ['atk', 'hp', 'def', 'spd', 'crit'];
+const randomGemType = (): GemType => GEM_TYPES[Math.floor(Math.random() * GEM_TYPES.length)];
+
 interface GameStore {
   userId?: string;
   nickname: string;
@@ -182,17 +225,25 @@ interface GameStore {
   items: UserItem[];
   dispatches: DispatchSlot[];
   activeBattle: BattleState | null;
-  battleMode: 'node' | 'raid' | 'pvp' | 'tower';
+  battleMode: 'node' | 'raid' | 'pvp' | 'tower' | 'dungeon';
+  activeDungeon: { id: DungeonId; tier: number } | null;
   lastDrop: BattleDropResult | null;
   toast: string | null;
+  powerDelta: { amount: number; id: number } | null;
 
-  // 내정 · 병법 · 일일 군령 · 시련의 탑
+  // v8 5대 성장 파이프라인 상태
+  discoveredItemIds: string[];
+  claimedBondIds: string[];
+  gems: UserGem[];
+  equippedGemUids: string[];
+  relicLevels: Record<RelicId, number>;
+  officeRank: number;
   citadel: CitadelState;
   tactics: TacticsState;
   dailyQuests: DailyQuestState;
   towerFloor: number;
 
-  // 실서버 경쟁 (비무 · 태수 · 레이드)
+  // 실서버 경쟁
   pvpPoints: number;
   pvpWins: number;
   pvpLosses: number;
@@ -205,7 +256,7 @@ interface GameStore {
   myRaidBestDamage: number;
   feed: ActivityFeedItem[];
 
-  // 전체 장수 뽑기
+  // 소환
   pityCount: number;
   lastSummonResults: SummonResultEntry[] | null;
   summonHistory: SummonResultEntry[];
@@ -218,22 +269,30 @@ interface GameStore {
   setSelectedNode: (nodeId: string) => void;
   toggleDecree: (decree: DecreeId) => void;
   clearToast: () => void;
+  clearPowerDelta: () => void;
   clearSummonResults: () => void;
   pushExternalFeed: (text: string) => void;
 
-  // 전투력 & 서버 동기화
-  getMyPartyPower: () => number;
+  // 전투력 내역서 & 서버 동기화
+  getPowerBreakdown: () => PowerBreakdown;
   syncMyProfileToServer: () => Promise<void>;
   refreshServerLeaderboard: () => Promise<void>;
 
-  // 내정 · 병법 · 일일 군령
+  // v8 파이프라인 액션 (도감 인연 · 보옥 · 신기 · 관직 · 4대 던전 · 내정 · 병법)
+  claimAllBondRewards: () => void;
+  craftGem: () => void;
+  synthesizeGems: (type: GemType, tier: GemTier) => void;
+  toggleEquipGem: (uid: string) => void;
+  autoEquipGems: () => void;
+  upgradeRelic: (id: RelicId) => void;
+  promoteOfficeRank: () => void;
   upgradeCitadelBuilding: (key: CitadelBuildingKey) => void;
   claimMintGold: () => void;
   upgradeTactic: (key: TacticKey) => void;
   resetTactics: () => void;
   claimDailyQuest: (id: DailyMissionId) => void;
 
-  // 원클릭 자동 배치 & 수동 위치 교체
+  // 원클릭 자동 세팅 & 수동 교체
   autoOptimizeParty: () => void;
   autoEquipParty: () => void;
   autoOptimizeAll: () => void;
@@ -242,6 +301,7 @@ interface GameStore {
 
   // 전투
   startNodeBattle: () => void;
+  startDungeonBattle: (dungeonId: DungeonId, tier: number) => void;
   startTowerBattle: () => void;
   startRaidBattle: () => void;
   startPvpBattle: (target: RemotePlayerProfile) => void;
@@ -270,6 +330,44 @@ interface GameStore {
 export const useGameStore = create<GameStore>()(
   persist(
     (set, get) => {
+      const computeCurrentPower = () => {
+        const s = get();
+        return computePowerBreakdown({
+          partyUids: s.partyUids,
+          generals: s.generals,
+          items: s.items,
+          discoveredItemIds: s.discoveredItemIds,
+          equippedGemUids: s.equippedGemUids,
+          gems: s.gems,
+          relicLevels: s.relicLevels,
+          officeRank: s.officeRank,
+          citadel: s.citadel,
+          tactics: s.tactics,
+          generalMap: GENERAL_MAP,
+          itemMap: ITEM_MAP,
+        });
+      };
+
+      const notifyPowerGain = (beforePower: number) => {
+        const afterPower = computeCurrentPower().total;
+        const diff = afterPower - beforePower;
+        if (diff > 0) {
+          set({ powerDelta: { amount: diff, id: Date.now() } });
+        }
+      };
+
+      const getMyAccountBuffs = () => {
+        const s = get();
+        return computeAccountBuffs({
+          generals: s.generals,
+          discoveredItemIds: s.discoveredItemIds,
+          equippedGemUids: s.equippedGemUids,
+          gems: s.gems,
+          relicLevels: s.relicLevels,
+          officeRank: s.officeRank,
+        }).buffs;
+      };
+
       const buildAllyInputs = (): UnitSetupInput[] => {
         const { partyUids, generals, items } = get();
         return partyUids
@@ -329,16 +427,33 @@ export const useGameStore = create<GameStore>()(
         unlockedNodeIds: ['chibi_1'],
         clearedNodeIds: [],
         selectedDecrees: [],
-        resources: { gold: 18000, enhanceStone: 60, promoteStone: 18, reforgeStone: 12, universalShards: 10, tacticsPoints: 3 },
+        resources: {
+          gold: 20000,
+          enhanceStone: 60,
+          promoteStone: 18,
+          reforgeStone: 12,
+          universalShards: 10,
+          tacticsPoints: 3,
+          gemDust: 45,
+          relicShards: 25,
+        },
         generals: INITIAL_GENERALS,
         partyUids: INITIAL_GENERALS.map((g) => g.uid),
         items: INITIAL_ITEMS,
         dispatches: [],
         activeBattle: null,
         battleMode: 'node',
+        activeDungeon: null,
         lastDrop: null,
         toast: null,
+        powerDelta: null,
 
+        discoveredItemIds: Array.from(new Set(INITIAL_ITEMS.map((i) => i.masterId))),
+        claimedBondIds: [],
+        gems: INITIAL_GEMS,
+        equippedGemUids: ['gem_init_1'],
+        relicLevels: INITIAL_RELICS,
+        officeRank: 0,
         citadel: { mintLv: 1, barracksLv: 1, forgeLv: 1, warRoomLv: 1, lastMintClaimAt: Date.now() },
         tactics: { galeLv: 0, ironLv: 0, flameLv: 0 },
         dailyQuests: createFreshDailyQuest(),
@@ -358,7 +473,7 @@ export const useGameStore = create<GameStore>()(
         raidMaxHp: 100000,
         myRaidBestDamage: 0,
         feed: [
-          { id: 'f1', text: 'v7 개막! 내정·병법·자동배치·실서버 비무 랭킹과 8대 권역 태수 쟁탈전이 열렸습니다.', clap: 1, jealous: 0 },
+          { id: 'f1', text: 'v8 전면 개편! 5대 성장 파이프라인(도감 내실 · 보옥 · 천하 신기 · 4대 던전 · 관직 승급) 오픈!', clap: 1, jealous: 0 },
         ],
         pityCount: 0,
         lastSummonResults: null,
@@ -379,31 +494,23 @@ export const useGameStore = create<GameStore>()(
               : [...s.selectedDecrees, decree],
           })),
         clearToast: () => set({ toast: null }),
+        clearPowerDelta: () => set({ powerDelta: null }),
         clearSummonResults: () => set({ lastSummonResults: null }),
         pushExternalFeed: (text) =>
           set((s) => ({
             feed: [{ id: `ext_${Date.now()}_${Math.random()}`, text, clap: 0, jealous: 0 }, ...s.feed].slice(0, 15),
           })),
 
-        getMyPartyPower: () => {
-          const { citadel, tactics } = get();
-          const allies = buildAllyInputs();
-          let sum = 0;
-          for (const a of allies) {
-            const { stats } = calculateUnitStats(a.master, { grade: a.grade, step: a.step }, a.equippedItems ?? []);
-            const barMult = 1 + citadel.barracksLv * 0.05;
-            const tacBonus = (tactics.galeLv + tactics.ironLv + tactics.flameLv) * 140;
-            sum += Math.round((stats.hp * 0.35 + stats.atk * 4.5 + stats.def * 3.0 + stats.spd * 2.5) * barMult) + tacBonus;
-          }
-          return sum;
-        },
+        getPowerBreakdown: () => computeCurrentPower(),
 
         syncMyProfileToServer: async () => {
-          const { userId, pvpPoints, pvpWins, pvpLosses, towerFloor, regionRecords } = get();
-          const power = get().getMyPartyPower();
+          const { userId, officeRank, pvpPoints, pvpWins, pvpLosses, towerFloor, regionRecords } = get();
+          const pb = computeCurrentPower();
           const deck = buildMyDeckSnapshot();
           await syncUserSnapshot(userId, {
-            power,
+            officeRank,
+            power: pb.total,
+            powerBreakdown: pb,
             pvpPoints,
             pvpWins,
             pvpLosses,
@@ -439,7 +546,156 @@ export const useGameStore = create<GameStore>()(
           }));
         },
 
-        // ── 내정(본성 건설)
+        // ── 1) 역사 인연 도감 일괄 수령
+        claimAllBondRewards: () => {
+          const { generals, claimedBondIds, resources } = get();
+          const ownedSet = new Set(generals.map((g) => g.masterId));
+          const claimable = HISTORICAL_BONDS.filter(
+            (b) => !claimedBondIds.includes(b.id) && b.requiredIds.every((id) => ownedSet.has(id))
+          );
+          if (claimable.length === 0) return set({ toast: '수령할 역사 인연 보상이 없습니다.' });
+
+          const goldGain = claimable.reduce((s, b) => s + b.rewardGold, 0);
+          const shardGain = claimable.reduce((s, b) => s + b.rewardUniversalShards, 0);
+          set({
+            claimedBondIds: [...claimedBondIds, ...claimable.map((b) => b.id)],
+            resources: {
+              ...resources,
+              gold: resources.gold + goldGain,
+              universalShards: resources.universalShards + shardGain,
+            },
+            toast: `[역사 인연 ${claimable.length}건 달성!] 금화 +${goldGain.toLocaleString()}G, 만능조각 +${shardGain} 수령!`,
+          });
+        },
+
+        // ── 2) 보옥 세공 / 합성 / 장착 / 자동 장착
+        craftGem: () => {
+          const { resources, gems } = get();
+          if (resources.gemDust < GEM_CRAFT_DUST_COST) {
+            return set({ toast: `보옥 가루가 부족합니다 (${GEM_CRAFT_DUST_COST}개 필요 · 장비 분해나 보옥 광산에서 획득).` });
+          }
+          const type = randomGemType();
+          const tier: GemTier = Math.random() < 0.2 ? 2 : 1;
+          const newGem: UserGem = { uid: `gem_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`, type, tier };
+          set({
+            resources: { ...resources, gemDust: resources.gemDust - GEM_CRAFT_DUST_COST },
+            gems: [newGem, ...gems],
+            toast: `[보옥 세공] ${GEM_TIER_NAME[tier]} ${GEM_TYPE_META[type].name} 획득!`,
+          });
+        },
+
+        synthesizeGems: (type, tier) => {
+          if (tier >= 5) return set({ toast: '이미 최고 등급(5급 신화) 보옥입니다.' });
+          const { gems, equippedGemUids } = get();
+          const before = computeCurrentPower().total;
+          const matches = gems.filter((g) => g.type === type && g.tier === tier);
+          if (matches.length < 3) return set({ toast: '같은 종류·등급 보옥이 3개 필요합니다.' });
+
+          const consumeUids = new Set(matches.slice(0, 3).map((g) => g.uid));
+          const nextTier = (tier + 1) as GemTier;
+          const upgraded: UserGem = { uid: `gem_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`, type, tier: nextTier };
+          const nextGems = [upgraded, ...gems.filter((g) => !consumeUids.has(g.uid))];
+          const nextEquipped = equippedGemUids.filter((id) => !consumeUids.has(id));
+          const maxSlots = getOfficeMeta(get().officeRank).gemSlotsUnlocked;
+          if (nextEquipped.length < maxSlots) nextEquipped.push(upgraded.uid);
+
+          set({
+            gems: nextGems,
+            equippedGemUids: nextEquipped,
+            toast: `[보옥 합성 성공!] ${GEM_TIER_NAME[nextTier]} ${GEM_TYPE_META[type].name} 탄생!`,
+          });
+          notifyPowerGain(before);
+          void get().syncMyProfileToServer();
+        },
+
+        toggleEquipGem: (uid) => {
+          const { equippedGemUids, officeRank } = get();
+          const before = computeCurrentPower().total;
+          const maxSlots = getOfficeMeta(officeRank).gemSlotsUnlocked;
+          if (equippedGemUids.includes(uid)) {
+            set({ equippedGemUids: equippedGemUids.filter((id) => id !== uid), toast: '보옥 장착을 해제했습니다.' });
+            return;
+          }
+          if (equippedGemUids.length >= maxSlots) {
+            return set({ toast: `현재 관직(${getOfficeMeta(officeRank).title})은 보옥 ${maxSlots}슬롯까지 장착 가능합니다. 관직을 승급하세요!` });
+          }
+          set({ equippedGemUids: [...equippedGemUids, uid], toast: '보옥을 각인했습니다!' });
+          notifyPowerGain(before);
+          void get().syncMyProfileToServer();
+        },
+
+        autoEquipGems: () => {
+          const { gems, officeRank } = get();
+          const before = computeCurrentPower().total;
+          const maxSlots = getOfficeMeta(officeRank).gemSlotsUnlocked;
+          const sorted = [...gems].sort((a, b) => getGemPowerScore(b) - getGemPowerScore(a));
+          const picked = sorted.slice(0, maxSlots).map((g) => g.uid);
+          set({
+            equippedGemUids: picked,
+            toast: `최상급 보옥 ${picked.length}개 자동 각인 완료!`,
+          });
+          notifyPowerGain(before);
+          void get().syncMyProfileToServer();
+        },
+
+        // ── 3) 천하 신기 강화
+        upgradeRelic: (id) => {
+          const { relicLevels, resources, officeRank } = get();
+          const meta = RELICS_META.find((r) => r.id === id)!;
+          if (officeRank < meta.unlockOfficeRank) {
+            return set({ toast: `${getOfficeMeta(meta.unlockOfficeRank).title} 관직 달성 시 해금됩니다.` });
+          }
+          const curLv = relicLevels[id] ?? 0;
+          if (curLv >= meta.maxLv) return set({ toast: '이미 최대 레벨입니다.' });
+          const cost = getRelicUpgradeCost(curLv);
+          if (resources.relicShards < cost.relicShards || resources.gold < cost.gold) {
+            return set({ toast: `재료 부족 (유물 조각 ${cost.relicShards}, 금화 ${cost.gold.toLocaleString()}G 필요)` });
+          }
+          const before = computeCurrentPower().total;
+          set({
+            relicLevels: { ...relicLevels, [id]: curLv + 1 },
+            resources: {
+              ...resources,
+              relicShards: resources.relicShards - cost.relicShards,
+              gold: resources.gold - cost.gold,
+            },
+            toast: `[천하 신기] ${meta.name} Lv.${curLv + 1} 강화 완료!`,
+          });
+          notifyPowerGain(before);
+          void get().syncMyProfileToServer();
+        },
+
+        // ── 4) 관직 승급전 (마일스톤)
+        promoteOfficeRank: () => {
+          const { officeRank, towerFloor, generals, resources, nickname, userId, feed } = get();
+          if (officeRank >= OFFICE_RANKS.length - 1) return set({ toast: '이미 최고 관직(천하패왕)입니다!' });
+          const next = OFFICE_RANKS[officeRank + 1];
+          const myPower = computeCurrentPower().total;
+
+          if (myPower < next.reqPower || towerFloor < next.reqTowerFloor || generals.length < next.reqGenerals) {
+            return set({
+              toast: `승급 조건 부족 (전투력 ${next.reqPower.toLocaleString()}, 탑 ${next.reqTowerFloor}층, 장수 ${next.reqGenerals}명 필요)`,
+            });
+          }
+
+          const before = myPower;
+          const msg = `${nickname}님이 [${next.title}] 관직으로 승급했습니다! (전투력 ${myPower.toLocaleString()})`;
+          void pushActivityFeed(userId, msg);
+          set({
+            officeRank: next.rank,
+            resources: {
+              ...resources,
+              gold: resources.gold + next.rewardGold,
+              universalShards: resources.universalShards + next.rewardUniversalShards,
+            },
+            feed: [{ id: `f_${Date.now()}`, text: msg, clap: 0, jealous: 0 }, ...feed].slice(0, 15),
+            toast: `[관직 승급!] ${next.title} 등극! (전 능력치 +${next.allStatPct}%, 보옥 ${next.gemSlotsUnlocked}슬롯 해금)`,
+          });
+          notifyPowerGain(before);
+          void get().syncMyProfileToServer().then(() => get().refreshServerLeaderboard());
+        },
+
+        // ── 내정 & 병법 & 일일 군령
         upgradeCitadelBuilding: (key) => {
           const { citadel, resources } = get();
           const curLv = citadel[key];
@@ -449,11 +705,13 @@ export const useGameStore = create<GameStore>()(
           if (resources.gold < cost.gold || resources.enhanceStone < cost.enhanceStone) {
             return set({ toast: `재료 부족 (금화 ${cost.gold.toLocaleString()}G, 강화석 ${cost.enhanceStone} 필요)` });
           }
+          const before = computeCurrentPower().total;
           set({
             citadel: { ...citadel, [key]: curLv + 1 },
             resources: { ...resources, gold: resources.gold - cost.gold, enhanceStone: resources.enhanceStone - cost.enhanceStone },
-            toast: `[본성] ${meta.name} Lv.${curLv + 1} 증축 완료!`,
+            toast: `[영지] ${meta.name} Lv.${curLv + 1} 증축 완료!`,
           });
+          notifyPowerGain(before);
           void get().syncMyProfileToServer();
         },
 
@@ -468,7 +726,6 @@ export const useGameStore = create<GameStore>()(
           });
         },
 
-        // ── 병법서 연구 (3갈래)
         upgradeTactic: (key) => {
           const { tactics, resources } = get();
           const curLv = tactics[key];
@@ -478,11 +735,13 @@ export const useGameStore = create<GameStore>()(
           if (resources.tacticsPoints < cost.tacticsPoints || resources.gold < cost.gold) {
             return set({ toast: `재료 부족 (병법P ${cost.tacticsPoints}, 금화 ${cost.gold.toLocaleString()}G 필요)` });
           }
+          const before = computeCurrentPower().total;
           set({
             tactics: { ...tactics, [key]: curLv + 1 },
             resources: { ...resources, tacticsPoints: resources.tacticsPoints - cost.tacticsPoints, gold: resources.gold - cost.gold },
             toast: `[병법] ${meta.name} Lv.${curLv + 1} 연구 완료!`,
           });
+          notifyPowerGain(before);
           void get().syncMyProfileToServer();
         },
 
@@ -499,14 +758,12 @@ export const useGameStore = create<GameStore>()(
           void get().syncMyProfileToServer();
         },
 
-        // ── 일일 군령 수령
         claimDailyQuest: (id) => {
           const { dailyQuests, resources } = get();
           const today = getTodayDateKey();
           const cur = dailyQuests.dateKey === today ? dailyQuests : createFreshDailyQuest();
           const meta = DAILY_MISSIONS.find((m) => m.id === id)!;
-          if (cur.claimed[id]) return;
-          if (cur.progress[id] < meta.target) return set({ toast: '아직 목표를 달성하지 못했습니다.' });
+          if (cur.claimed[id] || cur.progress[id] < meta.target) return;
 
           set({
             dailyQuests: { ...cur, claimed: { ...cur.claimed, [id]: true } },
@@ -520,36 +777,36 @@ export const useGameStore = create<GameStore>()(
           });
         },
 
-        // ── 1클릭 자동 최강 조합 + 전/후열 배치
+        // ── 1클릭 원스톱 자동 세팅 (최강 5인 + 전후열 + 장비 + 보옥!)
         autoOptimizeParty: () => {
           const { generals, dispatches } = get();
+          const before = computeCurrentPower().total;
           const dispatchedUids = new Set(dispatches.map((d) => d.generalUid));
           const res = computeBestPartyAndPositions({ generals, dispatchedUids, generalMap: GENERAL_MAP });
-          const synStr = res.activeSynergies.length > 0
-            ? ` · 시너지: ${res.activeSynergies.map((s) => `${s.tag}(${s.count})`).join(', ')}`
-            : '';
           set({
             partyUids: res.partyUids,
-            toast: `최강 5인 자동 배치 완료! [전열: ${res.frontNames.join('·')} / 후열: ${res.backNames.join('·')}]${synStr}`,
+            toast: `최강 5인 자동 배치 완료! [전열: ${res.frontNames.join('·')} / 후열: ${res.backNames.join('·')}]`,
           });
+          notifyPowerGain(before);
           void get().syncMyProfileToServer();
         },
 
-        // ── 1클릭 파티 전체 최적 장비 자동 장착
         autoEquipParty: () => {
           const { partyUids, generals, items } = get();
+          const before = computeCurrentPower().total;
           const res = computeAutoEquipParty({ partyUids, generals, items, generalMap: GENERAL_MAP, itemMap: ITEM_MAP });
           set({
             generals: res.generals,
             items: res.items,
             toast: `파티 5인 역할별 최적 장비 ${res.equippedCount}개 자동 장착 완료!`,
           });
+          notifyPowerGain(before);
           void get().syncMyProfileToServer();
         },
 
-        // ── 1클릭 원스톱: 최강 5인 + 전/후열 + 장비까지 한 번에 세팅!
         autoOptimizeAll: () => {
-          const { generals, dispatches, items } = get();
+          const { generals, dispatches, items, gems, officeRank } = get();
+          const before = computeCurrentPower().total;
           const dispatchedUids = new Set(dispatches.map((d) => d.generalUid));
           const partyRes = computeBestPartyAndPositions({ generals, dispatchedUids, generalMap: GENERAL_MAP });
           const equipRes = computeAutoEquipParty({
@@ -559,15 +816,17 @@ export const useGameStore = create<GameStore>()(
             generalMap: GENERAL_MAP,
             itemMap: ITEM_MAP,
           });
-          const synStr = partyRes.activeSynergies.length > 0
-            ? ` · 시너지: ${partyRes.activeSynergies.map((s) => `${s.tag}(${s.count})`).join(', ')}`
-            : '';
+          const maxGemSlots = getOfficeMeta(officeRank).gemSlotsUnlocked;
+          const bestGems = [...gems].sort((a, b) => getGemPowerScore(b) - getGemPowerScore(a)).slice(0, maxGemSlots).map((g) => g.uid);
+
           set({
             partyUids: partyRes.partyUids,
             generals: equipRes.generals,
             items: equipRes.items,
-            toast: `최강 5인·전후열·장비(${equipRes.equippedCount}개) 한 번에 세팅 완료!${synStr}`,
+            equippedGemUids: bestGems,
+            toast: `최강 5인 · 장비(${equipRes.equippedCount}개) · 보옥(${bestGems.length}개) 한 번에 세팅 완료!`,
           });
+          notifyPowerGain(before);
           void get().syncMyProfileToServer();
         },
 
@@ -597,12 +856,13 @@ export const useGameStore = create<GameStore>()(
           });
         },
 
-        // ── 전체 120명 장수 뽑기
+        // ── 소환 / 객잔 / 파견
         doSummonGenerals: (count) => {
           const { resources, generals, pityCount, summonHistory, nickname, userId, feed } = get();
           const cost = count === 10 ? GACHA_COST_TEN : GACHA_COST_ONE;
           if (resources.gold < cost) return set({ toast: `금화가 부족합니다 (${cost.toLocaleString()}G 필요).` });
 
+          const before = computeCurrentPower().total;
           let nextResources: PlayerResources = { ...resources, gold: resources.gold - cost };
           let nextGenerals: UserGeneral[] = [...generals];
           let nextPity = pityCount;
@@ -650,6 +910,8 @@ export const useGameStore = create<GameStore>()(
             summonHistory: [...results, ...summonHistory].slice(0, 30),
             feed: nextFeed,
           });
+          notifyPowerGain(before);
+          void get().syncMyProfileToServer();
         },
 
         tavernRecruit: (nodeId) => {
@@ -658,6 +920,7 @@ export const useGameStore = create<GameStore>()(
           if (!node || node.type !== 'tavern') return;
           if (resources.gold < TAVERN_COST) return set({ toast: `주점 영입에는 금화 ${TAVERN_COST.toLocaleString()}G가 필요합니다.` });
 
+          const before = computeCurrentPower().total;
           const pool = node.enemies.length > 0 ? node.enemies : GENERALS.map((g) => g.id);
           const pickedId = pool[Math.floor(Math.random() * pool.length)];
           const master = GENERAL_MAP[pickedId];
@@ -671,16 +934,13 @@ export const useGameStore = create<GameStore>()(
             uidSuffix: `tv_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
           });
 
-          const msg =
-            merged.entry.outcome === 'new'
-              ? `[객잔] [${pulledGrade}] ${master.name}이(가) 아군에 합류했습니다!`
-              : merged.entry.outcome === 'grade_up'
-              ? `[객잔] ${master.name} 등급 자동 상승! (${merged.entry.previousGrade} → ${pulledGrade})`
-              : merged.entry.outcome === 'universal_shards'
-              ? `[객잔] UR ${master.name} 중복 → 만능 조각 +${merged.entry.shardsGained}개!`
-              : `[객잔] ${master.name} [${pulledGrade}] 중복 → 조각 +${merged.entry.shardsGained}개!`;
-
-          set({ resources: merged.resources, generals: merged.generals, toast: msg });
+          set({
+            resources: merged.resources,
+            generals: merged.generals,
+            toast: `[객잔] [${pulledGrade}] ${master.name} 영입! (도감 내실 자동 반영)`,
+          });
+          notifyPowerGain(before);
+          void get().syncMyProfileToServer();
         },
 
         assignDispatch: (nodeId, generalUid) => {
@@ -708,26 +968,25 @@ export const useGameStore = create<GameStore>()(
           const cappedMin = Math.min(480, elapsedMin);
           const master = GENERAL_MAP[gen.masterId];
           const hasTagBonus = master.tags.some((t) => region.bonusTags.includes(t));
-          const warRoomMult = 1 + citadel.warRoomLv * 0.1;
-          const mult = (1 + node.tier * 0.2) * (hasTagBonus ? 1.5 : 1.0) * warRoomMult;
+          const mult = (1 + node.tier * 0.2) * (hasTagBonus ? 1.5 : 1.0) * (1 + citadel.warRoomLv * 0.1);
 
           const goldGain = Math.round(120 * cappedMin * mult);
           const stoneGain = Math.max(2, Math.round(1.5 * cappedMin * mult));
-          const promGain = Math.max(1, Math.floor((cappedMin / 15) * mult));
+          const dustGain = Math.max(2, Math.round(0.8 * cappedMin * mult));
 
           set({
             resources: {
               ...resources,
               gold: resources.gold + goldGain,
               enhanceStone: resources.enhanceStone + stoneGain,
-              promoteStone: resources.promoteStone + promGain,
+              gemDust: resources.gemDust + dustGain,
             },
             dispatches: dispatches.map((d) => (d.nodeId === nodeId ? { ...d, startedAt: Date.now() } : d)),
-            toast: `[파견 수령] 금화 +${goldGain.toLocaleString()}, 강화석 +${stoneGain}, 승급석 +${promGain}`,
+            toast: `[파견 수령] 금화 +${goldGain.toLocaleString()}, 강화석 +${stoneGain}, 보옥가루 +${dustGain}`,
           });
         },
 
-        // ── 전투 개시 (거점 / 시련의 탑 / 레이드 / 실서버 PvP 비무)
+        // ── 전투 개시 (거점 / 4대 특수 던전 / 시련의 탑 / 레이드 / 실서버 PvP)
         startNodeBattle: () => {
           const { selectedNodeId, selectedDecrees, citadel, tactics } = get();
           const node = NODE_MAP[selectedNodeId];
@@ -748,8 +1007,41 @@ export const useGameStore = create<GameStore>()(
             decrees: selectedDecrees,
             allyCitadel: citadel,
             allyTactics: tactics,
+            allyAccountBuffs: getMyAccountBuffs(),
           });
-          set({ activeBattle: battle, battleMode: 'node', lastDrop: null, activeTab: 'battle' });
+          set({ activeBattle: battle, battleMode: 'node', activeDungeon: null, lastDrop: null, activeTab: 'battle' });
+        },
+
+        startDungeonBattle: (dungeonId, tier) => {
+          const { citadel, tactics } = get();
+          const meta = SPECIAL_DUNGEONS.find((d) => d.id === dungeonId);
+          if (!meta) return;
+          const gradeByTier = tier >= 5 ? 'UR' : tier >= 4 ? 'SSR' : tier >= 3 ? 'SR' : tier >= 2 ? 'R' : 'N';
+          const enemies: UnitSetupInput[] = meta.enemies.map((mId, idx) => ({
+            uid: `dg_${dungeonId}_${idx}`,
+            master: GENERAL_MAP[mId],
+            grade: gradeByTier,
+            step: Math.min(3, Math.max(1, tier - 1)) as StepLevel,
+            isBoss: idx === 0,
+          }));
+          const battle = createBattleState({
+            allies: buildAllyInputs(),
+            enemies,
+            regionId: dungeonId === 'ancient_ruins' ? 'hanzhong_fog' : dungeonId === 'gem_mine' ? 'guandu_wall' : 'chibi_heat',
+            bossGimmick: tier >= 3 ? 'iron_shield' : undefined,
+            decrees: [],
+            allyCitadel: citadel,
+            allyTactics: tactics,
+            allyAccountBuffs: getMyAccountBuffs(),
+          });
+          set({
+            activeBattle: battle,
+            battleMode: 'dungeon',
+            activeDungeon: { id: dungeonId, tier },
+            lastDrop: null,
+            activeTab: 'battle',
+            toast: `[특수 던전] ${meta.name} ${tier}단계 입장!`,
+          });
         },
 
         startTowerBattle: () => {
@@ -775,8 +1067,9 @@ export const useGameStore = create<GameStore>()(
             decrees: [],
             allyCitadel: citadel,
             allyTactics: tactics,
+            allyAccountBuffs: getMyAccountBuffs(),
           });
-          set({ activeBattle: battle, battleMode: 'tower', lastDrop: null, activeTab: 'battle', toast: `시련의 탑 ${floor}층 도전 개시!` });
+          set({ activeBattle: battle, battleMode: 'tower', activeDungeon: null, lastDrop: null, activeTab: 'battle', toast: `시련의 탑 ${floor}층 도전!` });
         },
 
         startRaidBattle: () => {
@@ -797,8 +1090,9 @@ export const useGameStore = create<GameStore>()(
             decrees: [],
             allyCitadel: citadel,
             allyTactics: tactics,
+            allyAccountBuffs: getMyAccountBuffs(),
           });
-          set({ activeBattle: battle, battleMode: 'raid', lastDrop: null, activeTab: 'battle' });
+          set({ activeBattle: battle, battleMode: 'raid', activeDungeon: null, lastDrop: null, activeTab: 'battle' });
         },
 
         startPvpBattle: (target) => {
@@ -823,10 +1117,12 @@ export const useGameStore = create<GameStore>()(
             decrees: [],
             allyCitadel: citadel,
             allyTactics: tactics,
+            allyAccountBuffs: getMyAccountBuffs(),
           });
           set({
             activeBattle: battle,
             battleMode: 'pvp',
+            activeDungeon: null,
             activePvpTarget: target,
             lastDrop: null,
             activeTab: 'battle',
@@ -838,13 +1134,43 @@ export const useGameStore = create<GameStore>()(
 
         finishBattle: (finalState) => {
           const {
-            battleMode, selectedNodeId, selectedDecrees, generals, items, resources,
-            unlockedNodeIds, clearedNodeIds, myRaidBestDamage, raidStage, raidMaxHp,
+            battleMode, activeDungeon, selectedNodeId, selectedDecrees, generals, items, discoveredItemIds,
+            resources, gems, unlockedNodeIds, clearedNodeIds, myRaidBestDamage, raidStage, raidMaxHp,
             remoteRaidEntries, nickname, userId, feed, citadel, towerFloor,
             activePvpTarget, pvpPoints, pvpWins, pvpLosses, regionRecords, remotePlayers,
           } = get();
 
-          // 1) 실서버 PvP 비무
+          // 1) 4대 특수 던전 보상
+          if (battleMode === 'dungeon' && activeDungeon) {
+            if (finalState.status !== 'victory') return set({ toast: '던전 공략 실패! 내실·보옥·신기를 강화해 재도전하세요.' });
+            bumpDaily('win_battles', 1);
+            const t = activeDungeon.tier;
+            if (activeDungeon.id === 'gold_convoy') {
+              const g = 2500 * t;
+              const es = 12 * t;
+              set({ resources: { ...resources, gold: resources.gold + g, enhanceStone: resources.enhanceStone + es }, toast: `[황금 수송로 ${t}단계 클리어!] 금화 +${g.toLocaleString()}G, 강화석 +${es}` });
+            } else if (activeDungeon.id === 'gem_mine') {
+              const dust = 20 * t;
+              const gemTier = Math.min(3, Math.max(1, Math.floor((t + 1) / 2))) as GemTier;
+              const newGem: UserGem = { uid: `gem_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`, type: randomGemType(), tier: gemTier };
+              set({
+                resources: { ...resources, gemDust: resources.gemDust + dust },
+                gems: [newGem, ...gems],
+                toast: `[보옥 광산 ${t}단계 클리어!] ${GEM_TIER_NAME[gemTier]} ${GEM_TYPE_META[newGem.type].name} + 보옥가루 +${dust}`,
+              });
+            } else if (activeDungeon.id === 'ancient_ruins') {
+              const rs = 14 * t;
+              const ps = 3 * t;
+              set({ resources: { ...resources, relicShards: resources.relicShards + rs, promoteStone: resources.promoteStone + ps }, toast: `[고대 유적 ${t}단계 클리어!] 유물 조각 +${rs}, 승급석 +${ps}` });
+            } else if (activeDungeon.id === 'tactics_academy') {
+              const tp = t >= 4 ? 2 : 1;
+              const us = 4 * t;
+              set({ resources: { ...resources, tacticsPoints: resources.tacticsPoints + tp, universalShards: resources.universalShards + us }, toast: `[병법 서원 ${t}단계 클리어!] 병법P +${tp}, 만능조각 +${us}` });
+            }
+            return;
+          }
+
+          // 2) 실서버 PvP 비무
           if (battleMode === 'pvp') {
             bumpDaily('pvp_duel', 1);
             const targetName = activePvpTarget?.nickname ?? '상대';
@@ -860,79 +1186,72 @@ export const useGameStore = create<GameStore>()(
               set({
                 pvpPoints: nextPts,
                 pvpWins: pvpWins + 1,
-                resources: { ...resources, gold: resources.gold + 1500, universalShards: resources.universalShards + 2 },
+                resources: { ...resources, gold: resources.gold + 1800, universalShards: resources.universalShards + 3, relicShards: resources.relicShards + 5 },
                 feed: [{ id: `f_${Date.now()}`, text: msg, clap: 0, jealous: 0 }, ...feed].slice(0, 15),
-                toast: `비무 승리! +${gainPts}점 (금화 +1,500, 만능조각 +2)`,
+                toast: `비무 승리! +${gainPts}점 (금화 +1,800, 만능 +3, 유물조각 +5)`,
               });
             } else {
-              const nextPts = Math.max(800, pvpPoints - 10);
               set({
-                pvpPoints: nextPts,
+                pvpPoints: Math.max(800, pvpPoints - 10),
                 pvpLosses: pvpLosses + 1,
-                toast: `${targetName}님에게 패배 (-10점). 병법서나 자동 배치로 덱을 다듬어 보세요!`,
+                toast: `${targetName}님에게 패배 (-10점). 전투력 내역서에서 부족한 성장 축을 확인해 보세요!`,
               });
             }
             void get().syncMyProfileToServer().then(() => get().refreshServerLeaderboard());
             return;
           }
 
-          // 2) 시련의 탑
+          // 3) 시련의 탑
           if (battleMode === 'tower') {
-            if (finalState.status !== 'victory') {
-              return set({ toast: `시련의 탑 ${towerFloor}층 공략 실패. 내정·병법·장비를 강화해 재도전하세요!` });
-            }
+            if (finalState.status !== 'victory') return set({ toast: `시련의 탑 ${towerFloor}층 공략 실패.` });
             bumpDaily('win_battles', 1);
-            const goldGain = 2000 + towerFloor * 350;
+            const goldGain = 2200 + towerFloor * 380;
             const shardGain = towerFloor % 5 === 0 ? 15 : 5;
+            const relicGain = 8 + towerFloor * 2;
             const tpGain = towerFloor % 2 === 1 ? 1 : 2;
             const nextFloor = Math.min(50, towerFloor + 1);
-            const msg = towerFloor % 5 === 0 ? `${nickname}님이 시련의 탑 ${towerFloor}층 보스를 돌파했습니다!` : null;
-            if (msg) void pushActivityFeed(userId, msg);
             set({
               towerFloor: nextFloor,
               resources: {
                 ...resources,
                 gold: resources.gold + goldGain,
                 universalShards: resources.universalShards + shardGain,
+                relicShards: resources.relicShards + relicGain,
                 tacticsPoints: resources.tacticsPoints + tpGain,
               },
-              feed: msg ? [{ id: `f_${Date.now()}`, text: msg, clap: 0, jealous: 0 }, ...feed].slice(0, 15) : feed,
-              toast: `시련의 탑 ${towerFloor}층 돌파! (금화 +${goldGain.toLocaleString()}, 만능조각 +${shardGain}, 병법P +${tpGain})`,
+              toast: `시련의 탑 ${towerFloor}층 돌파! (금화 +${goldGain.toLocaleString()}, 유물 +${relicGain}, 병법P +${tpGain})`,
             });
             void get().syncMyProfileToServer();
             return;
           }
 
-          // 3) 실서버 레이드
+          // 4) 실서버 레이드
           if (battleMode === 'raid') {
             const newBest = Math.max(myRaidBestDamage, finalState.totalAllyDamage);
             void syncRaidDamage(userId, raidStage, newBest, buildMyDeckSnapshot());
             const othersDmg = remoteRaidEntries.filter((e) => e.userId !== userId).reduce((s, c) => s + c.maxDamage, 0);
-            const totalCompanyDmg = othersDmg + newBest;
-            if (totalCompanyDmg >= raidMaxHp) {
-              const msg = `${nickname}님이 ${raidStage}단계 사내 레이드 보스 막타 격파! (+승급석 15, 병법P +2)`;
+            if (othersDmg + newBest >= raidMaxHp) {
+              const msg = `${nickname}님이 ${raidStage}단계 사내 레이드 보스 막타 격파!`;
               void pushActivityFeed(userId, msg);
               set({
                 raidStage: raidStage + 1,
                 raidMaxHp: Math.round(raidMaxHp * 1.45),
                 myRaidBestDamage: 0,
-                resources: { ...resources, promoteStone: resources.promoteStone + 15, reforgeStone: resources.reforgeStone + 5, tacticsPoints: resources.tacticsPoints + 2 },
+                resources: { ...resources, promoteStone: resources.promoteStone + 15, relicShards: resources.relicShards + 30, tacticsPoints: resources.tacticsPoints + 2 },
                 feed: [{ id: `f_${Date.now()}`, text: msg, clap: 1, jealous: 0 }, ...feed].slice(0, 15),
-                toast: `레이드 ${raidStage}단계 격파! 다음 단계 보스가 개방되었습니다.`,
+                toast: `레이드 ${raidStage}단계 격파! (승급석 +15, 유물조각 +30, 병법P +2)`,
               });
             } else {
-              set({
-                myRaidBestDamage: newBest,
-                toast: `레이드 기록: ${finalState.totalAllyDamage.toLocaleString()} 피해 (최고 기록 ${newBest.toLocaleString()})`,
-              });
+              set({ myRaidBestDamage: newBest, toast: `레이드 기록: ${finalState.totalAllyDamage.toLocaleString()} 피해` });
             }
             void get().refreshServerLeaderboard();
             return;
           }
 
-          // 4) 8대 권역 거점 전투 (+ 보스 거점 클리어 시 권역 태수 쟁탈!)
+          // 5) 8대 권역 거점 전투
           if (finalState.status !== 'victory') return;
           bumpDaily('win_battles', 1);
+          const before = computeCurrentPower().total;
           const node = NODE_MAP[selectedNodeId];
           const risk = calculateRiskLevel(selectedDecrees);
           const drop = rollBattleRewards({
@@ -952,7 +1271,9 @@ export const useGameStore = create<GameStore>()(
             enhanceStone: resources.enhanceStone + drop.enhanceStone,
             promoteStone: resources.promoteStone + drop.promoteStone,
             reforgeStone: resources.reforgeStone + drop.reforgeStone,
-            tacticsPoints: resources.tacticsPoints + (isFirstClear && node.type === 'boss' ? 2 : isFirstClear ? 1 : 0),
+            gemDust: resources.gemDust + 4 + node.tier,
+            relicShards: resources.relicShards + (node.type === 'boss' ? 12 : 3),
+            tacticsPoints: resources.tacticsPoints + (isFirstClear ? 1 : 0),
           };
           let nextGenerals: UserGeneral[] = [...generals];
           let finalDrop: BattleDropResult = drop;
@@ -983,16 +1304,15 @@ export const useGameStore = create<GameStore>()(
             }
           }
 
+          const nextDiscovered = Array.from(new Set([...discoveredItemIds, ...drop.droppedItems.map((i) => i.masterId)]));
+
           let nextRegionRecords = regionRecords;
           let nextFeed = feed;
           if (node.type === 'boss') {
             const prevRec = regionRecords[node.regionId];
             const isBetter = !prevRec || risk > prevRec.risk || (risk === prevRec.risk && finalState.round < prevRec.rounds);
             if (isBetter) {
-              nextRegionRecords = {
-                ...regionRecords,
-                [node.regionId]: { risk, rounds: finalState.round, updatedAt: Date.now() },
-              };
+              nextRegionRecords = { ...regionRecords, [node.regionId]: { risk, rounds: finalState.round, updatedAt: Date.now() } };
               const regName = REGIONS.find((r) => r.id === node.regionId)?.shortName ?? node.regionId;
               const msg = `${nickname}님이 [${regName}] 보스를 위험도 ${risk}단계(${finalState.round}R)로 격파해 태수 기록을 경신했습니다!`;
               void pushActivityFeed(userId, msg);
@@ -1000,16 +1320,10 @@ export const useGameStore = create<GameStore>()(
             }
           }
 
-          const legendaryHit = drop.droppedItems.find((i) => i.grade === 'LEGENDARY');
-          if (legendaryHit) {
-            const msg = `${nickname}님이 [전설] ${ITEM_MAP[legendaryHit.masterId].name}을(를) 획득했습니다!`;
-            void pushActivityFeed(userId, msg);
-            nextFeed = [{ id: `f_${Date.now()}_l`, text: msg, clap: 0, jealous: 0 }, ...nextFeed].slice(0, 15);
-          }
-
           set({
             resources: nextResources,
             items: [...drop.droppedItems, ...items],
+            discoveredItemIds: nextDiscovered,
             generals: nextGenerals,
             unlockedNodeIds: Array.from(new Set([...unlockedNodeIds, ...node.neighbors])),
             clearedNodeIds: Array.from(new Set([...clearedNodeIds, node.id])),
@@ -1017,19 +1331,20 @@ export const useGameStore = create<GameStore>()(
             lastDrop: finalDrop,
             feed: nextFeed,
           });
-
-          if (node.type === 'boss') {
-            void get().syncMyProfileToServer().then(() => get().refreshServerLeaderboard());
-          }
+          notifyPowerGain(before);
+          if (node.type === 'boss') void get().syncMyProfileToServer().then(() => get().refreshServerLeaderboard());
         },
 
+        // ── 장수 & 장비 육성
         doUpgradeGeneralStep: (uid) => {
           const { generals, resources } = get();
           const target = generals.find((g) => g.uid === uid);
           if (!target) return;
+          const before = computeCurrentPower().total;
           const res = upgradeGeneralStep(target, resources);
           if (!res.ok) return set({ toast: res.error });
           set({ generals: generals.map((g) => (g.uid === uid ? res.general : g)), resources: res.resources, toast: `${GENERAL_MAP[target.masterId].name} ${res.general.step}단계 달성!` });
+          notifyPowerGain(before);
           void get().syncMyProfileToServer();
         },
 
@@ -1037,13 +1352,15 @@ export const useGameStore = create<GameStore>()(
           const { generals, resources } = get();
           const target = generals.find((g) => g.uid === uid);
           if (!target) return;
+          const before = computeCurrentPower().total;
           const res = promoteGeneralGrade(target, resources, branchId);
           if (!res.ok) return set({ toast: res.error });
           set({
             generals: generals.map((g) => (g.uid === uid ? res.general : g)),
             resources: res.resources,
-            toast: `${GENERAL_MAP[target.masterId].name} ${res.general.grade} 등급 승급 완료!`,
+            toast: `${GENERAL_MAP[target.masterId].name} ${res.general.grade} 등급 승급! (도감 내실 자동 상승)`,
           });
+          notifyPowerGain(before);
           void get().syncMyProfileToServer();
         },
 
@@ -1078,6 +1395,7 @@ export const useGameStore = create<GameStore>()(
           const item = items.find((i) => i.uid === itemUid);
           const gen = generals.find((g) => g.uid === generalUid);
           if (!item || !gen) return;
+          const before = computeCurrentPower().total;
           const slot = ITEM_MAP[item.masterId].slot;
           const prevEquippedUid = gen.equippedItems[slot];
           const nextItems = items.map((i) => {
@@ -1095,6 +1413,7 @@ export const useGameStore = create<GameStore>()(
             return g;
           });
           set({ generals: nextGenerals, items: nextItems, toast: `${GENERAL_MAP[gen.masterId].name}에게 ${ITEM_MAP[item.masterId].name} 장착!` });
+          notifyPowerGain(before);
           void get().syncMyProfileToServer();
         },
 
@@ -1102,11 +1421,13 @@ export const useGameStore = create<GameStore>()(
           const { items, resources, citadel } = get();
           const target = items.find((i) => i.uid === itemUid);
           if (!target) return;
+          const before = computeCurrentPower().total;
           const discount = Math.min(48, citadel.forgeLv * 6);
           const res = upgradeItemStep(target, resources, discount);
           if (!res.ok) return set({ toast: res.error });
           bumpDaily('upgrade_item', 1);
-          set({ items: items.map((i) => (i.uid === itemUid ? res.item : i)), resources: res.resources, toast: `${ITEM_MAP[target.masterId].name} ${res.item.step}단계 강화! (대장간 -${discount}%)` });
+          set({ items: items.map((i) => (i.uid === itemUid ? res.item : i)), resources: res.resources, toast: `${ITEM_MAP[target.masterId].name} ${res.item.step}단계 강화!` });
+          notifyPowerGain(before);
           void get().syncMyProfileToServer();
         },
 
@@ -1114,14 +1435,16 @@ export const useGameStore = create<GameStore>()(
           const { items, resources, citadel } = get();
           const target = items.find((i) => i.uid === itemUid);
           if (!target) return;
+          const before = computeCurrentPower().total;
           const res = promoteItemGrade({ targetItem: target, fodderItems: items, itemMasters: ITEM_MAP, resources, forgeGoldBonus: citadel.forgeLv * 3 });
           if (!res.ok) return set({ toast: res.error });
           bumpDaily('upgrade_item', 1);
           set({
             items: items.filter((i) => !res.consumedFodderUids.includes(i.uid)).map((i) => (i.uid === itemUid ? res.item : i)),
             resources: res.resources,
-            toast: `${ITEM_MAP[target.masterId].name} ${res.item.grade} 승급! 신규 옵션 개방`,
+            toast: `${ITEM_MAP[target.masterId].name} ${res.item.grade} 승급!`,
           });
+          notifyPowerGain(before);
           void get().syncMyProfileToServer();
         },
 
@@ -1130,6 +1453,7 @@ export const useGameStore = create<GameStore>()(
           const targetItem = items.find((i) => i.uid === targetUid);
           const donorItem = items.find((i) => i.uid === donorUid);
           if (!targetItem || !donorItem) return;
+          const before = computeCurrentPower().total;
           const res = transplantSubstat({ targetItem, donorItem, targetSubstatIndex: tIdx, donorSubstatIndex: dIdx, resources });
           if (!res.ok) return set({ toast: res.error });
           set({
@@ -1137,6 +1461,7 @@ export const useGameStore = create<GameStore>()(
             resources: res.resources,
             toast: '옵션 이식 완료!',
           });
+          notifyPowerGain(before);
         },
 
         doDismantleAllCommon: () => {
@@ -1144,10 +1469,16 @@ export const useGameStore = create<GameStore>()(
           const targets = items.filter((i) => (i.grade === 'COMMON' || i.grade === 'RARE') && !i.equippedGeneralUid && !i.isLocked && !i.substats.some((s) => s.tier === 'gold'));
           if (targets.length === 0) return set({ toast: '분해할 미장착 일반/희귀 장비가 없습니다.' });
           const res = dismantleItems(targets);
+          const dustGain = res.dismantledUids.length * 8;
           set({
             items: items.filter((i) => !res.dismantledUids.includes(i.uid)),
-            resources: { ...resources, enhanceStone: resources.enhanceStone + res.enhanceStoneGained, reforgeStone: resources.reforgeStone + res.reforgeStoneGained },
-            toast: `${res.dismantledUids.length}개 분해 완료 (+강화석 ${res.enhanceStoneGained}, 재련석 ${res.reforgeStoneGained})`,
+            resources: {
+              ...resources,
+              enhanceStone: resources.enhanceStone + res.enhanceStoneGained,
+              reforgeStone: resources.reforgeStone + res.reforgeStoneGained,
+              gemDust: resources.gemDust + dustGain,
+            },
+            toast: `${res.dismantledUids.length}개 분해 완료 (+강화석 ${res.enhanceStoneGained}, 보옥가루 +${dustGain})`,
           });
         },
 
@@ -1157,6 +1488,6 @@ export const useGameStore = create<GameStore>()(
           })),
       };
     },
-    { name: 'samguk-web-v7' }
+    { name: 'samguk-web-v8' }
   )
 );
