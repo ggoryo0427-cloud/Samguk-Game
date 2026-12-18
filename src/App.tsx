@@ -3,7 +3,7 @@ import {
   Coins, Gem, Hammer, Map, Shield, Sparkles, Swords, Trophy, Users,
   EyeOff, FastForward, Play, RefreshCw, Beer, Compass, Repeat, LogIn,
   Search, BookOpen, Star, Flame, Castle, Crown, HelpCircle, Wand2,
-  CheckCircle2, ArrowLeftRight, RotateCcw, Mountain, Award, BarChart3, Layers, Trees, Pickaxe, Trash2
+  CheckCircle2, ArrowLeftRight, RotateCcw, Mountain, Award, BarChart3, Layers, Trees, Pickaxe, Trash2, Bell
 } from 'lucide-react';
 import {
   GENERALS,
@@ -66,6 +66,7 @@ import {
   TERRITORY_BUILDINGS,
   TERRITORY_SPECIALTY_MAX_LV,
 } from './engine/territorySystem';
+import { computeTodoSummary } from './engine/todoSystem';
 import { loginWithNicknamePin, subscribeActivityFeed } from './lib/multiplayer';
 import { GeneralPortrait } from './components/GeneralPortrait';
 import { ItemIcon } from './components/ItemIcon';
@@ -108,6 +109,7 @@ export default function App() {
   const [branchModalUid, setBranchModalUid] = useState<string | null>(null);
   const [swapSlotIdx, setSwapSlotIdx] = useState<number | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [todoOpen, setTodoOpen] = useState(false);
   const [powerModalTarget, setPowerModalTarget] = useState<{ nickname: string; breakdown: PowerBreakdown } | null>(null);
 
   const [mapSubView, setMapSubView] = useState<'world' | 'territory' | 'dungeons'>('world');
@@ -329,14 +331,38 @@ export default function App() {
       store.generals.length >= nextOfficeMeta.reqGenerals
   );
 
-  const navItems: { id: GameTab; label: string; icon: React.ReactNode; badge?: boolean }[] = [
-    { id: 'map', label: '전략·던전', icon: <Map className="w-4 h-4" /> },
-    { id: 'battle', label: '전장', icon: <Swords className="w-4 h-4" /> },
-    { id: 'codex', label: '도감·내실', icon: <Layers className="w-4 h-4" />, badge: claimableBondsCount > 0 },
-    { id: 'relics', label: '신기·보옥', icon: <Award className="w-4 h-4" />, badge: canPromoteOffice || synthesizableGemGroups.length > 0 },
-    { id: 'summon', label: '소환', icon: <Flame className="w-4 h-4" /> },
-    { id: 'roster', label: '장수·장비', icon: <Users className="w-4 h-4" /> },
-    { id: 'social', label: '사내 랭킹', icon: <Trophy className="w-4 h-4" /> },
+  const todoSummary = computeTodoSummary({
+    resources: store.resources,
+    generals: store.generals,
+    partyUids: store.partyUids,
+    items: store.items,
+    itemMap: ITEM_MAP,
+    dispatches: store.dispatches,
+    clearedNodeIds: store.clearedNodeIds,
+    nodes: NODES,
+    regions: REGIONS,
+    territories: store.territories,
+    pendingTerritoryAny,
+    citadel: store.citadel,
+    tactics: store.tactics,
+    dailyQuests: store.dailyQuests,
+    claimedBondIds: store.claimedBondIds,
+    gems: store.gems,
+    equippedGemUids: store.equippedGemUids,
+    relicLevels: store.relicLevels,
+    officeRank: store.officeRank,
+    totalPower: powerBreakdown.total,
+    towerFloor: store.towerFloor,
+  });
+
+  const navItems: { id: GameTab; label: string; icon: React.ReactNode; count: number }[] = [
+    { id: 'map', label: '전략·던전', icon: <Map className="w-4 h-4" />, count: todoSummary.byTab.map },
+    { id: 'battle', label: '전장', icon: <Swords className="w-4 h-4" />, count: todoSummary.byTab.battle },
+    { id: 'codex', label: '도감·내실', icon: <Layers className="w-4 h-4" />, count: todoSummary.byTab.codex },
+    { id: 'relics', label: '신기·보옥', icon: <Award className="w-4 h-4" />, count: todoSummary.byTab.relics },
+    { id: 'summon', label: '소환', icon: <Flame className="w-4 h-4" />, count: todoSummary.byTab.summon },
+    { id: 'roster', label: '장수·장비', icon: <Users className="w-4 h-4" />, count: todoSummary.byTab.roster },
+    { id: 'social', label: '사내 랭킹', icon: <Trophy className="w-4 h-4" />, count: todoSummary.byTab.social },
   ];
 
   const selectedGen = store.generals.find((g) => g.uid === selectedGenUid) ?? store.generals[0];
@@ -405,6 +431,18 @@ export default function App() {
           [사내 전광판] {store.feed[0]?.text ?? '중원 혼돈기 v9 — 영지 개발 · 전투력 총력전'}
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            onClick={() => setTodoOpen(true)}
+            className="flex items-center gap-1 px-2.5 py-0.5 rounded bg-rose-950/80 border border-rose-500/70 text-rose-100 hover:bg-rose-900 cursor-pointer font-black"
+          >
+            <Bell className="w-3.5 h-3.5 text-amber-300" />
+            <span>할 일</span>
+            {todoSummary.total > 0 && (
+              <span className="min-w-[18px] h-[16px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-black inline-flex items-center justify-center">
+                {todoSummary.total > 99 ? '99+' : todoSummary.total}
+              </span>
+            )}
+          </button>
           <button
             onClick={() => setGuideOpen(true)}
             className="flex items-center gap-1 px-2.5 py-0.5 rounded bg-amber-950/70 border border-amber-500/60 text-amber-200 hover:bg-amber-900 cursor-pointer font-bold"
@@ -488,16 +526,17 @@ export default function App() {
                     mapSubView === 'world' ? 'bg-[#991b1b] border-[#facc15] text-white' : 'bg-[#141210] border-[#3a2e22] text-[#a89880]'
                   }`}
                 >
-                  🗺️ 8대 권역도 ({store.clearedNodeIds.length}/80)
+                  <span>🗺️ 8대 권역도 ({store.clearedNodeIds.length}/80)</span>
+                  {todoSummary.subCounts.worldDispatch > 0 && <CountBadge n={todoSummary.subCounts.worldDispatch} />}
                 </button>
                 <button
                   onClick={() => setMapSubView('territory')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-black border cursor-pointer relative ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-black border cursor-pointer relative inline-flex items-center gap-1.5 ${
                     mapSubView === 'territory' ? 'bg-emerald-800 border-emerald-400 text-white' : 'bg-[#141210] border-[#3a2e22] text-[#a89880]'
                   }`}
                 >
-                  🏰 8대 영지 개발 ({territoryEffects.totalBuildings}채)
-                  {pendingTerritoryAny > 0 && <span className="ml-1 inline-block w-2 h-2 rounded-full bg-amber-400" />}
+                  <span>🏰 8대 영지 개발 ({territoryEffects.totalBuildings}채)</span>
+                  {todoSummary.subCounts.territory > 0 && <CountBadge n={todoSummary.subCounts.territory} />}
                 </button>
                 <button
                   onClick={() => setMapSubView('dungeons')}
@@ -572,10 +611,15 @@ export default function App() {
                       <button
                         key={r.id}
                         onClick={() => setSelectedTerritoryRegion(r.id)}
-                        className={`p-2.5 rounded-xl border text-left space-y-1 transition cursor-pointer ${
+                        className={`relative p-2.5 rounded-xl border text-left space-y-1 transition cursor-pointer ${
                           isSel ? 'bg-[#231d17] border-[#facc15] ring-1 ring-[#facc15]' : 'bg-[#141210] border-[#3a2e22] hover:border-[#d4af37]/60'
                         }`}
                       >
+                        {todoSummary.byRegionTerritory[r.id] > 0 && (
+                          <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 border border-[#0c0d10] text-white text-[10px] font-black flex items-center justify-center shadow">
+                            {todoSummary.byRegionTerritory[r.id]}
+                          </span>
+                        )}
                         <div className="flex items-center justify-between gap-1">
                           <span className="text-xs font-black flex items-center gap-1.5">
                             <span className="w-2 h-2 rounded-full" style={{ backgroundColor: r.accentColor }} />
@@ -1630,15 +1674,17 @@ export default function App() {
               <div className="flex gap-1.5">
                 <button
                   onClick={() => setRosterSubView('generals')}
-                  className={`px-4 py-1.5 rounded-lg text-xs font-black border cursor-pointer ${rosterSubView === 'generals' ? 'bg-[#991b1b] border-[#facc15] text-white' : 'bg-[#141210] border-[#3a2e22] text-[#a89880]'}`}
+                  className={`px-4 py-1.5 rounded-lg text-xs font-black border cursor-pointer inline-flex items-center gap-1.5 ${rosterSubView === 'generals' ? 'bg-[#991b1b] border-[#facc15] text-white' : 'bg-[#141210] border-[#3a2e22] text-[#a89880]'}`}
                 >
-                  👤 장수 · 진형 ({store.generals.length}/120)
+                  <span>👤 장수 · 진형 ({store.generals.length}/120)</span>
+                  {todoSummary.subCounts.generals > 0 && <CountBadge n={todoSummary.subCounts.generals} />}
                 </button>
                 <button
                   onClick={() => setRosterSubView('items')}
-                  className={`px-4 py-1.5 rounded-lg text-xs font-black border cursor-pointer ${rosterSubView === 'items' ? 'bg-[#991b1b] border-[#facc15] text-white' : 'bg-[#141210] border-[#3a2e22] text-[#a89880]'}`}
+                  className={`px-4 py-1.5 rounded-lg text-xs font-black border cursor-pointer inline-flex items-center gap-1.5 ${rosterSubView === 'items' ? 'bg-[#991b1b] border-[#facc15] text-white' : 'bg-[#141210] border-[#3a2e22] text-[#a89880]'}`}
                 >
-                  🛡️ 장비 · 이식 ({store.items.length}개)
+                  <span>🛡️ 장비 · 이식 ({store.items.length}개)</span>
+                  {todoSummary.subCounts.items > 0 && <CountBadge n={todoSummary.subCounts.items} />}
                 </button>
               </div>
               <button
@@ -2133,6 +2179,50 @@ export default function App() {
         </div>
       )}
 
+      {/* 해야 할 일 통합 알림 모달 */}
+      {todoOpen && (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
+          <div className="bg-[#181410] border-2 border-[#d4af37] rounded-2xl p-5 max-w-md w-full space-y-3 max-h-[82vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-[#3a2e22] pb-2">
+              <h3 className="text-base font-black text-[#facc15] flex items-center gap-1.5">
+                <Bell className="w-4 h-4" /> 지금 할 수 있는 일 ({todoSummary.total}건)
+              </h3>
+              <button onClick={() => setTodoOpen(false)} className="text-xs px-2.5 py-1 rounded bg-[#231d17] cursor-pointer">닫기</button>
+            </div>
+            {todoSummary.entries.length === 0 ? (
+              <p className="text-xs text-[#a89880] py-6 text-center">지금 바로 처리할 항목이 없습니다. 전투나 던전을 돌아 자원을 모아보세요!</p>
+            ) : (
+              <div className="space-y-2">
+                {todoSummary.entries.map((entry) => (
+                  <button
+                    key={entry.id}
+                    onClick={() => {
+                      store.setActiveTab(entry.tab);
+                      if (entry.tab === 'map' && (entry.subView === 'world' || entry.subView === 'territory' || entry.subView === 'dungeons')) {
+                        setMapSubView(entry.subView);
+                      }
+                      if (entry.tab === 'roster' && (entry.subView === 'generals' || entry.subView === 'items')) {
+                        setRosterSubView(entry.subView);
+                      }
+                      if (entry.regionId) {
+                        setSelectedTerritoryRegion(entry.regionId);
+                      }
+                      setTodoOpen(false);
+                    }}
+                    className="w-full p-3 rounded-xl bg-[#0e0c0a] hover:bg-[#231d17] border border-[#3a2e22] hover:border-[#d4af37] flex items-center justify-between gap-2 text-left cursor-pointer transition"
+                  >
+                    <span className="text-xs font-bold text-[#f3e5c8]">{entry.label}</span>
+                    <span className="min-w-[24px] h-[20px] px-1.5 rounded-full bg-rose-600 text-white text-[11px] font-black inline-flex items-center justify-center shrink-0">
+                      {entry.count > 99 ? '99+' : entry.count}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* 쉬운 가이드 모달 */}
       {guideOpen && (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
@@ -2216,7 +2306,11 @@ export default function App() {
             >
               {item.icon}
               <span className="truncate">{item.label}</span>
-              {item.badge && <span className="absolute top-1 right-1.5 w-2 h-2 rounded-full bg-rose-500" />}
+              {item.count > 0 && (
+                <span className="absolute -top-1 right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 border border-[#141210] text-white text-[10px] font-black flex items-center justify-center shadow-md">
+                  {item.count > 99 ? '99+' : item.count}
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -2232,5 +2326,13 @@ function Badge({ icon, label, val }: { icon: React.ReactNode; label: string; val
       <span className="text-[#a89880] hidden sm:inline">{label}</span>
       <span className="font-bold text-[#f3e5c8]">{val}</span>
     </div>
+  );
+}
+
+function CountBadge({ n }: { n: number }) {
+  return (
+    <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-black inline-flex items-center justify-center">
+      {n > 99 ? '99+' : n}
+    </span>
   );
 }
