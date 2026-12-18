@@ -132,7 +132,7 @@ export interface SpecialDungeonMeta {
 }
 
 export const SPECIAL_DUNGEONS: SpecialDungeonMeta[] = [
-  { id: 'gold_convoy', name: '황금 수송로', subtitle: '금화 · 강화석 대량 파밍', rewardLabel: '금화 + 강화석', accent: 'border-amber-500/70 text-amber-300', enemies: ['gen_yanbaihu', 'gen_dongzhuo', 'gen_yuanshu', 'gen_huaxiong', 'gen_liru'] },
+  { id: 'gold_convoy', name: '황금 수송로', subtitle: '금화 · 목재 · 철광 · 강화석 파밍', rewardLabel: '금화 + 목재 + 철광 + 강화석', accent: 'border-amber-500/70 text-amber-300', enemies: ['gen_yanbaihu', 'gen_dongzhuo', 'gen_yuanshu', 'gen_huaxiong', 'gen_liru'] },
   { id: 'gem_mine', name: '보옥 광산', subtitle: '보옥 · 보옥 가루 전용 던전', rewardLabel: '보옥 + 보옥 가루', accent: 'border-emerald-500/70 text-emerald-300', enemies: ['gen_caoren', 'gen_xuchu', 'gen_dianwei', 'gen_xiahoudun', 'gen_gaoshun'] },
   { id: 'ancient_ruins', name: '고대 유적', subtitle: '천하 신기 강화용 유물 조각', rewardLabel: '유물 조각 + 승급석', accent: 'border-purple-500/70 text-purple-300', enemies: ['gen_zhangjiao', 'gen_zuoci', 'gen_yuji', 'gen_nanhua', 'gen_simayi'] },
   { id: 'tactics_academy', name: '병법 서원', subtitle: '병법P · 만능 조각 파밍', rewardLabel: '병법P + 만능 조각', accent: 'border-cyan-500/70 text-cyan-300', enemies: ['gen_zhugeliang', 'gen_zhouyu', 'gen_guojia', 'gen_pangtong', 'gen_luxun'] },
@@ -148,12 +148,13 @@ export function computeAccountBuffs(params: {
   gems: UserGem[];
   relicLevels: Record<RelicId, number>;
   officeRank: number;
+  territoryBuffs?: AccountBuffs;
 }): {
   buffs: AccountBuffs;
   codexScore: number;
   activeBonds: HistoricalBondMeta[];
 } {
-  const { generals, discoveredItemIds, equippedGemUids, gems, relicLevels, officeRank } = params;
+  const { generals, discoveredItemIds, equippedGemUids, gems, relicLevels, officeRank, territoryBuffs } = params;
   const ownedMasterSet = new Set(generals.map((g) => g.masterId));
 
   // 1) 장수 수집/승급 도감 + 장비 수집 도감
@@ -208,6 +209,16 @@ export function computeAccountBuffs(params: {
   hpPct += officeMeta.allStatPct;
   defPct += officeMeta.allStatPct;
 
+  // 6) 8대 영지 개발 보너스
+  if (territoryBuffs) {
+    atkPct += territoryBuffs.atkPct;
+    hpPct += territoryBuffs.hpPct;
+    defPct += territoryBuffs.defPct;
+    flatSpd += territoryBuffs.flatSpd;
+    flatCritRate += territoryBuffs.flatCritRate;
+    flatCritDmg += territoryBuffs.flatCritDmg;
+  }
+
   return {
     buffs: { atkPct, hpPct, defPct, flatAtk, flatHp, flatDef, flatSpd, flatCritRate, flatCritDmg },
     codexScore,
@@ -227,12 +238,13 @@ export function computePowerBreakdown(params: {
   officeRank: number;
   citadel: CitadelState;
   tactics: TacticsState;
+  territoryPower?: number;
   generalMap: Record<string, GeneralMaster>;
   itemMap: Record<string, ItemMaster>;
 }): PowerBreakdown {
   const {
     partyUids, generals, items, discoveredItemIds, equippedGemUids, gems,
-    relicLevels, officeRank, citadel, tactics, generalMap, itemMap,
+    relicLevels, officeRank, citadel, tactics, territoryPower = 0, generalMap, itemMap,
   } = params;
 
   const partyGens = partyUids
@@ -288,7 +300,7 @@ export function computePowerBreakdown(params: {
   const tacticsPower = (tactics.galeLv + tactics.ironLv + tactics.flameLv) * 420;
 
   const equipmentAndGems = equipPower + gemsPower;
-  const total = generalsPower + equipmentAndGems + codexAndBonds + relics + officeAndCitadel + tacticsPower;
+  const total = generalsPower + equipmentAndGems + codexAndBonds + relics + officeAndCitadel + territoryPower + tacticsPower;
 
   return {
     total,
@@ -297,6 +309,7 @@ export function computePowerBreakdown(params: {
     codexAndBonds,
     relics,
     officeAndCitadel,
+    territory: territoryPower,
     tactics: tacticsPower,
   };
 }

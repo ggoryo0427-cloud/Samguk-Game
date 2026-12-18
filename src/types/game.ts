@@ -209,6 +209,28 @@ export type RelicId = 'imperial_seal' | 'azure_dragon' | 'vermilion_bird' | 'bla
 
 export type DungeonId = 'gold_convoy' | 'gem_mine' | 'ancient_ruins' | 'tactics_academy';
 
+export type TerritoryBuildingType =
+  | 'lumber_mill'
+  | 'iron_mine'
+  | 'market'
+  | 'gem_quarry'
+  | 'relic_dig'
+  | 'training_ground'
+  | 'fortress_wall';
+
+export interface TerritorySlot {
+  buildingType: TerritoryBuildingType;
+  level: number;
+}
+
+export interface RegionTerritoryState {
+  slots: (TerritorySlot | null)[];
+  specialtyLv: number;
+  stewardGeneralUid?: string;
+}
+
+export type TerritoriesMap = Record<RegionId, RegionTerritoryState>;
+
 export interface PowerBreakdown {
   total: number;
   generals: number;
@@ -216,6 +238,7 @@ export interface PowerBreakdown {
   codexAndBonds: number;
   relics: number;
   officeAndCitadel: number;
+  territory: number;
   tactics: number;
 }
 

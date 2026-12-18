@@ -3,7 +3,7 @@ import {
   Coins, Gem, Hammer, Map, Shield, Sparkles, Swords, Trophy, Users,
   EyeOff, FastForward, Play, RefreshCw, Beer, Compass, Repeat, LogIn,
   Search, BookOpen, Star, Flame, Castle, Crown, HelpCircle, Wand2,
-  CheckCircle2, ArrowLeftRight, RotateCcw, Mountain, Award, BarChart3, Layers
+  CheckCircle2, ArrowLeftRight, RotateCcw, Mountain, Award, BarChart3, Layers, Trees, Pickaxe, Trash2
 } from 'lucide-react';
 import {
   GENERALS,
@@ -51,6 +51,21 @@ import {
   RELICS_META,
   SPECIAL_DUNGEONS,
 } from './engine/powerSystem';
+import {
+  BUILDING_META_MAP,
+  computeTerritoryEffects,
+  getCastleTier,
+  getPendingTerritoryYield,
+  getRegionClearedCount,
+  getRegionTotalBuildingLevel,
+  getSpecialtyUpgradeCost,
+  getStewardMultiplier,
+  getUnlockedTerritorySlots,
+  REGION_SPECIALTIES,
+  TERRITORY_BUILDING_MAX_LV,
+  TERRITORY_BUILDINGS,
+  TERRITORY_SPECIALTY_MAX_LV,
+} from './engine/territorySystem';
 import { loginWithNicknamePin, subscribeActivityFeed } from './lib/multiplayer';
 import { GeneralPortrait } from './components/GeneralPortrait';
 import { ItemIcon } from './components/ItemIcon';
@@ -95,7 +110,8 @@ export default function App() {
   const [guideOpen, setGuideOpen] = useState(false);
   const [powerModalTarget, setPowerModalTarget] = useState<{ nickname: string; breakdown: PowerBreakdown } | null>(null);
 
-  const [mapSubView, setMapSubView] = useState<'world' | 'dungeons'>('world');
+  const [mapSubView, setMapSubView] = useState<'world' | 'territory' | 'dungeons'>('world');
+  const [selectedTerritoryRegion, setSelectedTerritoryRegion] = useState<RegionId>('chibi_heat');
   const [dungeonTier, setDungeonTier] = useState<number>(1);
   const [rosterSubView, setRosterSubView] = useState<'generals' | 'items'>('generals');
 
@@ -233,12 +249,45 @@ export default function App() {
     return map;
   }, [store.remotePlayers, store.regionRecords, store.nickname, store.userId]);
 
+  const myGovernorRegionIds = useMemo(
+    () => (Object.keys(regionGovernors) as RegionId[]).filter((rid) => regionGovernors[rid]?.isMe),
+    [regionGovernors]
+  );
+
+  const territoryEffects = useMemo(
+    () =>
+      computeTerritoryEffects({
+        territories: store.territories,
+        clearedNodeIds: store.clearedNodeIds,
+        nodes: NODES,
+        regions: REGIONS,
+        generals: store.generals,
+        generalMap: GENERAL_MAP,
+        governorRegionIds: new Set(myGovernorRegionIds),
+      }),
+    [store.territories, store.clearedNodeIds, store.generals, myGovernorRegionIds]
+  );
+
+  const pendingTerritory = getPendingTerritoryYield(territoryEffects.rates, store.lastTerritoryClaimAt);
+  const pendingTerritoryAny =
+    pendingTerritory.gold + pendingTerritory.wood + pendingTerritory.iron + pendingTerritory.gemDust + pendingTerritory.relicShards;
+
+  const busyStewardUids = useMemo(
+    () =>
+      new Set(
+        (Object.values(store.territories) as { stewardGeneralUid?: string }[])
+          .map((t) => t.stewardGeneralUid)
+          .filter((id): id is string => Boolean(id))
+      ),
+    [store.territories]
+  );
+
   if (store.bossKeyMode) {
     return (
       <div className="min-h-screen bg-white text-slate-800 p-6 font-sans">
         <div className="max-w-5xl mx-auto">
           <div className="flex justify-between items-center border-b pb-3 mb-4">
-            <h1 className="text-lg font-bold">2026 Q4 핵심 과제 및 조직 지표 트래커 (v8.0)</h1>
+            <h1 className="text-lg font-bold">2026 Q4 핵심 과제 및 조직 지표 트래커 (v9.0)</h1>
             <button onClick={store.toggleBossKey} className="text-xs px-3 py-1.5 border rounded hover:bg-slate-100 cursor-pointer">
               대시보드 복귀
             </button>
@@ -353,7 +402,7 @@ export default function App() {
       {/* 상단 사내 전광판 */}
       <div className="bg-[#141210] border-b border-[#3a2e22] px-4 py-1.5 text-xs flex items-center justify-between gap-2">
         <div className="truncate text-[#d4af37]">
-          [사내 전광판] {store.feed[0]?.text ?? '중원 혼돈기 v8 — 전투력 총력전'}
+          [사내 전광판] {store.feed[0]?.text ?? '중원 혼돈기 v9 — 영지 개발 · 전투력 총력전'}
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           <button
@@ -385,7 +434,7 @@ export default function App() {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-base sm:text-lg font-black tracking-wide text-[#f3e5c8] leading-tight">
-                  중원 혼돈기 <span className="text-xs font-normal text-[#d4af37]">v8</span>
+                  중원 혼돈기 <span className="text-xs font-normal text-[#d4af37]">v9</span>
                 </h1>
                 <span className={`text-[11px] px-2 py-0.5 rounded border font-black ${officeMeta.badgeColor}`}>
                   {officeMeta.title}
@@ -397,11 +446,13 @@ export default function App() {
                   <BarChart3 className="w-3.5 h-3.5" /> 전투력 {powerBreakdown.total.toLocaleString()}
                 </button>
               </div>
-              <p className="text-[11px] text-[#a89880]">도감·인연·보옥·신기·관직·던전 — 모든 성장이 전투력으로 직결</p>
+              <p className="text-[11px] text-[#a89880]">8대 영지 점령·건설(목재·철광) + 도감·보옥·신기·관직 — 모든 성장이 전투력!</p>
             </div>
           </div>
           <div className="flex flex-wrap gap-1.5 text-xs">
             <Badge icon={<Coins className="w-3.5 h-3.5 text-amber-400" />} label="금화" val={store.resources.gold.toLocaleString()} />
+            <Badge icon={<Trees className="w-3.5 h-3.5 text-lime-400" />} label="목재" val={store.resources.wood.toLocaleString()} />
+            <Badge icon={<Pickaxe className="w-3.5 h-3.5 text-slate-300" />} label="철광" val={store.resources.iron.toLocaleString()} />
             <Badge icon={<Hammer className="w-3.5 h-3.5 text-sky-400" />} label="강화석" val={store.resources.enhanceStone} />
             <Badge icon={<Gem className="w-3.5 h-3.5 text-emerald-400" />} label="보옥가루" val={store.resources.gemDust} />
             <Badge icon={<Sparkles className="w-3.5 h-3.5 text-purple-400" />} label="유물조각" val={store.resources.relicShards} />
@@ -433,19 +484,28 @@ export default function App() {
               <div className="flex gap-1.5">
                 <button
                   onClick={() => setMapSubView('world')}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-black border cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-black border cursor-pointer ${
                     mapSubView === 'world' ? 'bg-[#991b1b] border-[#facc15] text-white' : 'bg-[#141210] border-[#3a2e22] text-[#a89880]'
                   }`}
                 >
                   🗺️ 8대 권역도 ({store.clearedNodeIds.length}/80)
                 </button>
                 <button
+                  onClick={() => setMapSubView('territory')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-black border cursor-pointer relative ${
+                    mapSubView === 'territory' ? 'bg-emerald-800 border-emerald-400 text-white' : 'bg-[#141210] border-[#3a2e22] text-[#a89880]'
+                  }`}
+                >
+                  🏰 8대 영지 개발 ({territoryEffects.totalBuildings}채)
+                  {pendingTerritoryAny > 0 && <span className="ml-1 inline-block w-2 h-2 rounded-full bg-amber-400" />}
+                </button>
+                <button
                   onClick={() => setMapSubView('dungeons')}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-black border cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-black border cursor-pointer ${
                     mapSubView === 'dungeons' ? 'bg-purple-800 border-purple-400 text-white' : 'bg-[#141210] border-[#3a2e22] text-[#a89880]'
                   }`}
                 >
-                  ⚔️ 4대 특수 던전 & 시련의 탑 ({store.towerFloor}층)
+                  ⚔️ 4대 던전 · 탑({store.towerFloor}F)
                 </button>
               </div>
               <button
@@ -456,7 +516,284 @@ export default function App() {
               </button>
             </div>
 
-            {mapSubView === 'dungeons' ? (
+            {mapSubView === 'territory' ? (
+              <div className="space-y-4">
+                {/* 8대 영지 총괄 배너 */}
+                <div className="bg-gradient-to-r from-[#14231b] via-[#141814] to-[#1a1510] border-2 border-emerald-500/70 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-black text-emerald-300">8대 권역 영지 개발 · 성채 건설</span>
+                      <span className="text-xs px-2 py-0.5 rounded bg-black/50 border border-amber-500/60 text-amber-300 font-black">
+                        영지 전투력 +{territoryEffects.power.toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-3 text-xs text-[#e8dcc4]">
+                      <span>분당 생산: <strong className="text-amber-300">금화 +{territoryEffects.rates.goldPerMin}</strong></span>
+                      <span><strong className="text-lime-300">목재 +{territoryEffects.rates.woodPerMin}</strong></span>
+                      <span><strong className="text-slate-200">철광 +{territoryEffects.rates.ironPerMin}</strong></span>
+                      {territoryEffects.rates.gemDustPerMin > 0 && <span><strong className="text-emerald-300">보옥가루 +{territoryEffects.rates.gemDustPerMin}</strong></span>}
+                      {territoryEffects.rates.relicShardsPerMin > 0 && <span><strong className="text-purple-300">유물 +{territoryEffects.rates.relicShardsPerMin}</strong></span>}
+                    </div>
+                    <div className="text-[11px] text-[#a89880]">
+                      영지 영구 전투 버프: 공+{territoryEffects.buffs.atkPct}% · 체+{territoryEffects.buffs.hpPct}% · 방+{territoryEffects.buffs.defPct}%
+                      {territoryEffects.buffs.flatSpd > 0 ? ` · 속도+${territoryEffects.buffs.flatSpd}` : ''}
+                      {territoryEffects.buffs.flatCritDmg > 0 ? ` · 치피+${territoryEffects.buffs.flatCritDmg}%` : ''}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      onClick={store.autoAssignStewards}
+                      className="px-3 py-2 rounded-lg bg-[#231d17] hover:bg-[#32291f] border border-[#d4af37]/60 text-xs font-bold text-[#facc15] cursor-pointer"
+                    >
+                      ⚡ 내정관 자동 임명
+                    </button>
+                    <button
+                      onClick={() => store.claimAllTerritoryYields(myGovernorRegionIds)}
+                      className="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-black border border-emerald-400 cursor-pointer"
+                    >
+                      🌾 8대 영지 자원 한 번에 수령 ({pendingTerritory.minutes}분치)
+                    </button>
+                  </div>
+                </div>
+
+                {/* 8대 권역 성채 선택 그리드 */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {REGIONS.map((r) => {
+                    const cleared = getRegionClearedCount(r.id, store.clearedNodeIds, NODES);
+                    const unlocked = getUnlockedTerritorySlots(r.id, cleared);
+                    const t = store.territories[r.id];
+                    const castle = getCastleTier(unlocked.slots, t);
+                    const builtCnt = t.slots.filter(Boolean).length;
+                    const isGov = myGovernorRegionIds.includes(r.id);
+                    const stewardInfo = getStewardMultiplier({ stewardUid: t.stewardGeneralUid, region: r, generals: store.generals, generalMap: GENERAL_MAP });
+                    const isSel = selectedTerritoryRegion === r.id;
+
+                    return (
+                      <button
+                        key={r.id}
+                        onClick={() => setSelectedTerritoryRegion(r.id)}
+                        className={`p-2.5 rounded-xl border text-left space-y-1 transition cursor-pointer ${
+                          isSel ? 'bg-[#231d17] border-[#facc15] ring-1 ring-[#facc15]' : 'bg-[#141210] border-[#3a2e22] hover:border-[#d4af37]/60'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-xs font-black flex items-center gap-1.5">
+                            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: r.accentColor }} />
+                            {r.shortName}
+                          </span>
+                          <span className={`text-[10px] px-1.5 py-0.5 rounded border font-bold ${castle.badgeColor}`}>
+                            {castle.name}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-[10px] text-[#a89880]">
+                          <span>점령 {cleared}/10</span>
+                          <span>건물 {builtCnt}/{unlocked.slots}</span>
+                        </div>
+                        <div className="flex items-center justify-between text-[10px] truncate">
+                          <span className={stewardInfo.generalName ? 'text-emerald-300 font-bold' : 'text-stone-500'}>
+                            {stewardInfo.generalName ? `내정관: ${stewardInfo.generalName}${stewardInfo.tagMatched ? '★' : ''}` : '내정관 공석'}
+                          </span>
+                          {isGov && <span className="text-amber-300 font-bold">👑+30%</span>}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* 선택된 권역 영지 개발 상세 */}
+                {(() => {
+                  const r = REGIONS.find((x) => x.id === selectedTerritoryRegion) ?? REGIONS[0];
+                  const t = store.territories[r.id];
+                  const cleared = getRegionClearedCount(r.id, store.clearedNodeIds, NODES);
+                  const unlocked = getUnlockedTerritorySlots(r.id, cleared);
+                  const castle = getCastleTier(unlocked.slots, t);
+                  const totalLv = getRegionTotalBuildingLevel(t);
+                  const isGov = myGovernorRegionIds.includes(r.id);
+                  const spMeta = REGION_SPECIALTIES[r.id];
+                  const spCost = getSpecialtyUpgradeCost(t.specialtyLv);
+                  const stewardInfo = getStewardMultiplier({ stewardUid: t.stewardGeneralUid, region: r, generals: store.generals, generalMap: GENERAL_MAP });
+                  const availableStewards = store.generals.filter(
+                    (g) =>
+                      !store.partyUids.includes(g.uid) &&
+                      !store.dispatches.some((d) => d.generalUid === g.uid) &&
+                      !busyStewardUids.has(g.uid)
+                  );
+
+                  return (
+                    <div className="bg-[#141210] border-2 border-[#4a3b2c] rounded-xl p-4 space-y-4">
+                      {/* 성채 헤더 */}
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2f261e] pb-3">
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="text-base font-black text-[#f3e5c8]">{r.name} 영지</h3>
+                            <span className={`text-xs px-2 py-0.5 rounded border font-black ${castle.badgeColor}`}>성채 등급: {castle.name}</span>
+                            {isGov && <span className="text-xs px-2 py-0.5 rounded bg-amber-950 border border-amber-400 text-amber-300 font-black">👑 실서버 태수 (생산 +30%)</span>}
+                          </div>
+                          <p className="text-xs text-[#a89880]">
+                            성채 총 건물 레벨 <strong className="text-white">Lv.{totalLv}</strong> (목책 0 · 토성 3 · 석성 6 · 대도성 10 달성 시 공/체/방 +{castle.allStatPct}% · 생산 +{castle.prodBonusPct}%)
+                          </p>
+                        </div>
+                        <button
+                          onClick={() => {
+                            setMapRegionFilter(r.id);
+                            setMapSubView('world');
+                          }}
+                          className="px-3 py-1.5 rounded-lg bg-[#231d17] border border-[#4a3b2c] text-xs font-bold cursor-pointer"
+                        >
+                          🗺️ 이 권역 거점 점령하러 가기 ({cleared}/10)
+                        </button>
+                      </div>
+
+                      {/* 3개 건설 슬롯 */}
+                      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+                        {[0, 1, 2].map((slotIdx) => {
+                          const isUnlocked = slotIdx < unlocked.slots;
+                          const slot = t.slots[slotIdx];
+                          const reqText = slotIdx === 0 ? '거점 1개 점령 시 해금' : slotIdx === 1 ? '거점 5개 점령 시 해금' : '거점 10개(보스) 점령 시 해금';
+
+                          if (!isUnlocked) {
+                            return (
+                              <div key={slotIdx} className="p-4 rounded-xl bg-black/40 border border-dashed border-stone-800 flex flex-col items-center justify-center text-center gap-1.5 min-h-[180px]">
+                                <span className="text-xs font-black text-stone-500">건설 부지 {slotIdx + 1} (미개척)</span>
+                                <span className="text-[11px] text-stone-500">{reqText}</span>
+                              </div>
+                            );
+                          }
+
+                          if (slot) {
+                            const meta = BUILDING_META_MAP[slot.buildingType];
+                            const isMax = slot.level >= TERRITORY_BUILDING_MAX_LV;
+                            const upCost = meta.upgradeCost(slot.level);
+                            return (
+                              <div key={slotIdx} className="p-3.5 rounded-xl bg-[#0e0c0a] border-2 border-[#d4af37]/50 flex flex-col justify-between gap-3">
+                                <div className="space-y-1">
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-sm font-black text-[#f3e5c8]">{meta.name}</span>
+                                    <span className="text-xs px-2 py-0.5 rounded bg-amber-950 text-amber-300 font-bold">Lv.{slot.level}/{TERRITORY_BUILDING_MAX_LV}</span>
+                                  </div>
+                                  <p className="text-[11px] text-[#a89880]">{meta.shortDesc}</p>
+                                  <div className="text-xs font-bold text-emerald-400">{meta.effectText(slot.level)}</div>
+                                </div>
+                                <div className="flex gap-1.5">
+                                  <button
+                                    disabled={isMax}
+                                    onClick={() => store.upgradeTerritorySlot(r.id, slotIdx)}
+                                    className="flex-1 py-2 rounded-lg bg-sky-800 hover:bg-sky-700 disabled:bg-stone-800 disabled:text-stone-500 text-white text-[11px] font-black cursor-pointer"
+                                  >
+                                    {isMax ? '최대 레벨' : `증축 (${upCost.gold.toLocaleString()}G · 목${upCost.wood} · 철${upCost.iron})`}
+                                  </button>
+                                  <button
+                                    title="철거 (목재·철광 50% 회수)"
+                                    onClick={() => store.demolishTerritorySlot(r.id, slotIdx)}
+                                    className="px-2.5 py-2 rounded-lg bg-[#231d17] hover:bg-rose-950 border border-[#4a3b2c] text-rose-300 cursor-pointer"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          }
+
+                          return (
+                            <div key={slotIdx} className="p-3 rounded-xl bg-[#0e0c0a] border border-emerald-500/50 space-y-2">
+                              <div className="text-xs font-black text-emerald-300">건설 부지 {slotIdx + 1} (빈 땅 — 건물 선택)</div>
+                              <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                                {TERRITORY_BUILDINGS.map((b) => (
+                                  <button
+                                    key={b.type}
+                                    onClick={() => store.buildTerritorySlot(r.id, slotIdx, b.type)}
+                                    className="w-full p-2 rounded-lg bg-[#171310] hover:bg-[#261f19] border border-[#3a2e22] text-left flex items-center justify-between gap-2 cursor-pointer"
+                                  >
+                                    <div className="min-w-0">
+                                      <div className="text-xs font-black text-[#f3e5c8]">
+                                        <span className={b.category === 'combat' ? 'text-rose-400 mr-1' : 'text-emerald-400 mr-1'}>
+                                          [{b.category === 'combat' ? '전투' : '생산'}]
+                                        </span>
+                                        {b.name}
+                                      </div>
+                                      <div className="text-[10px] text-[#a89880] truncate">{b.effectText(1)}</div>
+                                    </div>
+                                    <div className="text-[10px] text-right text-amber-300 shrink-0 font-bold">
+                                      <div>{b.buildCost.gold.toLocaleString()}G</div>
+                                      <div className="text-lime-300">목{b.buildCost.wood} 철{b.buildCost.iron}</div>
+                                    </div>
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* 지역 특화 건물 & 영지 내정관 */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div className={`p-3.5 rounded-xl border space-y-2 ${unlocked.specialtyUnlocked ? 'bg-purple-950/20 border-purple-500/60' : 'bg-black/40 border-stone-800 opacity-70'}`}>
+                          <div className="flex items-center justify-between">
+                            <span className="text-sm font-black text-purple-300">★ 지역 특화: {spMeta.name}</span>
+                            <span className="text-xs font-bold text-purple-200">Lv.{t.specialtyLv}/{TERRITORY_SPECIALTY_MAX_LV}</span>
+                          </div>
+                          <p className="text-xs text-[#e8dcc4]">{spMeta.desc}</p>
+                          <button
+                            disabled={!unlocked.specialtyUnlocked || t.specialtyLv >= TERRITORY_SPECIALTY_MAX_LV}
+                            onClick={() => store.upgradeRegionSpecialty(r.id)}
+                            className="w-full py-2 rounded-lg bg-purple-800 hover:bg-purple-700 disabled:bg-stone-800 disabled:text-stone-500 text-white text-xs font-black cursor-pointer"
+                          >
+                            {!unlocked.specialtyUnlocked
+                              ? `이 권역 10거점 완전 점령 시 해금 (현재 ${cleared}/10)`
+                              : t.specialtyLv >= TERRITORY_SPECIALTY_MAX_LV
+                              ? '최대 레벨'
+                              : `특화 증축 (${spCost.gold.toLocaleString()}G · 목${spCost.wood} · 철${spCost.iron})`}
+                          </button>
+                        </div>
+
+                        <div className="p-3.5 rounded-xl bg-[#0e0c0a] border border-[#3a2e22] space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="text-sm font-black text-[#facc15]">영지 내정관 (대기 장수 임명)</span>
+                            <span className="text-[10px] text-emerald-300 font-bold">선호 태그(+50%): {r.bonusTags.map((tg) => `#${tg}`).join(' ')}</span>
+                          </div>
+                          {stewardInfo.generalName ? (
+                            <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[#1c1713] border border-emerald-500/50">
+                              <div className="text-xs">
+                                <div className="font-black text-[#f3e5c8]">
+                                  {stewardInfo.generalName} {stewardInfo.tagMatched && <span className="text-amber-300">★태그 일치 +50%</span>}
+                                </div>
+                                <div className="text-[11px] text-emerald-300">
+                                  생산 효율 ×{stewardInfo.mult.toFixed(2)} (등급 보너스 +{stewardInfo.gradeBonusPct}%)
+                                </div>
+                              </div>
+                              <button onClick={() => store.unassignTerritorySteward(r.id)} className="px-3 py-1 rounded bg-[#231d17] border border-[#4a3b2c] text-xs font-bold cursor-pointer">
+                                해임
+                              </button>
+                            </div>
+                          ) : availableStewards.length > 0 ? (
+                            <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+                              {availableStewards.slice(0, 12).map((g) => {
+                                const gm = GENERAL_MAP[g.masterId];
+                                if (!gm) return null;
+                                const match = gm.tags.some((tg) => r.bonusTags.includes(tg));
+                                return (
+                                  <button
+                                    key={g.uid}
+                                    onClick={() => store.assignTerritorySteward(r.id, g.uid)}
+                                    className={`px-2 py-1 rounded border text-xs font-bold cursor-pointer ${
+                                      match ? 'bg-emerald-950/70 border-emerald-400 text-emerald-200' : 'bg-[#1c1713] border-[#4a3b2c] text-[#e8dcc4]'
+                                    }`}
+                                  >
+                                    {gm.name}({g.grade}){match ? ' ★' : ''}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          ) : (
+                            <p className="text-xs text-[#a89880]">배치할 대기 장수가 없습니다. 소환으로 장수를 영입해 보세요!</p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+            ) : mapSubView === 'dungeons' ? (
               <div className="space-y-4">
                 <div className="bg-[#141210] border border-[#3a2e22] rounded-xl p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -701,12 +1038,25 @@ export default function App() {
                       </div>
                     </div>
 
-                    <button
-                      onClick={store.startNodeBattle}
-                      className="w-full py-2.5 rounded-lg bg-gradient-to-r from-[#991b1b] to-[#b45309] hover:brightness-110 text-white font-black tracking-wide border border-[#d4af37] cursor-pointer"
-                    >
-                      5인 파티 출진하기
-                    </button>
+                    <div className="space-y-1.5">
+                      <button
+                        onClick={store.startNodeBattle}
+                        className="w-full py-2.5 rounded-lg bg-gradient-to-r from-[#991b1b] to-[#b45309] hover:brightness-110 text-white font-black tracking-wide border border-[#d4af37] cursor-pointer"
+                      >
+                        5인 파티 출진하기
+                      </button>
+                      {selectedRegion && (
+                        <button
+                          onClick={() => {
+                            setSelectedTerritoryRegion(selectedRegion.id);
+                            setMapSubView('territory');
+                          }}
+                          className="w-full py-1.5 rounded-lg bg-emerald-950/60 hover:bg-emerald-900/70 border border-emerald-500/60 text-emerald-200 text-xs font-bold cursor-pointer"
+                        >
+                          🏰 {selectedRegion.shortName} 영지 개발하기 (목재·철광 건설)
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               </>
@@ -1741,8 +2091,9 @@ export default function App() {
                 { label: '2. 장비 & 보옥 각인', val: powerModalTarget.breakdown.equipmentAndGems, myVal: powerBreakdown.equipmentAndGems, tab: 'relics' as GameTab, color: 'bg-emerald-500' },
                 { label: '3. 도감 & 역사 인연 내실', val: powerModalTarget.breakdown.codexAndBonds, myVal: powerBreakdown.codexAndBonds, tab: 'codex' as GameTab, color: 'bg-amber-500' },
                 { label: '4. 천하 신기 (6대 유물)', val: powerModalTarget.breakdown.relics, myVal: powerBreakdown.relics, tab: 'relics' as GameTab, color: 'bg-purple-500' },
-                { label: '5. 관직 계급 & 영지 내정', val: powerModalTarget.breakdown.officeAndCitadel, myVal: powerBreakdown.officeAndCitadel, tab: 'relics' as GameTab, color: 'bg-rose-500' },
-                { label: '6. 병법서 연구', val: powerModalTarget.breakdown.tactics, myVal: powerBreakdown.tactics, tab: 'codex' as GameTab, color: 'bg-cyan-500' },
+                { label: '5. 8대 영지 개발 & 성채', val: powerModalTarget.breakdown.territory ?? 0, myVal: powerBreakdown.territory, tab: 'map' as GameTab, color: 'bg-lime-500' },
+                { label: '6. 관직 계급 & 본성 내정', val: powerModalTarget.breakdown.officeAndCitadel, myVal: powerBreakdown.officeAndCitadel, tab: 'relics' as GameTab, color: 'bg-rose-500' },
+                { label: '7. 병법서 연구', val: powerModalTarget.breakdown.tactics, myVal: powerBreakdown.tactics, tab: 'codex' as GameTab, color: 'bg-cyan-500' },
               ]).map((row) => {
                 const pct = powerModalTarget.breakdown.total > 0 ? Math.round((row.val / powerModalTarget.breakdown.total) * 100) : 0;
                 const isComparing = powerModalTarget.nickname !== store.nickname;
@@ -1787,7 +2138,7 @@ export default function App() {
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
           <div className="bg-[#181410] border-2 border-[#d4af37] rounded-2xl p-5 max-w-2xl w-full space-y-4 max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-[#3a2e22] pb-2">
-              <h3 className="text-lg font-black text-[#facc15]">중원 혼돈기 v8 — 5대 전투력 성장 가이드</h3>
+              <h3 className="text-lg font-black text-[#facc15]">중원 혼돈기 v9 — 영지 개발 · 전투력 총력전 가이드</h3>
               <button onClick={() => setGuideOpen(false)} className="text-xs px-2.5 py-1 rounded bg-[#231d17] cursor-pointer">닫기</button>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs leading-relaxed">
@@ -1804,8 +2155,8 @@ export default function App() {
                 <p className="text-[#c8bba4]"><strong>전략·던전</strong> 탭의 4대 특수 던전에서 보옥 가루·유물 조각·병법P를 캐서 <strong>신기·보옥</strong> 탭에서 합성·강화하세요.</p>
               </div>
               <div className="p-3 rounded-xl bg-[#0e0c0a] border border-[#3a2e22]">
-                <div className="font-black text-rose-300 mb-1">4. 관직 승급 & 1클릭 자동 세팅</div>
-                <p className="text-[#c8bba4]">전투력·탑·장수 조건을 채워 <strong>관직</strong>을 올리면 새 보옥/신기 슬롯이 열립니다. 세팅이 복잡하면 <strong>[최강 5인·장비·보옥 한 번에 세팅]</strong>만 누르세요!</p>
+                <div className="font-black text-rose-300 mb-1">4. 8대 영지 개발 (목재·철광) & 관직 승급</div>
+                <p className="text-[#c8bba4]">거점을 점령해 <strong>8대 영지 개발</strong>에서 목재·철광으로 건물을 올리고 <strong>목책→토성→석성→대도성</strong>으로 승격하세요! 실서버 태수(👑)를 차지하면 영지 생산량이 +30% 증가합니다.</p>
               </div>
             </div>
             <button onClick={() => setGuideOpen(false)} className="w-full py-2.5 rounded-lg bg-[#991b1b] text-white text-xs font-black cursor-pointer">

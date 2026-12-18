@@ -27,6 +27,8 @@ import type {
   SummonResultEntry,
   TacticKey,
   TacticsState,
+  TerritoriesMap,
+  TerritoryBuildingType,
   UserGem,
   UserGeneral,
   UserItem,
@@ -74,6 +76,18 @@ import {
   RELICS_META,
   SPECIAL_DUNGEONS,
 } from '../engine/powerSystem';
+import {
+  BUILDING_META_MAP,
+  computeTerritoryEffects,
+  createInitialTerritories,
+  getPendingTerritoryYield,
+  getRegionClearedCount,
+  getSpecialtyUpgradeCost,
+  getUnlockedTerritorySlots,
+  REGION_SPECIALTIES,
+  TERRITORY_BUILDING_MAX_LV,
+  TERRITORY_SPECIALTY_MAX_LV,
+} from '../engine/territorySystem';
 import {
   fetchAllColleagueProfiles,
   fetchRaidLeaderboard,
@@ -138,7 +152,7 @@ const PRACTICE_BOTS: RemotePlayerProfile[] = [
     isBot: true,
     officeRank: 1,
     power: 12400,
-    powerBreakdown: { total: 12400, generals: 6200, equipmentAndGems: 2400, codexAndBonds: 1500, relics: 900, officeAndCitadel: 980, tactics: 420 },
+    powerBreakdown: { total: 12400, generals: 6200, equipmentAndGems: 2400, codexAndBonds: 1500, relics: 900, officeAndCitadel: 980, territory: 400, tactics: 420 },
     pvpPoints: 1020,
     pvpWins: 2,
     pvpLosses: 1,
@@ -159,7 +173,7 @@ const PRACTICE_BOTS: RemotePlayerProfile[] = [
     isBot: true,
     officeRank: 3,
     power: 21500,
-    powerBreakdown: { total: 21500, generals: 9400, equipmentAndGems: 4300, codexAndBonds: 2900, relics: 1800, officeAndCitadel: 1840, tactics: 1260 },
+    powerBreakdown: { total: 21500, generals: 9400, equipmentAndGems: 4300, codexAndBonds: 2900, relics: 1800, officeAndCitadel: 1840, territory: 1450, tactics: 1260 },
     pvpPoints: 1120,
     pvpWins: 5,
     pvpLosses: 2,
@@ -180,7 +194,7 @@ const PRACTICE_BOTS: RemotePlayerProfile[] = [
     isBot: true,
     officeRank: 5,
     power: 36800,
-    powerBreakdown: { total: 36800, generals: 14500, equipmentAndGems: 7600, codexAndBonds: 5400, relics: 4100, officeAndCitadel: 3100, tactics: 2100 },
+    powerBreakdown: { total: 36800, generals: 14500, equipmentAndGems: 7600, codexAndBonds: 5400, relics: 4100, officeAndCitadel: 3100, territory: 3200, tactics: 2100 },
     pvpPoints: 1260,
     pvpWins: 9,
     pvpLosses: 2,
@@ -242,6 +256,8 @@ interface GameStore {
   tactics: TacticsState;
   dailyQuests: DailyQuestState;
   towerFloor: number;
+  territories: TerritoriesMap;
+  lastTerritoryClaimAt: number;
 
   // 실서버 경쟁
   pvpPoints: number;
@@ -292,6 +308,16 @@ interface GameStore {
   resetTactics: () => void;
   claimDailyQuest: (id: DailyMissionId) => void;
 
+  // v9 8대 영지 개발 액션
+  buildTerritorySlot: (regionId: RegionId, slotIdx: number, buildingType: TerritoryBuildingType) => void;
+  upgradeTerritorySlot: (regionId: RegionId, slotIdx: number) => void;
+  demolishTerritorySlot: (regionId: RegionId, slotIdx: number) => void;
+  upgradeRegionSpecialty: (regionId: RegionId) => void;
+  assignTerritorySteward: (regionId: RegionId, generalUid: string) => void;
+  unassignTerritorySteward: (regionId: RegionId) => void;
+  autoAssignStewards: () => void;
+  claimAllTerritoryYields: (governorRegionIds: RegionId[]) => void;
+
   // 원클릭 자동 세팅 & 수동 교체
   autoOptimizeParty: () => void;
   autoEquipParty: () => void;
@@ -332,6 +358,14 @@ export const useGameStore = create<GameStore>()(
     (set, get) => {
       const computeCurrentPower = () => {
         const s = get();
+        const terr = computeTerritoryEffects({
+          territories: s.territories,
+          clearedNodeIds: s.clearedNodeIds,
+          nodes: NODES,
+          regions: REGIONS,
+          generals: s.generals,
+          generalMap: GENERAL_MAP,
+        });
         return computePowerBreakdown({
           partyUids: s.partyUids,
           generals: s.generals,
@@ -343,6 +377,7 @@ export const useGameStore = create<GameStore>()(
           officeRank: s.officeRank,
           citadel: s.citadel,
           tactics: s.tactics,
+          territoryPower: terr.power,
           generalMap: GENERAL_MAP,
           itemMap: ITEM_MAP,
         });
@@ -358,6 +393,14 @@ export const useGameStore = create<GameStore>()(
 
       const getMyAccountBuffs = () => {
         const s = get();
+        const terr = computeTerritoryEffects({
+          territories: s.territories,
+          clearedNodeIds: s.clearedNodeIds,
+          nodes: NODES,
+          regions: REGIONS,
+          generals: s.generals,
+          generalMap: GENERAL_MAP,
+        });
         return computeAccountBuffs({
           generals: s.generals,
           discoveredItemIds: s.discoveredItemIds,
@@ -365,6 +408,7 @@ export const useGameStore = create<GameStore>()(
           gems: s.gems,
           relicLevels: s.relicLevels,
           officeRank: s.officeRank,
+          territoryBuffs: terr.buffs,
         }).buffs;
       };
 
@@ -436,6 +480,8 @@ export const useGameStore = create<GameStore>()(
           tacticsPoints: 3,
           gemDust: 45,
           relicShards: 25,
+          wood: 300,
+          iron: 200,
         },
         generals: INITIAL_GENERALS,
         partyUids: INITIAL_GENERALS.map((g) => g.uid),
@@ -458,6 +504,8 @@ export const useGameStore = create<GameStore>()(
         tactics: { galeLv: 0, ironLv: 0, flameLv: 0 },
         dailyQuests: createFreshDailyQuest(),
         towerFloor: 1,
+        territories: createInitialTerritories(),
+        lastTerritoryClaimAt: Date.now(),
 
         pvpPoints: 1000,
         pvpWins: 0,
@@ -473,7 +521,7 @@ export const useGameStore = create<GameStore>()(
         raidMaxHp: 100000,
         myRaidBestDamage: 0,
         feed: [
-          { id: 'f1', text: 'v8 전면 개편! 5대 성장 파이프라인(도감 내실 · 보옥 · 천하 신기 · 4대 던전 · 관직 승급) 오픈!', clap: 1, jealous: 0 },
+          { id: 'f1', text: 'v9 오픈! 8대 권역 영지 점령 & 개발 (목재·철광 자원, 성채 승격, 지역 특화 건물, 내정관 임명) 개시!', clap: 1, jealous: 0 },
         ],
         pityCount: 0,
         lastSummonResults: null,
@@ -777,14 +825,208 @@ export const useGameStore = create<GameStore>()(
           });
         },
 
+        // ── v9 8대 영지 건설 · 업그레이드 · 철거 · 특화건물 · 내정관 · 일괄 수확
+        buildTerritorySlot: (regionId, slotIdx, buildingType) => {
+          const { territories, clearedNodeIds, resources } = get();
+          const cleared = getRegionClearedCount(regionId, clearedNodeIds, NODES);
+          const unlocked = getUnlockedTerritorySlots(regionId, cleared);
+          if (slotIdx < 0 || slotIdx >= unlocked.slots) {
+            return set({ toast: '아직 해금되지 않은 영지 슬롯입니다. 해당 권역 거점을 더 점령하세요!' });
+          }
+          const t = territories[regionId];
+          if (t.slots[slotIdx]) return set({ toast: '이미 건물이 지어져 있는 슬롯입니다.' });
+          const meta = BUILDING_META_MAP[buildingType];
+          const c = meta.buildCost;
+          if (resources.gold < c.gold || resources.wood < c.wood || resources.iron < c.iron) {
+            return set({ toast: `자원 부족 (금화 ${c.gold.toLocaleString()}G · 목재 ${c.wood} · 철광 ${c.iron} 필요)` });
+          }
+          const before = computeCurrentPower().total;
+          const nextSlots = t.slots.map((sl, i) => (i === slotIdx ? { buildingType, level: 1 } : sl));
+          set({
+            territories: { ...territories, [regionId]: { ...t, slots: nextSlots } },
+            resources: { ...resources, gold: resources.gold - c.gold, wood: resources.wood - c.wood, iron: resources.iron - c.iron },
+            toast: `[영지 건설] ${meta.name} Lv.1 완공!`,
+          });
+          notifyPowerGain(before);
+          void get().syncMyProfileToServer();
+        },
+
+        upgradeTerritorySlot: (regionId, slotIdx) => {
+          const { territories, resources } = get();
+          const t = territories[regionId];
+          const slot = t?.slots[slotIdx];
+          if (!slot) return;
+          if (slot.level >= TERRITORY_BUILDING_MAX_LV) return set({ toast: '이미 최대 레벨(Lv.5)입니다.' });
+          const meta = BUILDING_META_MAP[slot.buildingType];
+          const c = meta.upgradeCost(slot.level);
+          if (resources.gold < c.gold || resources.wood < c.wood || resources.iron < c.iron) {
+            return set({ toast: `자원 부족 (금화 ${c.gold.toLocaleString()}G · 목재 ${c.wood} · 철광 ${c.iron} 필요)` });
+          }
+          const before = computeCurrentPower().total;
+          const nextSlots = t.slots.map((sl, i) => (i === slotIdx && sl ? { ...sl, level: sl.level + 1 } : sl));
+          set({
+            territories: { ...territories, [regionId]: { ...t, slots: nextSlots } },
+            resources: { ...resources, gold: resources.gold - c.gold, wood: resources.wood - c.wood, iron: resources.iron - c.iron },
+            toast: `[영지 증축] ${meta.name} Lv.${slot.level + 1} 달성!`,
+          });
+          notifyPowerGain(before);
+          void get().syncMyProfileToServer();
+        },
+
+        demolishTerritorySlot: (regionId, slotIdx) => {
+          const { territories, resources } = get();
+          const t = territories[regionId];
+          const slot = t?.slots[slotIdx];
+          if (!slot) return;
+          const meta = BUILDING_META_MAP[slot.buildingType];
+          const refundWood = Math.round(meta.buildCost.wood * 0.5);
+          const refundIron = Math.round(meta.buildCost.iron * 0.5);
+          const nextSlots = t.slots.map((sl, i) => (i === slotIdx ? null : sl));
+          set({
+            territories: { ...territories, [regionId]: { ...t, slots: nextSlots } },
+            resources: { ...resources, wood: resources.wood + refundWood, iron: resources.iron + refundIron },
+            toast: `${meta.name} 철거 완료 (목재 +${refundWood}, 철광 +${refundIron} 회수)`,
+          });
+          void get().syncMyProfileToServer();
+        },
+
+        upgradeRegionSpecialty: (regionId) => {
+          const { territories, clearedNodeIds, resources } = get();
+          const cleared = getRegionClearedCount(regionId, clearedNodeIds, NODES);
+          const unlocked = getUnlockedTerritorySlots(regionId, cleared);
+          if (!unlocked.specialtyUnlocked) {
+            return set({ toast: '해당 권역 10개 거점을 모두 점령(보스 격파)하면 특화 건물이 해금됩니다!' });
+          }
+          const t = territories[regionId];
+          if (t.specialtyLv >= TERRITORY_SPECIALTY_MAX_LV) return set({ toast: '이미 최대 레벨(Lv.5)입니다.' });
+          const c = getSpecialtyUpgradeCost(t.specialtyLv);
+          if (resources.gold < c.gold || resources.wood < c.wood || resources.iron < c.iron) {
+            return set({ toast: `자원 부족 (금화 ${c.gold.toLocaleString()}G · 목재 ${c.wood} · 철광 ${c.iron} 필요)` });
+          }
+          const before = computeCurrentPower().total;
+          const sp = REGION_SPECIALTIES[regionId];
+          set({
+            territories: { ...territories, [regionId]: { ...t, specialtyLv: t.specialtyLv + 1 } },
+            resources: { ...resources, gold: resources.gold - c.gold, wood: resources.wood - c.wood, iron: resources.iron - c.iron },
+            toast: `[특화 건물] ${sp.name} Lv.${t.specialtyLv + 1} 완공!`,
+          });
+          notifyPowerGain(before);
+          void get().syncMyProfileToServer();
+        },
+
+        assignTerritorySteward: (regionId, generalUid) => {
+          const { territories, partyUids, dispatches, generals } = get();
+          if (partyUids.includes(generalUid)) return set({ toast: '출전 중인 5인 파티 장수는 내정관으로 임명할 수 없습니다.' });
+          if (dispatches.some((d) => d.generalUid === generalUid)) return set({ toast: '거점에 파견 중인 장수는 내정관으로 임명할 수 없습니다.' });
+          const alreadyOther = (Object.keys(territories) as RegionId[]).find(
+            (rid) => rid !== regionId && territories[rid].stewardGeneralUid === generalUid
+          );
+          if (alreadyOther) return set({ toast: '이미 다른 권역의 내정관으로 활동 중입니다.' });
+          const gen = generals.find((g) => g.uid === generalUid);
+          if (!gen) return;
+          const before = computeCurrentPower().total;
+          set({
+            territories: { ...territories, [regionId]: { ...territories[regionId], stewardGeneralUid: generalUid } },
+            toast: `${GENERAL_MAP[gen.masterId]?.name ?? '장수'}을(를) 영지 내정관으로 임명했습니다!`,
+          });
+          notifyPowerGain(before);
+          void get().syncMyProfileToServer();
+        },
+
+        unassignTerritorySteward: (regionId) => {
+          const { territories } = get();
+          set({
+            territories: { ...territories, [regionId]: { ...territories[regionId], stewardGeneralUid: undefined } },
+            toast: '영지 내정관을 해임했습니다.',
+          });
+          void get().syncMyProfileToServer();
+        },
+
+        autoAssignStewards: () => {
+          const { territories, clearedNodeIds, partyUids, dispatches, generals } = get();
+          const before = computeCurrentPower().total;
+          const busy = new Set([...partyUids, ...dispatches.map((d) => d.generalUid)]);
+          const gradeRank: Record<string, number> = { N: 1, R: 2, SR: 3, SSR: 4, UR: 5 };
+          const nextTerr = { ...territories };
+          let assignedCount = 0;
+
+          // 먼저 기존 내정관 초기화 후 해금된 영지들에 최적 매칭
+          for (const r of REGIONS) {
+            nextTerr[r.id] = { ...nextTerr[r.id], stewardGeneralUid: undefined };
+          }
+          const used = new Set<string>();
+          for (const r of REGIONS) {
+            const cleared = getRegionClearedCount(r.id, clearedNodeIds, NODES);
+            const unlocked = getUnlockedTerritorySlots(r.id, cleared);
+            if (unlocked.slots <= 0) continue;
+            const cands = generals
+              .filter((g) => !busy.has(g.uid) && !used.has(g.uid) && Boolean(GENERAL_MAP[g.masterId]))
+              .map((g) => {
+                const m = GENERAL_MAP[g.masterId];
+                const tagMatch = m.tags.some((t) => r.bonusTags.includes(t)) ? 100 : 0;
+                return { g, score: tagMatch + gradeRank[g.grade] * 10 };
+              })
+              .sort((a, b) => b.score - a.score);
+
+            if (cands.length > 0) {
+              nextTerr[r.id] = { ...nextTerr[r.id], stewardGeneralUid: cands[0].g.uid };
+              used.add(cands[0].g.uid);
+              assignedCount += 1;
+            }
+          }
+
+          if (assignedCount === 0) return set({ toast: '배치할 수 있는 대기 장수가 없습니다. 소환으로 장수를 늘려보세요!' });
+          set({ territories: nextTerr, toast: `해금된 영지 ${assignedCount}곳에 최적 내정관 자동 임명 완료!` });
+          notifyPowerGain(before);
+          void get().syncMyProfileToServer();
+        },
+
+        claimAllTerritoryYields: (governorRegionIds) => {
+          const { territories, clearedNodeIds, generals, lastTerritoryClaimAt, resources } = get();
+          const eff = computeTerritoryEffects({
+            territories,
+            clearedNodeIds,
+            nodes: NODES,
+            regions: REGIONS,
+            generals,
+            generalMap: GENERAL_MAP,
+            governorRegionIds: new Set(governorRegionIds),
+          });
+          const pending = getPendingTerritoryYield(eff.rates, lastTerritoryClaimAt);
+          const totalAny = pending.gold + pending.wood + pending.iron + pending.gemDust + pending.relicShards;
+          if (totalAny <= 0) {
+            return set({ toast: '수확할 영지 자원이 아직 없습니다. (생산 건물을 짓고 1분 이상 지나면 자동 누적)' });
+          }
+          set({
+            resources: {
+              ...resources,
+              gold: resources.gold + pending.gold,
+              wood: resources.wood + pending.wood,
+              iron: resources.iron + pending.iron,
+              gemDust: resources.gemDust + pending.gemDust,
+              relicShards: resources.relicShards + pending.relicShards,
+            },
+            lastTerritoryClaimAt: Date.now(),
+            toast: `[8대 영지 일괄 수확 (${pending.minutes}분치)] 금화 +${pending.gold.toLocaleString()}, 목재 +${pending.wood}, 철광 +${pending.iron}${pending.gemDust > 0 ? `, 보옥가루 +${pending.gemDust}` : ''}${pending.relicShards > 0 ? `, 유물 +${pending.relicShards}` : ''}`,
+          });
+        },
+
         // ── 1클릭 원스톱 자동 세팅 (최강 5인 + 전후열 + 장비 + 보옥!)
         autoOptimizeParty: () => {
           const { generals, dispatches } = get();
           const before = computeCurrentPower().total;
           const dispatchedUids = new Set(dispatches.map((d) => d.generalUid));
           const res = computeBestPartyAndPositions({ generals, dispatchedUids, generalMap: GENERAL_MAP });
+          const partySet = new Set(res.partyUids);
+          const nextTerr = { ...get().territories };
+          (Object.keys(nextTerr) as RegionId[]).forEach((rid) => {
+            if (nextTerr[rid].stewardGeneralUid && partySet.has(nextTerr[rid].stewardGeneralUid!)) {
+              nextTerr[rid] = { ...nextTerr[rid], stewardGeneralUid: undefined };
+            }
+          });
           set({
             partyUids: res.partyUids,
+            territories: nextTerr,
             toast: `최강 5인 자동 배치 완료! [전열: ${res.frontNames.join('·')} / 후열: ${res.backNames.join('·')}]`,
           });
           notifyPowerGain(before);
@@ -819,11 +1061,19 @@ export const useGameStore = create<GameStore>()(
           const maxGemSlots = getOfficeMeta(officeRank).gemSlotsUnlocked;
           const bestGems = [...gems].sort((a, b) => getGemPowerScore(b) - getGemPowerScore(a)).slice(0, maxGemSlots).map((g) => g.uid);
 
+          const partySet = new Set(partyRes.partyUids);
+          const nextTerr = { ...get().territories };
+          (Object.keys(nextTerr) as RegionId[]).forEach((rid) => {
+            if (nextTerr[rid].stewardGeneralUid && partySet.has(nextTerr[rid].stewardGeneralUid!)) {
+              nextTerr[rid] = { ...nextTerr[rid], stewardGeneralUid: undefined };
+            }
+          });
           set({
             partyUids: partyRes.partyUids,
             generals: equipRes.generals,
             items: equipRes.items,
             equippedGemUids: bestGems,
+            territories: nextTerr,
             toast: `최강 5인 · 장비(${equipRes.equippedCount}개) · 보옥(${bestGems.length}개) 한 번에 세팅 완료!`,
           });
           notifyPowerGain(before);
@@ -980,6 +1230,8 @@ export const useGameStore = create<GameStore>()(
               gold: resources.gold + goldGain,
               enhanceStone: resources.enhanceStone + stoneGain,
               gemDust: resources.gemDust + dustGain,
+              wood: resources.wood + Math.round(stoneGain * 6),
+              iron: resources.iron + Math.round(stoneGain * 4),
             },
             dispatches: dispatches.map((d) => (d.nodeId === nodeId ? { ...d, startedAt: Date.now() } : d)),
             toast: `[파견 수령] 금화 +${goldGain.toLocaleString()}, 강화석 +${stoneGain}, 보옥가루 +${dustGain}`,
@@ -1148,7 +1400,9 @@ export const useGameStore = create<GameStore>()(
             if (activeDungeon.id === 'gold_convoy') {
               const g = 2500 * t;
               const es = 12 * t;
-              set({ resources: { ...resources, gold: resources.gold + g, enhanceStone: resources.enhanceStone + es }, toast: `[황금 수송로 ${t}단계 클리어!] 금화 +${g.toLocaleString()}G, 강화석 +${es}` });
+              const wd = 80 * t;
+              const ir = 60 * t;
+              set({ resources: { ...resources, gold: resources.gold + g, enhanceStone: resources.enhanceStone + es, wood: resources.wood + wd, iron: resources.iron + ir }, toast: `[황금 수송로 ${t}단계 클리어!] 금화 +${g.toLocaleString()}G, 목재 +${wd}, 철광 +${ir}, 강화석 +${es}` });
             } else if (activeDungeon.id === 'gem_mine') {
               const dust = 20 * t;
               const gemTier = Math.min(3, Math.max(1, Math.floor((t + 1) / 2))) as GemTier;
@@ -1217,6 +1471,8 @@ export const useGameStore = create<GameStore>()(
                 gold: resources.gold + goldGain,
                 universalShards: resources.universalShards + shardGain,
                 relicShards: resources.relicShards + relicGain,
+                wood: resources.wood + 40 + towerFloor * 8,
+                iron: resources.iron + 30 + towerFloor * 6,
                 tacticsPoints: resources.tacticsPoints + tpGain,
               },
               toast: `시련의 탑 ${towerFloor}층 돌파! (금화 +${goldGain.toLocaleString()}, 유물 +${relicGain}, 병법P +${tpGain})`,
@@ -1273,6 +1529,8 @@ export const useGameStore = create<GameStore>()(
             reforgeStone: resources.reforgeStone + drop.reforgeStone,
             gemDust: resources.gemDust + 4 + node.tier,
             relicShards: resources.relicShards + (node.type === 'boss' ? 12 : 3),
+            wood: resources.wood + 25 + node.tier * 12,
+            iron: resources.iron + 18 + node.tier * 10,
             tacticsPoints: resources.tacticsPoints + (isFirstClear ? 1 : 0),
           };
           let nextGenerals: UserGeneral[] = [...generals];
@@ -1488,6 +1746,6 @@ export const useGameStore = create<GameStore>()(
           })),
       };
     },
-    { name: 'samguk-web-v8' }
+    { name: 'samguk-web-v9' }
   )
 );
