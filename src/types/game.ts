@@ -1,6 +1,7 @@
 export type GeneralGrade = 'N' | 'R' | 'SR' | 'SSR' | 'UR';
 export type ItemGrade = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY' | 'MYTHIC';
 export type StepLevel = 1 | 2 | 3;
+export type WorldDifficulty = 1 | 2 | 3 | 4 | 5;
 
 export type GeneralRole = '수호' | '맹장' | '기습' | '책사' | '지원' | '변칙';
 export type TraitTag = '야심' | '의리' | '광기' | '지략' | '기인' | '풍류' | '대식가' | '노장';

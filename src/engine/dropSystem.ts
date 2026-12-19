@@ -1,5 +1,40 @@
-import type { GeneralGrade, GeneralMaster, ItemGrade, ItemMaster, NodeMaster, StatKey, Substat, UserItem } from '../types/game';
+import type { GeneralGrade, GeneralMaster, ItemGrade, ItemMaster, NodeMaster, StatKey, Substat, UserItem, WorldDifficulty } from '../types/game';
 import type { DecreeId } from './battleEngine';
+
+
+export interface WorldDifficultyMeta {
+  level: WorldDifficulty;
+  badge: string;
+  name: string;
+  desc: string;
+  statMult: number;
+  spdBonus: number;
+  gradeShift: number;
+  rewardMult: number;
+  dropBonus: number;
+  mythicChance: number;
+  color: string;
+}
+
+export const WORLD_DIFFICULTY_META: WorldDifficultyMeta[] = [
+  { level: 1, badge: 'I',   name: '일반', desc: '기본 중원 정벌 난이도',         statMult: 1.0, spdBonus: 0,  gradeShift: 0, rewardMult: 1.0, dropBonus: 0, mythicChance: 0, color: '#d4af37' },
+  { level: 2, badge: 'II',  name: '어려움', desc: '적 등급 +1 · 전투력 ×1.8',    statMult: 1.8, spdBonus: 12, gradeShift: 1, rewardMult: 1.6, dropBonus: 1, mythicChance: 0, color: '#38bdf8' },
+  { level: 3, badge: 'III', name: '극한', desc: '적 등급 +2 · 전투력 ×3.0',      statMult: 3.0, spdBonus: 24, gradeShift: 2, rewardMult: 2.5, dropBonus: 2, mythicChance: 0, color: '#a855f7' },
+  { level: 4, badge: 'IV',  name: '지옥', desc: '적 등급 +3 · 전투력 ×5.2',      statMult: 5.2, spdBonus: 38, gradeShift: 3, rewardMult: 4.0, dropBonus: 3, mythicChance: 3, color: '#f97316' },
+  { level: 5, badge: 'V',   name: '신화', desc: '전원 UR · 전투력 ×8.5 · 신화 드랍', statMult: 8.5, spdBonus: 55, gradeShift: 4, rewardMult: 6.5, dropBonus: 4, mythicChance: 8, color: '#f43f5e' },
+];
+
+export function getWorldDifficultyMeta(level: WorldDifficulty = 1): WorldDifficultyMeta {
+  return WORLD_DIFFICULTY_META.find((d) => d.level === level) ?? WORLD_DIFFICULTY_META[0];
+}
+
+const GRADE_ORDER: GeneralGrade[] = ['N', 'R', 'SR', 'SSR', 'UR'];
+
+export function getNodeEnemyGrade(nodeTier: number, difficulty: WorldDifficulty = 1): GeneralGrade {
+  const baseIdx = nodeTier >= 6 ? 3 : nodeTier >= 4 ? 2 : nodeTier >= 2 ? 1 : 0;
+  const shift = getWorldDifficultyMeta(difficulty).gradeShift;
+  return GRADE_ORDER[Math.min(GRADE_ORDER.length - 1, baseIdx + shift)];
+}
 
 export const DECREE_META: { id: DecreeId; label: string; desc: string; risk: number }[] = [
   { id: 'enemy_atk_up', label: '적군 사기 진작', desc: '적 전체 공격력 +25%', risk: 1 },
@@ -110,6 +145,7 @@ export function rollBattleRewards(params: {
   isBountifulRegion?: boolean;
   warRoomBonusPct?: number;
   forgeGoldBonus?: number;
+  worldDifficulty?: WorldDifficulty;
 }): BattleDropResult {
   const risk = calculateRiskLevel(params.decrees);
   const rates =
@@ -119,38 +155,54 @@ export function rollBattleRewards(params: {
     risk >= 1  ? { common: 48, rare: 38, epic: 12, legendary: 2, goldOption: 5 } :
                  { common: 65, rare: 30, epic: 5, legendary: 0, goldOption: 2 };
 
-  const rewardMult = (1 + 0.25 * params.node.tier) * (1 + 0.18 * risk) * (1 + (params.warRoomBonusPct ?? 0) / 100);
+  const diffMeta = getWorldDifficultyMeta(params.worldDifficulty ?? 1);
+  const rewardMult =
+    (1 + 0.25 * params.node.tier) *
+    (1 + 0.18 * risk) *
+    (1 + (params.warRoomBonusPct ?? 0) / 100) *
+    diffMeta.rewardMult;
   const bossBonus = params.node.type === 'boss' ? 1.5 : 1.0;
 
   const gold = Math.round(520 * rewardMult * bossBonus);
   const enhanceStone = Math.max(2, Math.round(4 * rewardMult * bossBonus));
-  const promoteStone = Math.round((params.node.type === 'boss' ? 3 : 1) * (1 + risk * 0.2) * (params.isBountifulRegion ? 2 : 1));
-  const reforgeStone = Math.random() < 0.35 + risk * 0.05 ? randInt(1, 2) : 0;
+  const promoteStone = Math.round(
+    (params.node.type === 'boss' ? 3 : 1) *
+    (1 + risk * 0.2) *
+    (params.isBountifulRegion ? 2 : 1) *
+    (1 + diffMeta.dropBonus * 0.5)
+  );
+  const reforgeStone = Math.random() < 0.35 + risk * 0.05 + diffMeta.dropBonus * 0.1 ? randInt(1, 2 + diffMeta.dropBonus) : 0;
 
   let dropCount = params.node.type === 'boss' ? 2 : 1;
   if (risk >= 5 && Math.random() < 0.5) dropCount += 1;
   if (params.isBountifulRegion && Math.random() < 0.3) dropCount += 1;
+  if (diffMeta.level >= 3 && Math.random() < 0.35 * (diffMeta.level - 2)) dropCount += 1;
+
+  const legChance = Math.min(55, rates.legendary + diffMeta.dropBonus * 8);
+  const epicChance = Math.min(45, rates.epic + diffMeta.dropBonus * 6);
+  const mythicChance = diffMeta.mythicChance;
 
   const droppedItems: UserItem[] = [];
   for (let i = 0; i < dropCount; i++) {
     const master = params.allItems[randInt(0, params.allItems.length - 1)];
     const r = Math.random() * 100;
     const grade: ItemGrade =
-      r < rates.legendary ? 'LEGENDARY' :
-      r < rates.legendary + rates.epic ? 'EPIC' :
-      r < rates.legendary + rates.epic + rates.rare ? 'RARE' : 'COMMON';
-    droppedItems.push(createItemInstance(master, grade, rates.goldOption + (params.forgeGoldBonus ?? 0)));
+      r < mythicChance ? 'MYTHIC' :
+      r < mythicChance + legChance ? 'LEGENDARY' :
+      r < mythicChance + legChance + epicChance ? 'EPIC' :
+      r < mythicChance + legChance + epicChance + rates.rare ? 'RARE' : 'COMMON';
+    droppedItems.push(createItemInstance(master, grade, rates.goldOption + diffMeta.dropBonus * 4 + (params.forgeGoldBonus ?? 0)));
   }
 
   let capturedGeneral: BattleDropResult['capturedGeneral'];
-  if (params.node.enemies.length > 0 && Math.random() * 100 < 25 + risk * 2) {
+  if (params.node.enemies.length > 0 && Math.random() * 100 < 25 + risk * 2 + diffMeta.dropBonus * 3) {
     const pickedId = params.node.enemies[randInt(0, params.node.enemies.length - 1)];
     const genMaster = params.allGenerals.find((g) => g.id === pickedId);
     if (genMaster) {
       capturedGeneral = {
         masterId: genMaster.id,
         name: genMaster.name,
-        grade: rollCaptureGrade(params.node.tier),
+        grade: rollCaptureGrade(params.node.tier + diffMeta.gradeShift),
         outcome: 'new',
         shardsGained: 0,
       };

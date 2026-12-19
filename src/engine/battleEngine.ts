@@ -13,7 +13,9 @@ import type {
   StepLevel,
   UserGeneral,
   UserItem,
+  WorldDifficulty,
 } from '../types/game';
+import { getWorldDifficultyMeta } from './dropSystem';
 import { evaluatePartySynergies, type EvaluatedSynergy } from './progressionSystem';
 
 export type DecreeId =
@@ -202,6 +204,7 @@ export function createBattleState(params: {
   allyCitadel?: CitadelState;
   allyTactics?: TacticsState;
   allyAccountBuffs?: AccountBuffs;
+  worldDifficulty?: WorldDifficulty;
 }): BattleState {
   const buildUnits = (list: UnitSetupInput[], team: 'ally' | 'enemy'): BattleUnit[] => {
     const teamMasters = list.slice(0, 5).map((x) => x.master);
@@ -230,6 +233,17 @@ export function createBattleState(params: {
 
       if (activeBranchKeys.includes('start_spd')) stats.spd += 25;
       if (activeBranchKeys.includes('start_crit')) stats.critRate += 25;
+
+      // 5단계 월드 난이도 적군 스탯 보정
+      if (team === 'enemy' && params.worldDifficulty && params.worldDifficulty > 1) {
+        const diffMeta = getWorldDifficultyMeta(params.worldDifficulty);
+        stats.hp = Math.round(stats.hp * diffMeta.statMult);
+        stats.atk = Math.round(stats.atk * diffMeta.statMult);
+        stats.def = Math.round(stats.def * diffMeta.statMult);
+        stats.spd = Math.round(stats.spd + diffMeta.spdBonus);
+        stats.critRate = Math.min(75, stats.critRate + (params.worldDifficulty - 1) * 5);
+        stats.effRes = Math.min(90, stats.effRes + (params.worldDifficulty - 1) * 8);
+      }
 
       // 군령 제약
       if (team === 'enemy') {
@@ -415,7 +429,7 @@ export function createBattleState(params: {
     logs: [{
       round: 1,
       actorName: '전령',
-      message: `전투 개시! [${REGION_LABEL[params.regionId]}] 군령 ${params.decrees.length}종 적용`,
+      message: `전투 개시! [${REGION_LABEL[params.regionId]}]${params.worldDifficulty ? ` [${getWorldDifficultyMeta(params.worldDifficulty).name}]` : ''} 군령 ${params.decrees.length}종 적용`,
       type: 'system',
     }],
     status: 'ongoing',

@@ -17,7 +17,7 @@ import {
   type GameTab,
 } from './store/useGameStore';
 import { runFullBattle, stepBattleTurn } from './engine/battleEngine';
-import { calculateRiskLevel, DECREE_META } from './engine/dropSystem';
+import { calculateRiskLevel, DECREE_META, getNodeEnemyGrade, getWorldDifficultyMeta, WORLD_DIFFICULTY_META } from './engine/dropSystem';
 import {
   GACHA_COST_ONE,
   GACHA_COST_TEN,
@@ -314,6 +314,15 @@ export default function App() {
     );
   }
 
+  const currentDiff = store.worldDifficulty ?? 1;
+  const currentDiffMeta = getWorldDifficultyMeta(currentDiff);
+  const effectiveUnlockedDiff = Math.max(
+    store.unlockedWorldDifficulty ?? 1,
+    store.clearedNodeIds.length >= NODES.length ? 2 : 1
+  );
+  const activeClearedIds = currentDiff === 1 ? store.clearedNodeIds : (store.difficultyClearedNodes?.[currentDiff] ?? []);
+  const activeUnlockedIds = currentDiff === 1 ? store.unlockedNodeIds : (store.difficultyUnlockedNodes?.[currentDiff] ?? ['chibi_1']);
+
   const selectedNode = NODE_MAP[store.selectedNodeId];
   const selectedRegion = REGIONS.find((r) => r.id === selectedNode?.regionId);
   const riskLevel = calculateRiskLevel(store.selectedDecrees);
@@ -526,7 +535,7 @@ export default function App() {
                     mapSubView === 'world' ? 'bg-[#991b1b] border-[#facc15] text-white' : 'bg-[#141210] border-[#3a2e22] text-[#a89880]'
                   }`}
                 >
-                  <span>🗺️ 8대 권역도 ({store.clearedNodeIds.length}/80)</span>
+                  <span>🗺️ 8대 권역도 [{currentDiffMeta.name}] ({activeClearedIds.length}/80)</span>
                   {todoSummary.subCounts.worldDispatch > 0 && <CountBadge n={todoSummary.subCounts.worldDispatch} />}
                 </button>
                 <button
@@ -902,6 +911,42 @@ export default function App() {
               </div>
             ) : (
               <>
+                {/* 5단계 월드 난이도 선택 바 */}
+                <div className="bg-[#141210] border border-[#3a2e22] rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs font-black text-[#d4af37] mr-1">🔥 월드 난이도</span>
+                    {WORLD_DIFFICULTY_META.map((d) => {
+                      const unlocked = d.level <= effectiveUnlockedDiff;
+                      const active = currentDiff === d.level;
+                      const clearedCnt = d.level === 1 ? store.clearedNodeIds.length : (store.difficultyClearedNodes?.[d.level]?.length ?? 0);
+                      return (
+                        <button
+                          key={d.level}
+                          onClick={() => store.setWorldDifficulty(d.level)}
+                          title={unlocked ? `${d.name}: ${d.desc} (보상 ×${d.rewardMult})` : `이전 난이도 80/80 정복 시 해금`}
+                          className={`px-2.5 py-1 rounded-lg border text-xs font-black transition cursor-pointer flex items-center gap-1 ${
+                            active
+                              ? 'bg-[#2a1d15] text-white shadow-md scale-[1.02]'
+                              : unlocked
+                              ? 'bg-[#0e0c0a] border-[#3a2e22] text-[#c8bba4] hover:border-[#d4af37]/70'
+                              : 'bg-black/60 border-stone-800 text-stone-500 opacity-75'
+                          }`}
+                          style={active ? { borderColor: d.color, color: d.color } : undefined}
+                        >
+                          <span>{unlocked ? `${d.badge}. ${d.name}` : `🔒 ${d.badge}. ${d.name}`}</span>
+                          {unlocked && <span className="text-[10px] opacity-80">({clearedCnt}/80)</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="text-[11px] font-bold flex flex-wrap items-center gap-2" style={{ color: currentDiffMeta.color }}>
+                    <span>{currentDiffMeta.desc}</span>
+                    <span className="px-2 py-0.5 rounded bg-black/50 border border-[#3a2e22] text-amber-300">
+                      보상 ×{currentDiffMeta.rewardMult}{currentDiffMeta.mythicChance > 0 ? ` · 신화 ${currentDiffMeta.mythicChance}%` : ''}
+                    </span>
+                  </div>
+                </div>
+
                 <div className="flex flex-wrap gap-1.5">
                   <button
                     onClick={() => setMapRegionFilter('all')}
@@ -909,10 +954,10 @@ export default function App() {
                       mapRegionFilter === 'all' ? 'bg-[#d4af37] text-black border-[#facc15]' : 'bg-[#141210] border-[#3a2e22] text-[#c8bba4]'
                     }`}
                   >
-                    전체 ({store.clearedNodeIds.length}/80)
+                    전체 ({activeClearedIds.length}/80)
                   </button>
                   {REGIONS.map((r) => {
-                    const regionCleared = NODES.filter((n) => n.regionId === r.id && store.clearedNodeIds.includes(n.id)).length;
+                    const regionCleared = NODES.filter((n) => n.regionId === r.id && activeClearedIds.includes(n.id)).length;
                     const gov = regionGovernors[r.id];
                     return (
                       <button
@@ -951,8 +996,8 @@ export default function App() {
                     </svg>
 
                     {visibleNodes.map((n) => {
-                      const unlocked = store.unlockedNodeIds.includes(n.id);
-                      const cleared = store.clearedNodeIds.includes(n.id);
+                      const unlocked = activeUnlockedIds.includes(n.id);
+                      const cleared = activeClearedIds.includes(n.id);
                       const selected = store.selectedNodeId === n.id;
                       const hasDispatch = store.dispatches.some((d) => d.nodeId === n.id);
                       const left = mapRegionFilter === 'all' ? n.x : n.rx;
@@ -1043,13 +1088,13 @@ export default function App() {
                       )}
 
                       <div className="p-2.5 rounded-lg bg-[#0e0c0a] border border-[#2f261e]">
-                        <p className="text-xs font-bold text-[#d4af37] mb-1.5">출몰 적군 (승리 시 포획 + 장비/보옥가루)</p>
+                        <p className="text-xs font-bold text-[#d4af37] mb-1.5">출몰 적군 · [{currentDiffMeta.name} · {selectedNode ? getNodeEnemyGrade(selectedNode.tier, currentDiff) : 'N'}등급]</p>
                         <div className="flex flex-wrap gap-1.5">
                           {selectedNode?.enemies.map((id, i) => {
                             const gm = GENERAL_MAP[id];
                             return (
                               <div key={i} className="flex items-center gap-1.5 text-xs px-1.5 py-1 rounded bg-[#231d17] border border-[#4a3b2c]">
-                                {gm && <GeneralPortrait src={gm.image} name={gm.name} hanja={gm.hanja} grade="R" role={gm.role} className="w-6 h-6" />}
+                                {gm && <GeneralPortrait src={gm.image} name={gm.name} hanja={gm.hanja} grade={getNodeEnemyGrade(selectedNode.tier, currentDiff)} role={gm.role} className="w-6 h-6" />}
                                 <span>{gm?.name}</span>
                               </div>
                             );
@@ -1087,7 +1132,7 @@ export default function App() {
                         onClick={store.startNodeBattle}
                         className="w-full py-2.5 rounded-lg bg-gradient-to-r from-[#991b1b] to-[#b45309] hover:brightness-110 text-white font-black tracking-wide border border-[#d4af37] cursor-pointer"
                       >
-                        5인 파티 출진하기
+                        [{currentDiffMeta.name}] 5인 파티 출진하기
                       </button>
                       {selectedRegion && (
                         <button

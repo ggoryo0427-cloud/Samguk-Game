@@ -32,9 +32,10 @@ import type {
   UserGem,
   UserGeneral,
   UserItem,
+  WorldDifficulty,
 } from '../types/game';
 import { createBattleState, type BattleState, type DecreeId, type UnitSetupInput } from '../engine/battleEngine';
-import { calculateRiskLevel, createItemInstance, rollBattleRewards, rollGachaGrade, rollTavernGrade, type BattleDropResult } from '../engine/dropSystem';
+import { calculateRiskLevel, createItemInstance, getNodeEnemyGrade, getWorldDifficultyMeta, rollBattleRewards, rollGachaGrade, rollTavernGrade, type BattleDropResult } from '../engine/dropSystem';
 import {
   convertOverflowShardsToUniversal,
   dismantleItems,
@@ -232,6 +233,10 @@ interface GameStore {
   selectedNodeId: string;
   unlockedNodeIds: string[];
   clearedNodeIds: string[];
+  worldDifficulty: WorldDifficulty;
+  unlockedWorldDifficulty: WorldDifficulty;
+  difficultyUnlockedNodes: Record<WorldDifficulty, string[]>;
+  difficultyClearedNodes: Record<WorldDifficulty, string[]>;
   selectedDecrees: DecreeId[];
   resources: PlayerResources;
   generals: UserGeneral[];
@@ -283,6 +288,7 @@ interface GameStore {
   toggleBossKey: () => void;
   toggleAutoFarm: () => void;
   setSelectedNode: (nodeId: string) => void;
+  setWorldDifficulty: (diff: WorldDifficulty) => void;
   toggleDecree: (decree: DecreeId) => void;
   clearToast: () => void;
   clearPowerDelta: () => void;
@@ -470,6 +476,10 @@ export const useGameStore = create<GameStore>()(
         selectedNodeId: 'chibi_1',
         unlockedNodeIds: ['chibi_1'],
         clearedNodeIds: [],
+        worldDifficulty: 1,
+        unlockedWorldDifficulty: 1,
+        difficultyUnlockedNodes: { 1: ['chibi_1'], 2: ['chibi_1'], 3: ['chibi_1'], 4: ['chibi_1'], 5: ['chibi_1'] },
+        difficultyClearedNodes: { 1: [], 2: [], 3: [], 4: [], 5: [] },
         selectedDecrees: [],
         resources: {
           gold: 20000,
@@ -535,6 +545,23 @@ export const useGameStore = create<GameStore>()(
         toggleBossKey: () => set((s) => ({ bossKeyMode: !s.bossKeyMode })),
         toggleAutoFarm: () => set((s) => ({ autoFarm: !s.autoFarm })),
         setSelectedNode: (nodeId) => set({ selectedNodeId: nodeId }),
+        setWorldDifficulty: (diff) => {
+          const { unlockedWorldDifficulty, clearedNodeIds, unlockedNodeIds, difficultyUnlockedNodes, selectedNodeId } = get();
+          const effectiveMax = Math.max(unlockedWorldDifficulty ?? 1, clearedNodeIds.length >= NODES.length ? 2 : 1);
+          if (diff > effectiveMax) {
+            const prevMeta = getWorldDifficultyMeta((diff - 1) as WorldDifficulty);
+            return set({ toast: `[${prevMeta.name}] 난이도 80개 거점을 모두 정복하면 해금됩니다!` });
+          }
+          const diffUnlocked = diff === 1 ? unlockedNodeIds : (difficultyUnlockedNodes?.[diff] ?? ['chibi_1']);
+          const nextSelected = diffUnlocked.includes(selectedNodeId) ? selectedNodeId : (diffUnlocked[0] ?? 'chibi_1');
+          const meta = getWorldDifficultyMeta(diff);
+          set({
+            worldDifficulty: diff,
+            unlockedWorldDifficulty: effectiveMax as WorldDifficulty,
+            selectedNodeId: nextSelected,
+            toast: `[월드 난이도 변경] ${meta.badge}. ${meta.name} (${meta.desc})`,
+          });
+        },
         toggleDecree: (decree) =>
           set((s) => ({
             selectedDecrees: s.selectedDecrees.includes(decree)
@@ -1240,15 +1267,17 @@ export const useGameStore = create<GameStore>()(
 
         // ── 전투 개시 (거점 / 4대 특수 던전 / 시련의 탑 / 레이드 / 실서버 PvP)
         startNodeBattle: () => {
-          const { selectedNodeId, selectedDecrees, citadel, tactics } = get();
+          const { selectedNodeId, selectedDecrees, citadel, tactics, worldDifficulty } = get();
           const node = NODE_MAP[selectedNodeId];
           if (!node) return;
-          const enemyGrade = node.tier >= 6 ? 'SSR' : node.tier >= 4 ? 'SR' : node.tier >= 2 ? 'R' : 'N';
+          const diff: WorldDifficulty = worldDifficulty ?? 1;
+          const enemyGrade = getNodeEnemyGrade(node.tier, diff);
+          const enemyStep = Math.min(3, Math.max(1, node.tier - 1 + (diff - 1))) as StepLevel;
           const enemies: UnitSetupInput[] = node.enemies.map((mId, idx) => ({
             uid: `en_${idx}_${mId}`,
             master: GENERAL_MAP[mId],
             grade: enemyGrade,
-            step: Math.min(3, Math.max(1, node.tier - 1)) as StepLevel,
+            step: enemyStep,
             isBoss: node.type === 'boss' && idx === 0,
           }));
           const battle = createBattleState({
@@ -1260,6 +1289,7 @@ export const useGameStore = create<GameStore>()(
             allyCitadel: citadel,
             allyTactics: tactics,
             allyAccountBuffs: getMyAccountBuffs(),
+            worldDifficulty: diff,
           });
           set({ activeBattle: battle, battleMode: 'node', activeDungeon: null, lastDrop: null, activeTab: 'battle' });
         },
@@ -1387,7 +1417,8 @@ export const useGameStore = create<GameStore>()(
         finishBattle: (finalState) => {
           const {
             battleMode, activeDungeon, selectedNodeId, selectedDecrees, generals, items, discoveredItemIds,
-            resources, gems, unlockedNodeIds, clearedNodeIds, myRaidBestDamage, raidStage, raidMaxHp,
+            resources, gems, unlockedNodeIds, clearedNodeIds, worldDifficulty, unlockedWorldDifficulty,
+            difficultyUnlockedNodes, difficultyClearedNodes, myRaidBestDamage, raidStage, raidMaxHp,
             remoteRaidEntries, nickname, userId, feed, citadel, towerFloor,
             activePvpTarget, pvpPoints, pvpWins, pvpLosses, regionRecords, remotePlayers,
           } = get();
@@ -1509,6 +1540,8 @@ export const useGameStore = create<GameStore>()(
           bumpDaily('win_battles', 1);
           const before = computeCurrentPower().total;
           const node = NODE_MAP[selectedNodeId];
+          const diff: WorldDifficulty = worldDifficulty ?? 1;
+          const diffMatMult = 1 + (diff - 1) * 0.45;
           const risk = calculateRiskLevel(selectedDecrees);
           const drop = rollBattleRewards({
             node,
@@ -1518,19 +1551,22 @@ export const useGameStore = create<GameStore>()(
             isBountifulRegion: node.regionId === 'chibi_heat',
             warRoomBonusPct: citadel.warRoomLv * 10,
             forgeGoldBonus: citadel.forgeLv * 3,
+            worldDifficulty: diff,
           });
 
-          const isFirstClear = !clearedNodeIds.includes(node.id);
+          const prevDiffCleared = diff === 1 ? clearedNodeIds : (difficultyClearedNodes?.[diff] ?? []);
+          const prevDiffUnlocked = diff === 1 ? unlockedNodeIds : (difficultyUnlockedNodes?.[diff] ?? ['chibi_1']);
+          const isFirstClear = !prevDiffCleared.includes(node.id);
           let nextResources: PlayerResources = {
             ...resources,
             gold: resources.gold + drop.gold,
             enhanceStone: resources.enhanceStone + drop.enhanceStone,
             promoteStone: resources.promoteStone + drop.promoteStone,
             reforgeStone: resources.reforgeStone + drop.reforgeStone,
-            gemDust: resources.gemDust + 4 + node.tier,
-            relicShards: resources.relicShards + (node.type === 'boss' ? 12 : 3),
-            wood: resources.wood + 25 + node.tier * 12,
-            iron: resources.iron + 18 + node.tier * 10,
+            gemDust: resources.gemDust + Math.round((4 + node.tier) * diffMatMult),
+            relicShards: resources.relicShards + Math.round((node.type === 'boss' ? 12 : 3) * diffMatMult),
+            wood: resources.wood + Math.round((25 + node.tier * 12) * diffMatMult),
+            iron: resources.iron + Math.round((18 + node.tier * 10) * diffMatMult),
             tacticsPoints: resources.tacticsPoints + (isFirstClear ? 1 : 0),
           };
           let nextGenerals: UserGeneral[] = [...generals];
@@ -1578,16 +1614,53 @@ export const useGameStore = create<GameStore>()(
             }
           }
 
+          const nextDiffCleared = Array.from(new Set([...prevDiffCleared, node.id]));
+          const nextDiffUnlocked = Array.from(new Set([...prevDiffUnlocked, ...node.neighbors]));
+          const baseDiffClearedMap: Record<WorldDifficulty, string[]> = {
+            1: difficultyClearedNodes?.[1] ?? clearedNodeIds,
+            2: difficultyClearedNodes?.[2] ?? [],
+            3: difficultyClearedNodes?.[3] ?? [],
+            4: difficultyClearedNodes?.[4] ?? [],
+            5: difficultyClearedNodes?.[5] ?? [],
+          };
+          const baseDiffUnlockedMap: Record<WorldDifficulty, string[]> = {
+            1: difficultyUnlockedNodes?.[1] ?? unlockedNodeIds,
+            2: difficultyUnlockedNodes?.[2] ?? ['chibi_1'],
+            3: difficultyUnlockedNodes?.[3] ?? ['chibi_1'],
+            4: difficultyUnlockedNodes?.[4] ?? ['chibi_1'],
+            5: difficultyUnlockedNodes?.[5] ?? ['chibi_1'],
+          };
+          baseDiffClearedMap[diff] = nextDiffCleared;
+          baseDiffUnlockedMap[diff] = nextDiffUnlocked;
+
+          let nextUnlockedDiff: WorldDifficulty = Math.max(unlockedWorldDifficulty ?? 1, diff) as WorldDifficulty;
+          let unlockToast: string | undefined;
+          if (nextDiffCleared.length >= NODES.length && diff < 5) {
+            const candidate = (diff + 1) as WorldDifficulty;
+            if (candidate > nextUnlockedDiff) {
+              nextUnlockedDiff = candidate;
+              const nextMeta = getWorldDifficultyMeta(candidate);
+              unlockToast = `🎉 [${getWorldDifficultyMeta(diff).name}] 80거점 완전 정복! 새 난이도 [${nextMeta.badge}. ${nextMeta.name}] 해금!`;
+              const uMsg = `${nickname}님이 [${getWorldDifficultyMeta(diff).name}] 80거점을 완전 정복하고 [${nextMeta.name}] 난이도를 해금했습니다!`;
+              void pushActivityFeed(userId, uMsg);
+              nextFeed = [{ id: `f_${Date.now()}_diff`, text: uMsg, clap: 1, jealous: 0 }, ...nextFeed].slice(0, 15);
+            }
+          }
+
           set({
             resources: nextResources,
             items: [...drop.droppedItems, ...items],
             discoveredItemIds: nextDiscovered,
             generals: nextGenerals,
-            unlockedNodeIds: Array.from(new Set([...unlockedNodeIds, ...node.neighbors])),
-            clearedNodeIds: Array.from(new Set([...clearedNodeIds, node.id])),
+            unlockedNodeIds: diff === 1 ? nextDiffUnlocked : unlockedNodeIds,
+            clearedNodeIds: diff === 1 ? nextDiffCleared : clearedNodeIds,
+            unlockedWorldDifficulty: nextUnlockedDiff,
+            difficultyUnlockedNodes: baseDiffUnlockedMap,
+            difficultyClearedNodes: baseDiffClearedMap,
             regionRecords: nextRegionRecords,
             lastDrop: finalDrop,
             feed: nextFeed,
+            ...(unlockToast ? { toast: unlockToast } : {}),
           });
           notifyPowerGain(before);
           if (node.type === 'boss') void get().syncMyProfileToServer().then(() => get().refreshServerLeaderboard());
