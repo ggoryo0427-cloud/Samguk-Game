@@ -96,6 +96,8 @@ import {
   generateSoloAiTickUpdate,
   getAiEnemyStatScale,
   INITIAL_SOLO_REGION_OWNERS,
+  SOLO_AI_IDLE_MIN_PER_TICK,
+  SOLO_AI_MAX_IDLE_MINUTES,
   type AiRivalOverride,
 } from '../engine/aiLeague';
 import {
@@ -308,6 +310,7 @@ interface GameStore {
   soloFeed: ActivityFeedItem[];
   soloRegionOwners: Record<RegionId, string>;
   soloAiGrowthTick: number;
+  soloAiLastTickAt: number;
   soloAiOverrides: Record<string, AiRivalOverride>;
 
   // 소환
@@ -320,6 +323,8 @@ interface GameStore {
   setActiveTab: (tab: GameTab) => void;
   setPlayMode: (mode: PlayMode) => void;
   advanceSoloAiLeague: () => void;
+  tickSoloAiLive: () => void;
+  syncSoloAiIdleProgress: () => void;
   resetSoloRegionOwners: () => void;
   resetSoloLeagueAll: () => void;
   toggleBossKey: () => void;
@@ -585,6 +590,7 @@ export const useGameStore = create<GameStore>()(
         ],
         soloRegionOwners: { ...INITIAL_SOLO_REGION_OWNERS },
         soloAiGrowthTick: 0,
+        soloAiLastTickAt: Date.now(),
         soloAiOverrides: {},
         pityCount: 0,
         lastSummonResults: null,
@@ -605,6 +611,8 @@ export const useGameStore = create<GameStore>()(
           });
           if (mode === 'multi') {
             void get().refreshServerLeaderboard();
+          } else {
+            get().syncSoloAiIdleProgress();
           }
         },
         advanceSoloAiLeague: () => {
@@ -614,9 +622,54 @@ export const useGameStore = create<GameStore>()(
           const { nextOverrides, feedText } = generateSoloAiTickUpdate(tick, ov);
           set({
             soloAiGrowthTick: tick + 1,
+            soloAiLastTickAt: Date.now(),
             soloAiOverrides: nextOverrides,
             soloFeed: [{ id: `sf_${Date.now()}`, text: feedText, clap: 0, jealous: 0 }, ...(soloFeed ?? [])].slice(0, 15),
             toast: `🤖 AI 라이벌들이 성장했습니다! (${feedText})`,
+          });
+        },
+        tickSoloAiLive: () => {
+          const { playMode, soloAiGrowthTick, soloAiOverrides, soloFeed } = get();
+          if ((playMode ?? 'multi') !== 'solo') return;
+          const tick = soloAiGrowthTick ?? 0;
+          const ov = soloAiOverrides ?? {};
+          const { nextOverrides, feedText } = generateSoloAiTickUpdate(tick, ov);
+          set({
+            soloAiGrowthTick: tick + 1,
+            soloAiLastTickAt: Date.now(),
+            soloAiOverrides: nextOverrides,
+            soloFeed: [{ id: `sf_${Date.now()}_live`, text: `[실시간] ${feedText}`, clap: 0, jealous: 0 }, ...(soloFeed ?? [])].slice(0, 15),
+          });
+        },
+        syncSoloAiIdleProgress: () => {
+          const { playMode, soloAiLastTickAt, soloAiGrowthTick, soloAiOverrides, soloFeed } = get();
+          if ((playMode ?? 'multi') !== 'solo') return;
+          const now = Date.now();
+          const lastAt = soloAiLastTickAt ?? now;
+          const elapsedMin = Math.floor((now - lastAt) / 60000);
+          const cappedMin = Math.max(0, Math.min(SOLO_AI_MAX_IDLE_MINUTES, elapsedMin));
+          const gainedTicks = Math.floor(cappedMin / SOLO_AI_IDLE_MIN_PER_TICK);
+          if (gainedTicks <= 0) {
+            if (!soloAiLastTickAt) set({ soloAiLastTickAt: now });
+            return;
+          }
+          let curTick = soloAiGrowthTick ?? 0;
+          let curOverrides = { ...(soloAiOverrides ?? {}) };
+          for (let i = 0; i < gainedTicks; i++) {
+            const res = generateSoloAiTickUpdate(curTick, curOverrides);
+            curOverrides = res.nextOverrides;
+            curTick += 1;
+          }
+          const hours = Math.floor(cappedMin / 60);
+          const mins = cappedMin % 60;
+          const timeLabel = hours > 0 ? `${hours}시간 ${mins}분` : `${mins}분`;
+          const summaryMsg = `[AI 방치 정산 · ${timeLabel}] 아이돌 라이벌들이 +${gainedTicks}단계 성장했습니다! (최대 8시간 누적)`;
+          set({
+            soloAiGrowthTick: curTick,
+            soloAiLastTickAt: now,
+            soloAiOverrides: curOverrides,
+            soloFeed: [{ id: `sf_${now}_idle`, text: summaryMsg, clap: 0, jealous: 0 }, ...(soloFeed ?? [])].slice(0, 15),
+            toast: `🤖 ${summaryMsg}`,
           });
         },
         resetSoloRegionOwners: () => {
@@ -639,6 +692,7 @@ export const useGameStore = create<GameStore>()(
             soloMyRaidBestDamage: 0,
             soloRegionOwners: { ...INITIAL_SOLO_REGION_OWNERS },
             soloAiGrowthTick: 0,
+            soloAiLastTickAt: Date.now(),
             soloAiOverrides: {},
             soloFeed: [
               { id: `sf_${Date.now()}_reset`, text: 'AI 솔로 리그가 초기화되었습니다! 아이유·카리나·장원영 등 12명의 라이벌과 다시 경쟁하세요!', clap: 1, jealous: 0 },

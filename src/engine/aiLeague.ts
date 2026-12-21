@@ -252,9 +252,13 @@ function buildPowerBreakdown(total: number): PowerBreakdown {
   };
 }
 
+export const SOLO_AI_MAX_IDLE_MINUTES = 480; // 최대 8시간 방치 누적 (유저 영지·주조소와 동일)
+export const SOLO_AI_IDLE_MIN_PER_TICK = 30; // 오프라인 30분당 1성장 (8시간 최대 16단계)
+export const SOLO_AI_LIVE_INTERVAL_MS = 120000; // 접속 중 2분마다 AI 자동 진행
+
 export function getAiEnemyStatScale(officeRank: number, growthTick = 0): number {
   const base = 1.0 + Math.max(0, officeRank) * 0.19;
-  const tickBonus = Math.min(0.45, Math.max(0, growthTick) * 0.015);
+  const tickBonus = Math.max(0, growthTick) * 0.015;
   return Number((base + tickBonus).toFixed(2));
 }
 
@@ -262,7 +266,7 @@ export function buildSoloAiProfiles(
   growthTick = 0,
   overrides: Record<string, AiRivalOverride> = {}
 ): RemotePlayerProfile[] {
-  const growthMult = 1 + Math.min(0.45, Math.max(0, growthTick) * 0.018);
+  const growthMult = 1 + Math.max(0, growthTick) * 0.018;
 
   return IDOL_AI_SEEDS.map((seed) => {
     const ov = overrides[seed.id];
@@ -300,7 +304,7 @@ export function buildSoloAiRaidEntries(
   growthTick = 0,
   overrides: Record<string, AiRivalOverride> = {}
 ): RemoteRaidEntry[] {
-  const growthMult = 1 + Math.min(0.5, Math.max(0, growthTick) * 0.02);
+  const growthMult = 1 + Math.max(0, growthTick) * 0.02;
   return IDOL_AI_SEEDS.map((seed) => {
     const ov = overrides[seed.id];
     const dmg = Math.round(seed.baseRaidDamage * growthMult) + (ov?.raidDamage ?? 0);

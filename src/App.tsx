@@ -67,7 +67,7 @@ import {
   TERRITORY_SPECIALTY_MAX_LV,
 } from './engine/territorySystem';
 import { computeTodoSummary } from './engine/todoSystem';
-import { buildSoloAiProfiles, buildSoloAiRaidEntries, INITIAL_SOLO_REGION_OWNERS } from './engine/aiLeague';
+import { buildSoloAiProfiles, buildSoloAiRaidEntries, INITIAL_SOLO_REGION_OWNERS, SOLO_AI_LIVE_INTERVAL_MS } from './engine/aiLeague';
 import { loginWithNicknamePin, subscribeActivityFeed } from './lib/multiplayer';
 import { GeneralPortrait } from './components/GeneralPortrait';
 import { ItemIcon } from './components/ItemIcon';
@@ -138,6 +138,27 @@ export default function App() {
     const unsub = subscribeActivityFeed((text) => store.pushExternalFeed(text));
     return unsub;
   }, []);
+
+  // AI 솔로 모드: 접속 시 최대 8시간 방치 정산 + 화면을 보고 있는 동안만 2분마다 실시간 자동 진행
+  useEffect(() => {
+    if ((store.playMode ?? 'multi') !== 'solo') return;
+    store.syncSoloAiIdleProgress();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        store.syncSoloAiIdleProgress();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    const liveTimer = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        store.tickSoloAiLive();
+      }
+    }, SOLO_AI_LIVE_INTERVAL_MS);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      clearInterval(liveTimer);
+    };
+  }, [store.playMode]);
 
   useEffect(() => {
     if (!store.toast) return;
@@ -2124,7 +2145,7 @@ export default function App() {
             <div className={`flex flex-wrap items-center justify-between gap-2 rounded-xl p-3 border ${isSoloMode ? 'bg-[#1a1118] border-pink-500/50' : 'bg-[#141210] border-[#3a2e22]'}`}>
               <div className="flex flex-wrap items-center gap-2.5 text-xs">
                 <span className={`px-2 py-0.5 rounded font-black ${isSoloMode ? 'bg-pink-700 text-white' : 'bg-[#991b1b] text-white'}`}>
-                  {isSoloMode ? '🤖 AI 솔로 리그' : '👥 사내 멀티 실서버'}
+                  {isSoloMode ? `🤖 AI 솔로 리그 (성장 Lv.${store.soloAiGrowthTick ?? 0} · 무제한)` : '👥 사내 멀티 실서버'}
                 </span>
                 <span className={`px-2 py-0.5 rounded border font-black ${officeMeta.badgeColor}`}>{officeMeta.title}</span>
                 <span className="font-black text-[#facc15]">비무 {activePvpPoints}점 ({activePvpWins}승 {activePvpLosses}패)</span>
@@ -2154,7 +2175,7 @@ export default function App() {
                 <div className={`bg-[#141210] border-2 rounded-xl p-4 space-y-3 ${isSoloMode ? 'border-pink-500/60' : 'border-[#d4af37]/70'}`}>
                   <h2 className="text-sm font-black text-[#facc15] flex items-center gap-1.5">
                     <Crown className="w-4 h-4" />
-                    {isSoloMode ? 'AI 솔로 비무 랭킹 · 여자 아이돌 가상 플레이어 12명' : '실서버 사내 비무 랭킹 (전투력 내역 비교 가능)'}
+                    {isSoloMode ? 'AI 솔로 비무 랭킹 · 여자 아이돌 12명 (접속 중 2분마다 진행 · 미접속 최대 8시간 누적)' : '실서버 사내 비무 랭킹 (전투력 내역 비교 가능)'}
                   </h2>
                   <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
                     {pvpRankingList.map((p, idx) => {
