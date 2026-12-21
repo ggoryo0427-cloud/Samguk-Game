@@ -311,6 +311,7 @@ interface GameStore {
   setPlayMode: (mode: PlayMode) => void;
   advanceSoloAiLeague: () => void;
   resetSoloRegionOwners: () => void;
+  resetSoloLeagueAll: () => void;
   toggleBossKey: () => void;
   toggleAutoFarm: () => void;
   setSelectedNode: (nodeId: string) => void;
@@ -616,6 +617,23 @@ export const useGameStore = create<GameStore>()(
               ...(get().soloFeed ?? []),
             ].slice(0, 15),
             toast: '8대 권역 AI 점령 상태가 초기화되었습니다!',
+          });
+        },
+        resetSoloLeagueAll: () => {
+          set({
+            soloPvpPoints: 1000,
+            soloPvpWins: 0,
+            soloPvpLosses: 0,
+            soloRaidStage: 1,
+            soloRaidMaxHp: 120000,
+            soloMyRaidBestDamage: 0,
+            soloRegionOwners: { ...INITIAL_SOLO_REGION_OWNERS },
+            soloAiGrowthTick: 0,
+            soloAiOverrides: {},
+            soloFeed: [
+              { id: `sf_${Date.now()}_reset`, text: 'AI 솔로 리그가 초기화되었습니다! 아이유·카리나·장원영 등 12명의 라이벌과 다시 경쟁하세요!', clap: 1, jealous: 0 },
+            ],
+            toast: 'AI 솔로 리그(비무·8대 권역·레이드)가 초기화되었습니다!',
           });
         },
         toggleBossKey: () => set((s) => ({ bossKeyMode: !s.bossKeyMode })),

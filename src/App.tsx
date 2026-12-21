@@ -3,7 +3,7 @@ import {
   Coins, Gem, Hammer, Map, Shield, Sparkles, Swords, Trophy, Users,
   EyeOff, FastForward, Play, RefreshCw, Beer, Compass, Repeat, LogIn,
   Search, BookOpen, Star, Flame, Castle, Crown, HelpCircle, Wand2,
-  CheckCircle2, ArrowLeftRight, RotateCcw, Mountain, Award, BarChart3, Layers, Trees, Pickaxe, Trash2, Bell
+  CheckCircle2, ArrowLeftRight, RotateCcw, Mountain, Award, BarChart3, Layers, Trees, Pickaxe, Trash2, Bell, Settings, AlertTriangle
 } from 'lucide-react';
 import {
   GENERALS,
@@ -111,6 +111,8 @@ export default function App() {
   const [swapSlotIdx, setSwapSlotIdx] = useState<number | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
   const [todoOpen, setTodoOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [resetConfirmStep, setResetConfirmStep] = useState(false);
   const [powerModalTarget, setPowerModalTarget] = useState<{ nickname: string; breakdown: PowerBreakdown } | null>(null);
 
   const [mapSubView, setMapSubView] = useState<'world' | 'territory' | 'dungeons'>('world');
@@ -528,6 +530,15 @@ export default function App() {
             className="flex items-center gap-1 px-2.5 py-0.5 rounded bg-[#231e18] border border-[#d4af37]/50 text-[#f3e5c8] hover:bg-[#32291f] cursor-pointer"
           >
             <LogIn className="w-3.5 h-3.5 text-[#d4af37]" /> {store.nickname} ({store.authMode === 'supabase' ? '실서버' : '로컬'})
+          </button>
+          <button
+            onClick={() => {
+              setResetConfirmStep(false);
+              setSettingsOpen(true);
+            }}
+            className="flex items-center gap-1 px-2 py-0.5 rounded bg-[#231e18] border border-[#4a3b2c] text-[#e8dcc4]/90 hover:text-white hover:border-[#d4af37]/60 cursor-pointer"
+          >
+            <Settings className="w-3.5 h-3.5" /> 설정
           </button>
           <button
             onClick={store.toggleBossKey}
@@ -2434,6 +2445,113 @@ export default function App() {
             <button onClick={() => setGuideOpen(false)} className="w-full py-2.5 rounded-lg bg-[#991b1b] text-white text-xs font-black cursor-pointer">
               바로 시작하기
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* 게임 설정 & 초기화 모달 */}
+      {settingsOpen && (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
+          <div className="bg-[#181410] border-2 border-[#d4af37] rounded-2xl p-5 max-w-md w-full space-y-4">
+            <div className="flex items-center justify-between border-b border-[#3a2e22] pb-2">
+              <h3 className="text-base font-black text-[#facc15] flex items-center gap-1.5">
+                <Settings className="w-4 h-4" /> 게임 설정 및 초기화
+              </h3>
+              <button
+                onClick={() => {
+                  setSettingsOpen(false);
+                  setResetConfirmStep(false);
+                }}
+                className="text-xs px-2.5 py-1 rounded bg-[#231d17] cursor-pointer"
+              >
+                닫기
+              </button>
+            </div>
+
+            <div className="p-3 rounded-xl bg-[#0e0c0a] border border-[#3a2e22] space-y-2">
+              <div className="text-xs font-black text-[#f3e5c8]">플레이 모드 전환</div>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={() => store.setPlayMode('multi')}
+                  className={`py-2 rounded-lg border text-xs font-black cursor-pointer ${
+                    !isSoloMode ? 'bg-[#991b1b] border-[#facc15] text-white' : 'bg-[#1a1612] border-[#3a2e22] text-[#a89880]'
+                  }`}
+                >
+                  👥 사내 멀티 모드
+                </button>
+                <button
+                  onClick={() => store.setPlayMode('solo')}
+                  className={`py-2 rounded-lg border text-xs font-black cursor-pointer ${
+                    isSoloMode ? 'bg-pink-700 border-pink-400 text-white' : 'bg-[#1a1612] border-[#3a2e22] text-[#a89880]'
+                  }`}
+                >
+                  🤖 AI 솔로 모드
+                </button>
+              </div>
+            </div>
+
+            <div className="p-3 rounded-xl bg-[#0e0c0a] border border-[#3a2e22] space-y-2">
+              <div className="text-xs font-black text-pink-300">AI 솔로 리그만 초기화</div>
+              <p className="text-[11px] text-[#a89880] leading-relaxed">
+                보유한 장수·장비·영지는 그대로 유지하고, 아이돌 라이벌 비무 점수·8대 권역 땅따먹기·솔로 레이드만 처음 상태로 되돌립니다.
+              </p>
+              <button
+                onClick={() => {
+                  store.resetSoloLeagueAll();
+                  setSettingsOpen(false);
+                }}
+                className="w-full py-2 rounded-lg bg-pink-950/70 hover:bg-pink-900 border border-pink-500/60 text-pink-200 text-xs font-black cursor-pointer"
+              >
+                AI 솔로 리그 기록만 리셋
+              </button>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-rose-950/25 border border-rose-500/60 space-y-2.5">
+              <div className="text-xs font-black text-rose-300 flex items-center gap-1.5">
+                <AlertTriangle className="w-4 h-4 text-rose-400" /> 전체 게임 데이터 초기화 (처음부터 다시 시작)
+              </div>
+              <p className="text-[11px] text-rose-200/80 leading-relaxed">
+                현재 브라우저에 저장된 장수, 장비, 영지, 보옥, 신기, 5단계 난이도 진행도가 <strong>모두 영구 삭제</strong>되며 복구할 수 없습니다.
+              </p>
+              <p className="text-[10px] text-[#a89880] leading-relaxed">
+                ※ 리셋 후 사내 멀티에서 기존 닉네임+PIN으로 다시 로그인하면 초기화된 덱이 서버 랭킹에 덮어씌워집니다. 새 계정으로 시작하려면 다른 닉네임으로 가입해 주세요.
+              </p>
+
+              {!resetConfirmStep ? (
+                <button
+                  onClick={() => setResetConfirmStep(true)}
+                  className="w-full py-2 rounded-lg bg-rose-900/80 hover:bg-rose-800 border border-rose-500 text-white text-xs font-black cursor-pointer"
+                >
+                  처음부터 다시 시작하기 (전체 초기화)
+                </button>
+              ) : (
+                <div className="p-2.5 rounded-lg bg-black/60 border border-rose-500 space-y-2">
+                  <div className="text-xs font-black text-rose-300 text-center">
+                    정말 모든 데이터를 삭제하고 초기화할까요?
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => {
+                        try {
+                          localStorage.removeItem('samguk-web-v9');
+                        } finally {
+                          window.location.reload();
+                        }
+                      }}
+                      className="flex-1 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-black cursor-pointer"
+                    >
+                      예, 영구 삭제 후 재시작
+                    </button>
+                    <button
+                      onClick={() => setResetConfirmStep(false)}
+                      className="px-4 py-2 rounded-lg bg-[#231d17] border border-[#4a3b2c] text-xs font-bold text-[#c8bba4] cursor-pointer"
+                    >
+                      취소
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}
