@@ -24,6 +24,8 @@ import {
   GACHA_PITY_LIMIT,
   GENERAL_GRADES,
   GENERAL_PROMOTE_COSTS,
+  ITEM_GRADES,
+  ITEM_PROMOTE_COSTS,
   STEP_COSTS,
   TAVERN_COST,
 } from './engine/upgradeSystem';
@@ -67,7 +69,7 @@ import {
   TERRITORY_SPECIALTY_MAX_LV,
 } from './engine/territorySystem';
 import { computeTodoSummary } from './engine/todoSystem';
-import { buildSoloAiProfiles, buildSoloAiRaidEntries, INITIAL_SOLO_REGION_OWNERS, reconcileSoloRegionOwners, SOLO_AI_LIVE_INTERVAL_MS, SOLO_AI_MAX_COUNT, SOLO_AI_MIN_COUNT } from './engine/aiLeague';
+import { buildSoloAiProfiles, buildSoloAiRaidEntries, getDungeonEnemyStatScale, getTowerEnemyStatScale, INITIAL_SOLO_REGION_OWNERS, reconcileSoloRegionOwners, SOLO_AI_LIVE_INTERVAL_MS, SOLO_AI_MAX_COUNT, SOLO_AI_MIN_COUNT } from './engine/aiLeague';
 import { loginWithNicknamePin, subscribeActivityFeed } from './lib/multiplayer';
 import { GeneralPortrait } from './components/GeneralPortrait';
 import { ItemIcon } from './components/ItemIcon';
@@ -83,7 +85,19 @@ const GRADE_STYLE: Record<string, string> = {
   SSR: 'text-amber-300 border-amber-400/70 bg-amber-950/60',
   LEGENDARY: 'text-amber-300 border-amber-400/70 bg-amber-950/60',
   UR: 'text-rose-300 border-rose-500 bg-rose-950/70',
+  LR: 'text-cyan-200 border-cyan-400 bg-cyan-950/80 shadow-[0_0_10px_rgba(34,211,238,0.35)]',
+  MR: 'text-yellow-100 border-yellow-300 bg-gradient-to-r from-fuchsia-950 via-rose-950 to-amber-950 shadow-[0_0_12px_rgba(253,224,71,0.45)]',
   MYTHIC: 'text-rose-300 border-rose-500 bg-rose-950/70',
+  ANCIENT: 'text-cyan-200 border-cyan-400 bg-cyan-950/80 shadow-[0_0_10px_rgba(34,211,238,0.35)]',
+  CELESTIAL: 'text-yellow-100 border-yellow-300 bg-gradient-to-r from-fuchsia-950 via-rose-950 to-amber-950 shadow-[0_0_12px_rgba(253,224,71,0.45)]',
+};
+
+const ITEM_GRADE_LABEL: Record<string, string> = {
+  COMMON: '일반', RARE: '희귀', EPIC: '영웅', LEGENDARY: '전설', MYTHIC: '신화', ANCIENT: '태고', CELESTIAL: '천신',
+};
+
+const GENERAL_GRADE_LABEL: Record<string, string> = {
+  N: 'N', R: 'R', SR: 'SR', SSR: 'SSR', UR: 'UR', LR: 'LR', MR: '신화(MR)',
 };
 
 const STAT_KR: Record<string, string> = {
@@ -1063,14 +1077,18 @@ export default function App() {
                       <h2 className="text-base font-black text-[#facc15]">4대 특수 던전 — 필요한 성장 재료를 골라 파밍하세요</h2>
                       <p className="text-xs text-[#a89880]">단계를 올릴수록 적이 강해지고 보상량이 배로 늘어납니다.</p>
                     </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs text-[#a89880]">난이도:</span>
-                      {[1, 2, 3, 4, 5].map((t) => (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs text-[#a89880]">난이도 (적 스탯 ×{getDungeonEnemyStatScale(dungeonTier)}):</span>
+                      {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((t) => (
                         <button
                           key={t}
                           onClick={() => setDungeonTier(t)}
-                          className={`px-2.5 py-1 rounded text-xs font-black border cursor-pointer ${
-                            dungeonTier === t ? 'bg-[#d4af37] text-black border-[#facc15]' : 'bg-[#0e0c0a] border-[#3a2e22] text-[#a89880]'
+                          className={`px-2 py-1 rounded text-xs font-black border cursor-pointer ${
+                            dungeonTier === t
+                              ? t >= 6
+                                ? 'bg-rose-600 text-white border-rose-400'
+                                : 'bg-[#d4af37] text-black border-[#facc15]'
+                              : 'bg-[#0e0c0a] border-[#3a2e22] text-[#a89880] hover:text-white'
                           }`}
                         >
                           {t}단계
@@ -1104,7 +1122,7 @@ export default function App() {
                   <div className="space-y-1">
                     <span className="text-xs font-bold text-purple-300">관직 승급 필수 관문 · 사내 랭킹 기록</span>
                     <h3 className="text-xl font-black text-white flex items-center gap-2">
-                      <Mountain className="w-5 h-5 text-purple-300" /> 시련의 탑 · 현재 {store.towerFloor}층 / 50층
+                      <Mountain className="w-5 h-5 text-purple-300" /> 시련의 탑 · 현재 {store.towerFloor}층 (무한 · 적 스탯 ×{getTowerEnemyStatScale(store.towerFloor)})
                     </h3>
                     <p className="text-xs text-purple-200/80">
                       돌파 보상: 금화 +{(2200 + store.towerFloor * 380).toLocaleString()}G · 유물 조각 +{8 + store.towerFloor * 2} · 만능조각 +{store.towerFloor % 5 === 0 ? 15 : 5} · 병법P +{store.towerFloor % 2 === 1 ? 1 : 2}
@@ -1343,6 +1361,14 @@ export default function App() {
                       >
                         [{currentDiffMeta.name}] 5인 파티 출진하기
                       </button>
+                      {isSoloMode && selectedRegion && regionGovernors[selectedRegion.id] && !regionGovernors[selectedRegion.id]!.isMe && (
+                        <button
+                          onClick={() => store.startSoloSiegeBattle(selectedRegion.id)}
+                          className="w-full py-2 rounded-lg bg-pink-700 hover:bg-pink-600 border border-pink-400 text-white text-xs font-black cursor-pointer"
+                        >
+                          ⚔️ 👑{regionGovernors[selectedRegion.id]!.nickname}의 [{selectedRegion.shortName}] 영토 빼앗기 (공성전)
+                        </button>
+                      )}
                       {selectedRegion && (
                         <button
                           onClick={() => {
@@ -1870,9 +1896,9 @@ export default function App() {
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="space-y-1.5">
                   <span className="text-xs font-bold text-[#facc15] tracking-wider">천하 영웅 소환 · 꽝 없음 (뽑는 즉시 도감·인연 내실 상승!)</span>
-                  <h2 className="text-2xl font-black text-[#f3e5c8]">고정 등급 없음 — 120명 전원 UR 육성</h2>
+                  <h2 className="text-2xl font-black text-[#f3e5c8]">고정 등급 없음 — 120명 전원 LR · 신화(MR) 육성</h2>
                   <p className="text-xs text-[#c8bba4] max-w-2xl leading-relaxed">
-                    안 쓰는 장수를 뽑아도 <strong>장수 도감 + 역사 인연 내실</strong>이 올라 계정 전체 전투력이 영구 상승합니다.
+                    확률: <strong>N 66% · R 24% · SR 8.5% · SSR 1.5%</strong> (천장 {GACHA_PITY_LIMIT}회) — 안 쓰는 장수를 뽑아도 <strong>장수 도감 + 역사 인연 내실</strong>이 영구 상승합니다.
                   </p>
                 </div>
                 <div className="bg-[#0e0c0a] border border-[#4a3b2c] rounded-xl px-4 py-3 text-right min-w-[190px]">
@@ -2065,14 +2091,14 @@ export default function App() {
                         const gIdx = GENERAL_GRADES.indexOf(selectedGen.grade);
                         const nextGrade = GENERAL_GRADES[gIdx + 1];
                         const stepCost = selectedGen.step < 3 ? STEP_COSTS[gIdx][selectedGen.step as 1 | 2] : null;
-                        const promCost = gIdx < 4 ? GENERAL_PROMOTE_COSTS[gIdx] : null;
+                        const promCost = gIdx < GENERAL_GRADES.length - 1 ? GENERAL_PROMOTE_COSTS[gIdx] : null;
                         const inParty = store.partyUids.includes(selectedGen.uid);
                         return (
                           <>
                             <div className="flex items-center gap-3">
                               <GeneralPortrait src={m.image} name={m.name} hanja={m.hanja} grade={selectedGen.grade} role={m.role} className="w-16 h-16" />
                               <div>
-                                <span className={`text-[11px] px-2 py-0.5 rounded border font-bold ${GRADE_STYLE[selectedGen.grade]}`}>{selectedGen.grade} · {selectedGen.step}단계</span>
+                                <span className={`text-[11px] px-2 py-0.5 rounded border font-bold ${GRADE_STYLE[selectedGen.grade]}`}>{GENERAL_GRADE_LABEL[selectedGen.grade] ?? selectedGen.grade} · {selectedGen.step}단계</span>
                                 <h2 className="text-lg font-black mt-0.5">{m.name} <span className="text-xs text-[#a89880]">({m.role})</span></h2>
                                 <p className="text-xs text-[#d4af37]">비기: {m.skill.name}</p>
                               </div>
@@ -2093,14 +2119,14 @@ export default function App() {
                                   }}
                                   className="flex-1 py-2 rounded bg-[#991b1b] text-white text-xs font-bold cursor-pointer"
                                 >
-                                  {nextGrade} 승급 (조각 {promCost.shards})
+                                  {GENERAL_GRADE_LABEL[nextGrade] ?? nextGrade} 승급 (조각 {promCost.shards} · 승급석 {promCost.promoteStone})
                                 </button>
                               ) : selectedGen.shards > 0 ? (
                                 <button onClick={() => store.doConvertOverflowShards(selectedGen.uid)} className="flex-1 py-2 rounded bg-rose-800 text-white text-xs font-bold cursor-pointer">
                                   초과 조각 → 만능
                                 </button>
                               ) : (
-                                <span className="flex-1 py-2 text-center text-xs text-rose-400 font-bold">UR 완성</span>
+                                <span className="flex-1 py-2 text-center text-xs text-yellow-300 font-black">신화(MR) 완성</span>
                               )}
                             </div>
                             <div className="grid grid-cols-2 gap-2 text-xs">
@@ -2189,12 +2215,15 @@ export default function App() {
                     <div className="lg:col-span-5 bg-[#141210] border border-[#3a2e22] rounded-xl p-4 space-y-3.5">
                       {(() => {
                         const im = ITEM_MAP[selectedItem.masterId];
+                        const iIdx = ITEM_GRADES.indexOf(selectedItem.grade);
+                        const nextItemGrade = ITEM_GRADES[iIdx + 1];
+                        const iPromCost = iIdx < ITEM_GRADES.length - 1 ? ITEM_PROMOTE_COSTS[iIdx] : null;
                         return (
                           <>
                             <div className="flex items-center gap-3">
                               <ItemIcon src={im.image} name={im.name} grade={selectedItem.grade} setId={im.setId} className="w-16 h-16" />
                               <div>
-                                <span className={`text-[11px] px-2 py-0.5 rounded border font-bold ${GRADE_STYLE[selectedItem.grade]}`}>{SET_KR[im.setId]} · {selectedItem.grade} · {selectedItem.step}단계</span>
+                                <span className={`text-[11px] px-2 py-0.5 rounded border font-bold ${GRADE_STYLE[selectedItem.grade]}`}>{SET_KR[im.setId]} · {ITEM_GRADE_LABEL[selectedItem.grade] ?? selectedItem.grade} · {selectedItem.step}단계</span>
                                 <h2 className="text-lg font-black mt-0.5">{im.name}</h2>
                                 <p className="text-xs text-[#a89880]">{im.uniqueEffect.desc}</p>
                               </div>
@@ -2204,10 +2233,12 @@ export default function App() {
                                 <button onClick={() => store.doUpgradeItemStep(selectedItem.uid)} className="flex-1 py-2 rounded bg-sky-800 text-white text-xs font-bold cursor-pointer">
                                   {selectedItem.step + 1}단계 강화 (대장간 -{Math.min(48, store.citadel.forgeLv * 6)}%)
                                 </button>
-                              ) : (
+                              ) : iPromCost && nextItemGrade ? (
                                 <button onClick={() => store.doPromoteItem(selectedItem.uid)} className="flex-1 py-2 rounded bg-[#991b1b] text-white text-xs font-bold cursor-pointer">
-                                  등급 승급
+                                  {ITEM_GRADE_LABEL[nextItemGrade] ?? nextItemGrade} 승급 (재료 {iPromCost.fodderCount} · 승급석 {iPromCost.promoteStone})
                                 </button>
+                              ) : (
+                                <span className="flex-1 py-2 text-center text-xs text-yellow-300 font-black">천신(MAX) 완성</span>
                               )}
                               {selectedItem.equippedGeneralUid && (
                                 <button onClick={() => store.unequipItem(selectedItem.uid)} className="px-3 py-2 rounded bg-[#231d17] border border-[#4a3b2c] text-xs font-bold cursor-pointer">

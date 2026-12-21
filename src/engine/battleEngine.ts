@@ -100,8 +100,8 @@ export interface BattleState {
   totalAllyDamage: number;
 }
 
-const GENERAL_GRADE_MULT: Record<GeneralGrade, number> = { N: 1.0, R: 1.35, SR: 1.8, SSR: 2.4, UR: 3.2 };
-const ITEM_GRADE_MULT: Record<ItemGrade, number> = { COMMON: 1.0, RARE: 1.35, EPIC: 1.8, LEGENDARY: 2.4, MYTHIC: 3.2 };
+const GENERAL_GRADE_MULT: Record<GeneralGrade, number> = { N: 1.0, R: 1.35, SR: 1.8, SSR: 2.4, UR: 3.2, LR: 4.5, MR: 6.5 };
+const ITEM_GRADE_MULT: Record<ItemGrade, number> = { COMMON: 1.0, RARE: 1.35, EPIC: 1.8, LEGENDARY: 2.4, MYTHIC: 3.2, ANCIENT: 4.5, CELESTIAL: 6.5 };
 const STEP_MULT: Record<StepLevel, number> = { 1: 1.0, 2: 1.1, 3: 1.22 };
 
 const REGION_LABEL: Record<RegionId, string> = {
@@ -144,11 +144,12 @@ export function calculateUnitStats(
     for (const sub of instance.substats) stats[sub.stat] += sub.value;
     setCounts[itemMaster.setId] = (setCounts[itemMaster.setId] ?? 0) + 1;
 
-    const isHigh = instance.grade === 'LEGENDARY' || instance.grade === 'MYTHIC';
+    const isHigh = instance.grade === 'LEGENDARY' || instance.grade === 'MYTHIC' || instance.grade === 'ANCIENT' || instance.grade === 'CELESTIAL';
+    const tierBoost = instance.grade === 'CELESTIAL' ? 1.5 : instance.grade === 'ANCIENT' ? 1.25 : 1.0;
     itemEffects.push({
       key: itemMaster.uniqueEffect.key,
-      value: isHigh ? itemMaster.uniqueEffect.lv2Value : itemMaster.uniqueEffect.lv1Value,
-      isMythic: instance.grade === 'MYTHIC',
+      value: Math.round((isHigh ? itemMaster.uniqueEffect.lv2Value : itemMaster.uniqueEffect.lv1Value) * tierBoost),
+      isMythic: instance.grade === 'MYTHIC' || instance.grade === 'ANCIENT' || instance.grade === 'CELESTIAL',
     });
   }
 

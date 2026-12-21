@@ -176,8 +176,8 @@ export function getPendingMintGold(citadel: CitadelState): { gold: number; minut
   return { gold: cappedMin * perMin, minutes: cappedMin };
 }
 
-const GRADE_SCORE: Record<GeneralGrade, number> = { N: 1.0, R: 1.38, SR: 1.85, SSR: 2.5, UR: 3.35 };
-const ITEM_GRADE_SCORE: Record<ItemGrade, number> = { COMMON: 1.0, RARE: 1.4, EPIC: 1.9, LEGENDARY: 2.6, MYTHIC: 3.5 };
+const GRADE_SCORE: Record<GeneralGrade, number> = { N: 1.0, R: 1.38, SR: 1.85, SSR: 2.5, UR: 3.35, LR: 4.7, MR: 6.8 };
+const ITEM_GRADE_SCORE: Record<ItemGrade, number> = { COMMON: 1.0, RARE: 1.4, EPIC: 1.9, LEGENDARY: 2.6, MYTHIC: 3.5, ANCIENT: 4.9, CELESTIAL: 7.0 };
 const STEP_SCORE: Record<number, number> = { 1: 1.0, 2: 1.12, 3: 1.25 };
 
 const ROLE_WEIGHTS: Record<GeneralRole, { stats: Partial<Record<StatKey, number>>; sets: SetId[] }> = {

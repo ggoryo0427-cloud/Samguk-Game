@@ -1,5 +1,5 @@
-export type GeneralGrade = 'N' | 'R' | 'SR' | 'SSR' | 'UR';
-export type ItemGrade = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY' | 'MYTHIC';
+export type GeneralGrade = 'N' | 'R' | 'SR' | 'SSR' | 'UR' | 'LR' | 'MR';
+export type ItemGrade = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY' | 'MYTHIC' | 'ANCIENT' | 'CELESTIAL';
 export type StepLevel = 1 | 2 | 3;
 export type WorldDifficulty = 1 | 2 | 3 | 4 | 5;
 export type PlayMode = 'multi' | 'solo';

@@ -7,6 +7,8 @@ const GRADE_RING: Record<string, string> = {
   EPIC: 'border-purple-400 shadow-[0_0_8px_rgba(192,132,252,0.35)]',
   LEGENDARY: 'border-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.45)]',
   MYTHIC: 'border-rose-500 shadow-[0_0_12px_rgba(244,63,94,0.55)]',
+  ANCIENT: 'border-cyan-400 shadow-[0_0_14px_rgba(34,211,238,0.6)]',
+  CELESTIAL: 'border-yellow-300 shadow-[0_0_18px_rgba(253,224,71,0.75)]',
 };
 
 const SET_FILTER: Record<string, string> = {

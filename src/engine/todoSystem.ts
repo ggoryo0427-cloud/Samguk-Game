@@ -318,20 +318,20 @@ export function computeTodoSummary(params: {
     if (g.step < 3) {
       const c = STEP_COSTS[gIdx][g.step as 1 | 2];
       if (resources.enhanceStone >= c.enhanceStone && resources.gold >= c.gold) upgradeablePartyGens += 1;
-    } else if (gIdx < 4) {
+    } else if (gIdx < GENERAL_GRADES.length - 1) {
       const p = GENERAL_PROMOTE_COSTS[gIdx];
       if (resources.promoteStone >= p.promoteStone && g.shards + resources.universalShards >= p.shards) {
         upgradeablePartyGens += 1;
       }
     }
   }
-  const urOverflowCount = generals.filter((g) => g.grade === 'UR' && g.shards > 0).length;
-  const generalsSubCount = upgradeablePartyGens + urOverflowCount;
+  const maxOverflowCount = generals.filter((g) => g.grade === 'MR' && g.shards > 0).length;
+  const generalsSubCount = upgradeablePartyGens + maxOverflowCount;
   if (upgradeablePartyGens > 0) {
     entries.push({ id: 'roster_gen', label: '출전 장수 강화·승급 가능', count: upgradeablePartyGens, tab: 'roster', subView: 'generals' });
   }
-  if (urOverflowCount > 0) {
-    entries.push({ id: 'roster_ur', label: 'UR 초과 조각 → 만능 전환', count: urOverflowCount, tab: 'roster', subView: 'generals' });
+  if (maxOverflowCount > 0) {
+    entries.push({ id: 'roster_ur', label: '신화(MR) 초과 조각 → 만능 전환', count: maxOverflowCount, tab: 'roster', subView: 'generals' });
   }
 
   // 장비 서브탭: 빈 슬롯 장착 가능 + 장착 장비 강화/승급 가능 + 분해 5개 이상
@@ -361,7 +361,7 @@ export function computeTodoSummary(params: {
         if (resources.enhanceStone >= raw.enhanceStone && resources.gold >= goldCost) {
           upgradeableEquippedItems += 1;
         }
-      } else if (idx < 4) {
+      } else if (idx < ITEM_GRADES.length - 1) {
         const p = ITEM_PROMOTE_COSTS[idx];
         const sl = itemMap[it.masterId]?.slot;
         const fodderAvail = items.filter((f) => f.uid !== it.uid && !f.isLocked && !f.equippedGeneralUid && itemMap[f.masterId]?.slot === sl).length;

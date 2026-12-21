@@ -95,7 +95,10 @@ import {
   buildSoloAiRaidEntries,
   generateSoloAiTickUpdate,
   getAiEnemyStatScale,
+  getDungeonEnemyStatScale,
+  getTowerEnemyStatScale,
   INITIAL_SOLO_REGION_OWNERS,
+  simulateSoloTerritorySkirmish,
   reconcileSoloRegionOwners,
   SOLO_AI_IDLE_MIN_PER_TICK,
   SOLO_AI_MAX_COUNT,
@@ -149,10 +152,10 @@ function createInitialRandomGenerals(): UserGeneral[] {
 const INITIAL_GENERALS: UserGeneral[] = createInitialRandomGenerals();
 
 const INITIAL_ITEMS: UserItem[] = [
-  createItemInstance(ITEM_MAP['wp_vet_halberd'], 'EPIC', 15),
-  createItemInstance(ITEM_MAP['hr_gale_redhare'], 'EPIC', 15),
-  createItemInstance(ITEM_MAP['ar_iron_shield'], 'RARE', 10),
-  createItemInstance(ITEM_MAP['tr_iron_seal'], 'RARE', 10),
+  createItemInstance(ITEM_MAP['wp_vet_halberd'], 'RARE', 8),
+  createItemInstance(ITEM_MAP['hr_gale_redhare'], 'COMMON', 5),
+  createItemInstance(ITEM_MAP['ar_iron_shield'], 'COMMON', 5),
+  createItemInstance(ITEM_MAP['tr_iron_seal'], 'COMMON', 5),
   createItemInstance(ITEM_MAP['wp_flame_fan'], 'COMMON', 5),
 ];
 
@@ -631,29 +634,56 @@ export const useGameStore = create<GameStore>()(
           });
         },
         advanceSoloAiLeague: () => {
-          const { soloAiCount, soloAiGrowthTick, soloAiOverrides, soloFeed } = get();
+          const { soloAiCount, soloAiGrowthTick, soloAiOverrides, soloFeed, soloRegionOwners } = get();
+          const count = soloAiCount ?? SOLO_AI_MAX_COUNT;
           const tick = soloAiGrowthTick ?? 0;
           const ov = soloAiOverrides ?? {};
-          const { nextOverrides, feedText } = generateSoloAiTickUpdate(tick, ov, soloAiCount ?? SOLO_AI_MAX_COUNT);
+          const { nextOverrides, feedText } = generateSoloAiTickUpdate(tick, ov, count);
+          const aiAfter = buildSoloAiProfiles(tick + 1, nextOverrides, count);
+          const curOwners = reconcileSoloRegionOwners(count, soloRegionOwners ?? INITIAL_SOLO_REGION_OWNERS);
+          const skirmish = simulateSoloTerritorySkirmish({
+            owners: curOwners,
+            aiProfiles: aiAfter,
+            myPower: computeCurrentPower().total,
+            allowAttackPlayer: true,
+          });
+          const newFeeds: ActivityFeedItem[] = [];
+          if (skirmish.eventText) newFeeds.push({ id: `sf_${Date.now()}_sk`, text: skirmish.eventText, clap: 0, jealous: 0 });
+          newFeeds.push({ id: `sf_${Date.now()}`, text: feedText, clap: 0, jealous: 0 });
           set({
             soloAiGrowthTick: tick + 1,
             soloAiLastTickAt: Date.now(),
             soloAiOverrides: nextOverrides,
-            soloFeed: [{ id: `sf_${Date.now()}`, text: feedText, clap: 0, jealous: 0 }, ...(soloFeed ?? [])].slice(0, 15),
-            toast: `🤖 AI 라이벌들이 성장했습니다! (${feedText})`,
+            soloRegionOwners: skirmish.nextOwners,
+            soloFeed: [...newFeeds, ...(soloFeed ?? [])].slice(0, 15),
+            toast: skirmish.alertToast ?? `🤖 AI 턴 진행! (${skirmish.eventText ?? feedText})`,
           });
         },
         tickSoloAiLive: () => {
-          const { playMode, soloAiCount, soloAiGrowthTick, soloAiOverrides, soloFeed } = get();
+          const { playMode, soloAiCount, soloAiGrowthTick, soloAiOverrides, soloFeed, soloRegionOwners } = get();
           if ((playMode ?? 'multi') !== 'solo') return;
+          const count = soloAiCount ?? SOLO_AI_MAX_COUNT;
           const tick = soloAiGrowthTick ?? 0;
           const ov = soloAiOverrides ?? {};
-          const { nextOverrides, feedText } = generateSoloAiTickUpdate(tick, ov, soloAiCount ?? SOLO_AI_MAX_COUNT);
+          const { nextOverrides, feedText } = generateSoloAiTickUpdate(tick, ov, count);
+          const aiAfter = buildSoloAiProfiles(tick + 1, nextOverrides, count);
+          const curOwners = reconcileSoloRegionOwners(count, soloRegionOwners ?? INITIAL_SOLO_REGION_OWNERS);
+          const skirmish = simulateSoloTerritorySkirmish({
+            owners: curOwners,
+            aiProfiles: aiAfter,
+            myPower: computeCurrentPower().total,
+            allowAttackPlayer: true,
+          });
+          const newFeeds: ActivityFeedItem[] = [];
+          if (skirmish.eventText) newFeeds.push({ id: `sf_${Date.now()}_lsk`, text: `[실시간] ${skirmish.eventText}`, clap: 0, jealous: 0 });
+          newFeeds.push({ id: `sf_${Date.now()}_live`, text: `[실시간] ${feedText}`, clap: 0, jealous: 0 });
           set({
             soloAiGrowthTick: tick + 1,
             soloAiLastTickAt: Date.now(),
             soloAiOverrides: nextOverrides,
-            soloFeed: [{ id: `sf_${Date.now()}_live`, text: `[실시간] ${feedText}`, clap: 0, jealous: 0 }, ...(soloFeed ?? [])].slice(0, 15),
+            soloRegionOwners: skirmish.nextOwners,
+            soloFeed: [...newFeeds, ...(soloFeed ?? [])].slice(0, 15),
+            ...(skirmish.alertToast ? { toast: skirmish.alertToast } : {}),
           });
         },
         syncSoloAiIdleProgress: () => {
@@ -1147,7 +1177,7 @@ export const useGameStore = create<GameStore>()(
           const { territories, clearedNodeIds, partyUids, dispatches, generals } = get();
           const before = computeCurrentPower().total;
           const busy = new Set([...partyUids, ...dispatches.map((d) => d.generalUid)]);
-          const gradeRank: Record<string, number> = { N: 1, R: 2, SR: 3, SSR: 4, UR: 5 };
+          const gradeRank: Record<string, number> = { N: 1, R: 2, SR: 3, SSR: 4, UR: 5, LR: 6, MR: 7 };
           const nextTerr = { ...territories };
           let assignedCount = 0;
 
@@ -1472,42 +1502,50 @@ export const useGameStore = create<GameStore>()(
           const { citadel, tactics } = get();
           const meta = SPECIAL_DUNGEONS.find((d) => d.id === dungeonId);
           if (!meta) return;
-          const gradeByTier = tier >= 5 ? 'UR' : tier >= 4 ? 'SSR' : tier >= 3 ? 'SR' : tier >= 2 ? 'R' : 'N';
+          const safeTier = Math.max(1, Math.min(10, tier));
+          const gradeByTier = safeTier >= 10 ? 'MR' : safeTier >= 8 ? 'LR' : safeTier >= 5 ? 'UR' : safeTier >= 4 ? 'SSR' : safeTier >= 3 ? 'SR' : safeTier >= 2 ? 'R' : 'N';
+          const enemyScale = getDungeonEnemyStatScale(safeTier);
+          const gimmick =
+            safeTier >= 8 ? 'blood_reflect' :
+            safeTier >= 6 ? 'speed_frenzy' :
+            safeTier >= 3 ? 'iron_shield' : undefined;
           const enemies: UnitSetupInput[] = meta.enemies.map((mId, idx) => ({
             uid: `dg_${dungeonId}_${idx}`,
             master: GENERAL_MAP[mId],
             grade: gradeByTier,
-            step: Math.min(3, Math.max(1, tier - 1)) as StepLevel,
+            step: (safeTier >= 5 ? 3 : Math.min(3, Math.max(1, safeTier))) as StepLevel,
             isBoss: idx === 0,
           }));
           const battle = createBattleState({
             allies: buildAllyInputs(),
             enemies,
             regionId: dungeonId === 'ancient_ruins' ? 'hanzhong_fog' : dungeonId === 'gem_mine' ? 'guandu_wall' : 'chibi_heat',
-            bossGimmick: tier >= 3 ? 'iron_shield' : undefined,
+            bossGimmick: gimmick,
             decrees: [],
             allyCitadel: citadel,
             allyTactics: tactics,
             allyAccountBuffs: getMyAccountBuffs(),
+            enemyStatScale: enemyScale,
           });
           set({
             activeBattle: battle,
             battleMode: 'dungeon',
-            activeDungeon: { id: dungeonId, tier },
+            activeDungeon: { id: dungeonId, tier: safeTier },
             lastDrop: null,
             activeTab: 'battle',
-            toast: `[특수 던전] ${meta.name} ${tier}단계 입장!`,
+            toast: `[특수 던전] ${meta.name} ${safeTier}단계 (적 스탯 ×${enemyScale}) 입장!`,
           });
         },
 
         startTowerBattle: () => {
           const { towerFloor, citadel, tactics } = get();
-          const floor = Math.min(50, towerFloor);
-          const enemyGrade = floor >= 35 ? 'UR' : floor >= 20 ? 'SSR' : floor >= 10 ? 'SR' : floor >= 4 ? 'R' : 'N';
-          const step = (((floor - 1) % 3) + 1) as StepLevel;
+          const floor = Math.max(1, towerFloor);
+          const enemyGrade = floor >= 80 ? 'MR' : floor >= 55 ? 'LR' : floor >= 35 ? 'UR' : floor >= 20 ? 'SSR' : floor >= 10 ? 'SR' : floor >= 4 ? 'R' : 'N';
+          const step = (floor >= 50 ? 3 : ((floor - 1) % 3) + 1) as StepLevel;
           const region = REGIONS[(floor - 1) % REGIONS.length];
           const gimmicks: NonNullable<NodeMaster['bossGimmick']>[] = ['iron_shield', 'speed_frenzy', 'blood_reflect', 'back_snipe', 'lightning_cc'];
-          const startIdx = (floor * 5) % (GENERALS.length - 5);
+          const startIdx = ((floor - 1) * 5) % Math.max(1, GENERALS.length - 5);
+          const enemyScale = getTowerEnemyStatScale(floor);
           const enemies: UnitSetupInput[] = Array.from({ length: 5 }, (_, idx) => ({
             uid: `tw_${floor}_${idx}`,
             master: GENERALS[startIdx + idx],
@@ -1524,8 +1562,9 @@ export const useGameStore = create<GameStore>()(
             allyCitadel: citadel,
             allyTactics: tactics,
             allyAccountBuffs: getMyAccountBuffs(),
+            enemyStatScale: enemyScale,
           });
-          set({ activeBattle: battle, battleMode: 'tower', activeDungeon: null, lastDrop: null, activeTab: 'battle', toast: `시련의 탑 ${floor}층 도전!` });
+          set({ activeBattle: battle, battleMode: 'tower', activeDungeon: null, lastDrop: null, activeTab: 'battle', toast: `시련의 탑 ${floor}층 (적 스탯 ×${enemyScale}) 도전!` });
         },
 
         startRaidBattle: () => {
@@ -1535,7 +1574,7 @@ export const useGameStore = create<GameStore>()(
           const enemies: UnitSetupInput[] = bossIds.map((mId, idx) => ({
             uid: `raid_${idx}`,
             master: GENERAL_MAP[mId],
-            grade: activeStage >= 4 ? 'UR' : activeStage >= 2 ? 'SSR' : 'SR',
+            grade: activeStage >= 8 ? 'MR' : activeStage >= 6 ? 'LR' : activeStage >= 4 ? 'UR' : activeStage >= 2 ? 'SSR' : 'SR',
             step: 3 as StepLevel,
             isBoss: idx === 0,
           }));
@@ -1650,20 +1689,21 @@ export const useGameStore = create<GameStore>()(
           } = get();
           const isSolo = (playMode ?? 'multi') === 'solo';
 
-          // 1) 4대 특수 던전 보상
+          // 1) 4대 특수 던전 보상 (1~10단계 고배율 보상)
           if (battleMode === 'dungeon' && activeDungeon) {
             if (finalState.status !== 'victory') return set({ toast: '던전 공략 실패! 내실·보옥·신기를 강화해 재도전하세요.' });
             bumpDaily('win_battles', 1);
             const t = activeDungeon.tier;
+            const rm = t <= 5 ? t : 5 + (t - 5) * 2.2;
             if (activeDungeon.id === 'gold_convoy') {
-              const g = 2500 * t;
-              const es = 12 * t;
-              const wd = 80 * t;
-              const ir = 60 * t;
+              const g = Math.round(2500 * rm);
+              const es = Math.round(12 * rm);
+              const wd = Math.round(80 * rm);
+              const ir = Math.round(60 * rm);
               set({ resources: { ...resources, gold: resources.gold + g, enhanceStone: resources.enhanceStone + es, wood: resources.wood + wd, iron: resources.iron + ir }, toast: `[황금 수송로 ${t}단계 클리어!] 금화 +${g.toLocaleString()}G, 목재 +${wd}, 철광 +${ir}, 강화석 +${es}` });
             } else if (activeDungeon.id === 'gem_mine') {
-              const dust = 20 * t;
-              const gemTier = Math.min(3, Math.max(1, Math.floor((t + 1) / 2))) as GemTier;
+              const dust = Math.round(20 * rm);
+              const gemTier = (t >= 9 ? 4 : t >= 6 ? 3 : t >= 3 ? 2 : 1) as GemTier;
               const newGem: UserGem = { uid: `gem_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`, type: randomGemType(), tier: gemTier };
               set({
                 resources: { ...resources, gemDust: resources.gemDust + dust },
@@ -1671,12 +1711,12 @@ export const useGameStore = create<GameStore>()(
                 toast: `[보옥 광산 ${t}단계 클리어!] ${GEM_TIER_NAME[gemTier]} ${GEM_TYPE_META[newGem.type].name} + 보옥가루 +${dust}`,
               });
             } else if (activeDungeon.id === 'ancient_ruins') {
-              const rs = 14 * t;
-              const ps = 3 * t;
+              const rs = Math.round(14 * rm);
+              const ps = Math.round(3 * rm);
               set({ resources: { ...resources, relicShards: resources.relicShards + rs, promoteStone: resources.promoteStone + ps }, toast: `[고대 유적 ${t}단계 클리어!] 유물 조각 +${rs}, 승급석 +${ps}` });
             } else if (activeDungeon.id === 'tactics_academy') {
-              const tp = t >= 4 ? 2 : 1;
-              const us = 4 * t;
+              const tp = t >= 9 ? 5 : t >= 7 ? 4 : t >= 5 ? 3 : t >= 3 ? 2 : 1;
+              const us = Math.round(4 * rm);
               set({ resources: { ...resources, tacticsPoints: resources.tacticsPoints + tp, universalShards: resources.universalShards + us }, toast: `[병법 서원 ${t}단계 클리어!] 병법P +${tp}, 만능조각 +${us}` });
             }
             return;
@@ -1816,7 +1856,7 @@ export const useGameStore = create<GameStore>()(
             const shardGain = towerFloor % 5 === 0 ? 15 : 5;
             const relicGain = 8 + towerFloor * 2;
             const tpGain = towerFloor % 2 === 1 ? 1 : 2;
-            const nextFloor = Math.min(50, towerFloor + 1);
+            const nextFloor = towerFloor + 1;
             set({
               towerFloor: nextFloor,
               resources: {

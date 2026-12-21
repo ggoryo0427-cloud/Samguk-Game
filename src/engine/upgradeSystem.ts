@@ -23,12 +23,12 @@ export interface PlayerResources {
   iron: number;
 }
 
-export const GENERAL_GRADES: GeneralGrade[] = ['N', 'R', 'SR', 'SSR', 'UR'];
-export const ITEM_GRADES: ItemGrade[] = ['COMMON', 'RARE', 'EPIC', 'LEGENDARY', 'MYTHIC'];
+export const GENERAL_GRADES: GeneralGrade[] = ['N', 'R', 'SR', 'SSR', 'UR', 'LR', 'MR'];
+export const ITEM_GRADES: ItemGrade[] = ['COMMON', 'RARE', 'EPIC', 'LEGENDARY', 'MYTHIC', 'ANCIENT', 'CELESTIAL'];
 
 export const GACHA_COST_ONE = 1500;
 export const GACHA_COST_TEN = 13500;
-export const GACHA_PITY_LIMIT = 30;
+export const GACHA_PITY_LIMIT = 80;
 export const TAVERN_COST = 2500;
 
 export const STEP_COSTS: Record<number, Record<1 | 2, { enhanceStone: number; gold: number }>> = {
@@ -37,28 +37,36 @@ export const STEP_COSTS: Record<number, Record<1 | 2, { enhanceStone: number; go
   2: { 1: { enhanceStone: 25, gold: 4000 }, 2: { enhanceStone: 35, gold: 6000 } },
   3: { 1: { enhanceStone: 45, gold: 10000 }, 2: { enhanceStone: 60, gold: 15000 } },
   4: { 1: { enhanceStone: 80, gold: 25000 }, 2: { enhanceStone: 100, gold: 40000 } },
+  5: { 1: { enhanceStone: 140, gold: 65000 }, 2: { enhanceStone: 185, gold: 95000 } },
+  6: { 1: { enhanceStone: 240, gold: 140000 }, 2: { enhanceStone: 320, gold: 210000 } },
 };
 
 export const GENERAL_PROMOTE_COSTS: Record<number, { promoteStone: number; shards: number }> = {
-  0: { promoteStone: 5, shards: 20 },
-  1: { promoteStone: 12, shards: 35 },
-  2: { promoteStone: 25, shards: 55 },
-  3: { promoteStone: 45, shards: 80 },
+  0: { promoteStone: 8, shards: 30 },
+  1: { promoteStone: 18, shards: 55 },
+  2: { promoteStone: 38, shards: 95 },
+  3: { promoteStone: 70, shards: 150 },
+  4: { promoteStone: 120, shards: 240 },
+  5: { promoteStone: 200, shards: 380 },
 };
 
 export const ITEM_PROMOTE_COSTS: Record<number, { promoteStone: number; fodderCount: number }> = {
-  0: { promoteStone: 5, fodderCount: 1 },
-  1: { promoteStone: 15, fodderCount: 2 },
-  2: { promoteStone: 30, fodderCount: 3 },
-  3: { promoteStone: 60, fodderCount: 4 },
+  0: { promoteStone: 8, fodderCount: 2 },
+  1: { promoteStone: 20, fodderCount: 3 },
+  2: { promoteStone: 45, fodderCount: 4 },
+  3: { promoteStone: 85, fodderCount: 5 },
+  4: { promoteStone: 140, fodderCount: 6 },
+  5: { promoteStone: 220, fodderCount: 8 },
 };
 
 export const DUPLICATE_SHARDS_BY_GRADE: Record<GeneralGrade, number> = {
-  N: 15,
-  R: 25,
-  SR: 45,
-  SSR: 80,
-  UR: 100,
+  N: 10,
+  R: 18,
+  SR: 30,
+  SSR: 45,
+  UR: 65,
+  LR: 90,
+  MR: 120,
 };
 
 export const HIGHER_GRADE_BONUS_SHARDS = 10;
@@ -78,7 +86,7 @@ export function upgradeGeneralStep(general: UserGeneral, resources: PlayerResour
 
 export function promoteGeneralGrade(general: UserGeneral, resources: PlayerResources, selectedBranchId?: string) {
   const gradeIdx = GENERAL_GRADES.indexOf(general.grade);
-  if (gradeIdx >= GENERAL_GRADES.length - 1) return { ok: false as const, error: '이미 최고 등급(UR)입니다.' };
+  if (gradeIdx >= GENERAL_GRADES.length - 1) return { ok: false as const, error: '이미 최고 등급(신화 MR)입니다.' };
   if (general.step < 3) return { ok: false as const, error: '3단계를 먼저 채워야 승급할 수 있습니다.' };
   const nextGrade = GENERAL_GRADES[gradeIdx + 1];
   if ((nextGrade === 'SR' || nextGrade === 'UR') && !selectedBranchId) {
@@ -114,7 +122,7 @@ export function promoteGeneralGrade(general: UserGeneral, resources: PlayerResou
 }
 
 export function convertOverflowShardsToUniversal(general: UserGeneral, resources: PlayerResources) {
-  if (general.grade !== 'UR') return { ok: false as const, error: 'UR 최고 등급 장수의 초과 조각만 전환할 수 있습니다.' };
+  if (general.grade !== 'MR') return { ok: false as const, error: '신화(MR) 최고 등급 장수의 초과 조각만 전환할 수 있습니다.' };
   if (general.shards <= 0) return { ok: false as const, error: '전환할 초과 조각이 없습니다.' };
   const converted = general.shards;
   return {
@@ -191,7 +199,7 @@ export function mergeGeneralAcquisition(params: {
   }
 
   const gain = DUPLICATE_SHARDS_BY_GRADE[pulledGrade];
-  if (existing.grade === 'UR') {
+  if (existing.grade === 'MR') {
     return {
       generals,
       resources: { ...resources, universalShards: resources.universalShards + gain },
@@ -250,7 +258,7 @@ export function promoteItemGrade(params: {
 }) {
   const { targetItem, fodderItems, itemMasters, resources, forgeGoldBonus = 0 } = params;
   const gradeIdx = ITEM_GRADES.indexOf(targetItem.grade);
-  if (gradeIdx >= ITEM_GRADES.length - 1) return { ok: false as const, error: '이미 신화 등급입니다.' };
+  if (gradeIdx >= ITEM_GRADES.length - 1) return { ok: false as const, error: '이미 최고 등급(천신)입니다.' };
   if (targetItem.step < 3) return { ok: false as const, error: '3단계를 먼저 채워야 승급할 수 있습니다.' };
   const cost = ITEM_PROMOTE_COSTS[gradeIdx];
   const slot = itemMasters[targetItem.masterId]?.slot;
@@ -295,6 +303,8 @@ const DISMANTLE_YIELD: Record<ItemGrade, { enhanceStone: number; reforgeStone: n
   EPIC: { enhanceStone: 18, reforgeStone: 2 },
   LEGENDARY: { enhanceStone: 40, reforgeStone: 5 },
   MYTHIC: { enhanceStone: 90, reforgeStone: 12 },
+  ANCIENT: { enhanceStone: 160, reforgeStone: 22 },
+  CELESTIAL: { enhanceStone: 280, reforgeStone: 40 },
 };
 
 export function dismantleItems(items: UserItem[]) {
