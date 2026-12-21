@@ -205,6 +205,7 @@ export function createBattleState(params: {
   allyTactics?: TacticsState;
   allyAccountBuffs?: AccountBuffs;
   worldDifficulty?: WorldDifficulty;
+  enemyStatScale?: number;
 }): BattleState {
   const buildUnits = (list: UnitSetupInput[], team: 'ally' | 'enemy'): BattleUnit[] => {
     const teamMasters = list.slice(0, 5).map((x) => x.master);
@@ -233,6 +234,15 @@ export function createBattleState(params: {
 
       if (activeBranchKeys.includes('start_spd')) stats.spd += 25;
       if (activeBranchKeys.includes('start_crit')) stats.critRate += 25;
+
+      // AI 라이벌 / 공성전 적군 스탯 스케일 보정
+      if (team === 'enemy' && params.enemyStatScale && params.enemyStatScale !== 1) {
+        const sc = params.enemyStatScale;
+        stats.hp = Math.round(stats.hp * sc);
+        stats.atk = Math.round(stats.atk * sc);
+        stats.def = Math.round(stats.def * sc);
+        stats.spd = Math.round(stats.spd + Math.max(0, sc - 1) * 18);
+      }
 
       // 5단계 월드 난이도 적군 스탯 보정
       if (team === 'enemy' && params.worldDifficulty && params.worldDifficulty > 1) {

@@ -15,6 +15,7 @@ import type {
   GeneralMaster,
   ItemMaster,
   NodeMaster,
+  PlayMode,
   PowerBreakdown,
   RegionEnv,
   RegionId,
@@ -89,6 +90,14 @@ import {
   TERRITORY_BUILDING_MAX_LV,
   TERRITORY_SPECIALTY_MAX_LV,
 } from '../engine/territorySystem';
+import {
+  buildSoloAiProfiles,
+  buildSoloAiRaidEntries,
+  generateSoloAiTickUpdate,
+  getAiEnemyStatScale,
+  INITIAL_SOLO_REGION_OWNERS,
+  type AiRivalOverride,
+} from '../engine/aiLeague';
 import {
   fetchAllColleagueProfiles,
   fetchRaidLeaderboard,
@@ -227,6 +236,7 @@ interface GameStore {
   userId?: string;
   nickname: string;
   authMode: 'local' | 'supabase';
+  playMode: PlayMode;
   activeTab: GameTab;
   bossKeyMode: boolean;
   autoFarm: boolean;
@@ -244,7 +254,8 @@ interface GameStore {
   items: UserItem[];
   dispatches: DispatchSlot[];
   activeBattle: BattleState | null;
-  battleMode: 'node' | 'raid' | 'pvp' | 'tower' | 'dungeon';
+  battleMode: 'node' | 'raid' | 'pvp' | 'tower' | 'dungeon' | 'siege';
+  activeSiegeRegion: RegionId | null;
   activeDungeon: { id: DungeonId; tier: number } | null;
   lastDrop: BattleDropResult | null;
   toast: string | null;
@@ -277,6 +288,18 @@ interface GameStore {
   myRaidBestDamage: number;
   feed: ActivityFeedItem[];
 
+  // AI 솔로 모드 (여자 아이돌 가상 플레이어 리그 & 8대 권역 직접 땅따먹기)
+  soloPvpPoints: number;
+  soloPvpWins: number;
+  soloPvpLosses: number;
+  soloRaidStage: number;
+  soloRaidMaxHp: number;
+  soloMyRaidBestDamage: number;
+  soloFeed: ActivityFeedItem[];
+  soloRegionOwners: Record<RegionId, string>;
+  soloAiGrowthTick: number;
+  soloAiOverrides: Record<string, AiRivalOverride>;
+
   // 소환
   pityCount: number;
   lastSummonResults: SummonResultEntry[] | null;
@@ -285,6 +308,9 @@ interface GameStore {
   // 기본 액션
   setAuthUser: (userId: string | undefined, nickname: string, mode: 'local' | 'supabase') => void;
   setActiveTab: (tab: GameTab) => void;
+  setPlayMode: (mode: PlayMode) => void;
+  advanceSoloAiLeague: () => void;
+  resetSoloRegionOwners: () => void;
   toggleBossKey: () => void;
   toggleAutoFarm: () => void;
   setSelectedNode: (nodeId: string) => void;
@@ -337,6 +363,7 @@ interface GameStore {
   startTowerBattle: () => void;
   startRaidBattle: () => void;
   startPvpBattle: (target: RemotePlayerProfile) => void;
+  startSoloSiegeBattle: (regionId: RegionId) => void;
   setActiveBattle: (b: BattleState | null) => void;
   finishBattle: (finalState: BattleState) => void;
 
@@ -470,6 +497,7 @@ export const useGameStore = create<GameStore>()(
         userId: undefined,
         nickname: '신흥군주',
         authMode: 'local',
+        playMode: 'multi',
         activeTab: 'map',
         bossKeyMode: false,
         autoFarm: false,
@@ -499,6 +527,7 @@ export const useGameStore = create<GameStore>()(
         dispatches: [],
         activeBattle: null,
         battleMode: 'node',
+        activeSiegeRegion: null,
         activeDungeon: null,
         lastDrop: null,
         toast: null,
@@ -533,6 +562,19 @@ export const useGameStore = create<GameStore>()(
         feed: [
           { id: 'f1', text: 'v9 오픈! 8대 권역 영지 점령 & 개발 (목재·철광 자원, 성채 승격, 지역 특화 건물, 내정관 임명) 개시!', clap: 1, jealous: 0 },
         ],
+        soloPvpPoints: 1000,
+        soloPvpWins: 0,
+        soloPvpLosses: 0,
+        soloRaidStage: 1,
+        soloRaidMaxHp: 120000,
+        soloMyRaidBestDamage: 0,
+        soloFeed: [
+          { id: 'sf1', text: 'AI 솔로 리그 개막! 아이유·카리나·장원영·윈터 등 12명의 라이벌과 8대 권역 땅따먹기를 겨루세요!', clap: 1, jealous: 0 },
+          { id: 'sf2', text: '아이유님이 [낙양] 대성채를 수비하며 솔로 비무 1위(1,680점)를 지키고 있습니다.', clap: 0, jealous: 0 },
+        ],
+        soloRegionOwners: { ...INITIAL_SOLO_REGION_OWNERS },
+        soloAiGrowthTick: 0,
+        soloAiOverrides: {},
         pityCount: 0,
         lastSummonResults: null,
         summonHistory: [],
@@ -542,6 +584,40 @@ export const useGameStore = create<GameStore>()(
           void get().syncMyProfileToServer().then(() => get().refreshServerLeaderboard());
         },
         setActiveTab: (tab) => set({ activeTab: tab }),
+        setPlayMode: (mode) => {
+          set({
+            playMode: mode,
+            toast:
+              mode === 'solo'
+                ? '🤖 [AI 솔로 모드] 전환! 12명의 아이돌 라이벌과 비무 · 8대 권역 땅따먹기 (사내 서버 미전송)'
+                : '👥 [사내 멀티 모드] 전환! 회사 동료들과 실서버 랭킹 · 태수전 경쟁',
+          });
+          if (mode === 'multi') {
+            void get().refreshServerLeaderboard();
+          }
+        },
+        advanceSoloAiLeague: () => {
+          const { soloAiGrowthTick, soloAiOverrides, soloFeed } = get();
+          const tick = soloAiGrowthTick ?? 0;
+          const ov = soloAiOverrides ?? {};
+          const { nextOverrides, feedText } = generateSoloAiTickUpdate(tick, ov);
+          set({
+            soloAiGrowthTick: tick + 1,
+            soloAiOverrides: nextOverrides,
+            soloFeed: [{ id: `sf_${Date.now()}`, text: feedText, clap: 0, jealous: 0 }, ...(soloFeed ?? [])].slice(0, 15),
+            toast: `🤖 AI 라이벌들이 성장했습니다! (${feedText})`,
+          });
+        },
+        resetSoloRegionOwners: () => {
+          set({
+            soloRegionOwners: { ...INITIAL_SOLO_REGION_OWNERS },
+            soloFeed: [
+              { id: `sf_${Date.now()}`, text: '8대 권역 땅따먹기가 초기화되었습니다! 아이돌 라이벌들의 영토를 다시 정복하세요!', clap: 1, jealous: 0 },
+              ...(get().soloFeed ?? []),
+            ].slice(0, 15),
+            toast: '8대 권역 AI 점령 상태가 초기화되었습니다!',
+          });
+        },
         toggleBossKey: () => set((s) => ({ bossKeyMode: !s.bossKeyMode })),
         toggleAutoFarm: () => set((s) => ({ autoFarm: !s.autoFarm })),
         setSelectedNode: (nodeId) => set({ selectedNodeId: nodeId }),
@@ -579,6 +655,7 @@ export const useGameStore = create<GameStore>()(
         getPowerBreakdown: () => computeCurrentPower(),
 
         syncMyProfileToServer: async () => {
+          if ((get().playMode ?? 'multi') !== 'multi') return;
           const { userId, officeRank, pvpPoints, pvpWins, pvpLosses, towerFloor, regionRecords } = get();
           const pb = computeCurrentPower();
           const deck = buildMyDeckSnapshot();
@@ -755,7 +832,7 @@ export const useGameStore = create<GameStore>()(
 
           const before = myPower;
           const msg = `${nickname}님이 [${next.title}] 관직으로 승급했습니다! (전투력 ${myPower.toLocaleString()})`;
-          void pushActivityFeed(userId, msg);
+          if ((get().playMode ?? 'multi') === 'multi') void pushActivityFeed(userId, msg);
           set({
             officeRank: next.rank,
             resources: {
@@ -1174,7 +1251,7 @@ export const useGameStore = create<GameStore>()(
 
             if (pulledGrade === 'SSR') {
               const msg = `${nickname}님이 천하 영웅 소환에서 [SSR] ${pickedMaster.name}을(를) 영입했습니다!`;
-              void pushActivityFeed(userId, msg);
+              if ((get().playMode ?? 'multi') === 'multi') void pushActivityFeed(userId, msg);
               nextFeed = [{ id: `f_${Date.now()}_${i}`, text: msg, clap: 0, jealous: 0 }, ...nextFeed].slice(0, 15);
             }
           }
@@ -1355,30 +1432,32 @@ export const useGameStore = create<GameStore>()(
         },
 
         startRaidBattle: () => {
-          const { raidStage, citadel, tactics } = get();
+          const { playMode, raidStage, soloRaidStage, citadel, tactics } = get();
+          const activeStage = (playMode ?? 'multi') === 'solo' ? (soloRaidStage ?? 1) : raidStage;
           const bossIds = ['gen_lubu', 'gen_zhouyu', 'gen_caocao', 'gen_zuoci', 'gen_huatuo'];
           const enemies: UnitSetupInput[] = bossIds.map((mId, idx) => ({
             uid: `raid_${idx}`,
             master: GENERAL_MAP[mId],
-            grade: raidStage >= 2 ? 'SSR' : 'SR',
+            grade: activeStage >= 4 ? 'UR' : activeStage >= 2 ? 'SSR' : 'SR',
             step: 3 as StepLevel,
             isBoss: idx === 0,
           }));
           const battle = createBattleState({
             allies: buildAllyInputs(),
             enemies,
-            regionId: raidStage % 2 === 1 ? 'chibi_heat' : 'xiliang_gale',
-            bossGimmick: raidStage % 2 === 1 ? 'iron_shield' : 'speed_frenzy',
+            regionId: activeStage % 2 === 1 ? 'chibi_heat' : 'xiliang_gale',
+            bossGimmick: activeStage % 2 === 1 ? 'iron_shield' : 'speed_frenzy',
             decrees: [],
             allyCitadel: citadel,
             allyTactics: tactics,
             allyAccountBuffs: getMyAccountBuffs(),
+            enemyStatScale: activeStage > 1 ? Number((1 + (activeStage - 1) * 0.28).toFixed(2)) : 1,
           });
-          set({ activeBattle: battle, battleMode: 'raid', activeDungeon: null, lastDrop: null, activeTab: 'battle' });
+          set({ activeBattle: battle, battleMode: 'raid', activeSiegeRegion: null, activeDungeon: null, lastDrop: null, activeTab: 'battle' });
         },
 
         startPvpBattle: (target) => {
-          const { citadel, tactics } = get();
+          const { citadel, tactics, playMode, soloAiGrowthTick } = get();
           const enemies: UnitSetupInput[] = target.deck
             .filter((u) => Boolean(GENERAL_MAP[u.masterId]))
             .slice(0, 5)
@@ -1392,6 +1471,9 @@ export const useGameStore = create<GameStore>()(
             }));
           if (enemies.length === 0) return set({ toast: '상대 방어 덱 정보가 없습니다.' });
 
+          const isAiLeagueTarget = target.id.startsWith('ai_');
+          const enemyStatScale = isAiLeagueTarget ? getAiEnemyStatScale(target.officeRank ?? 0, soloAiGrowthTick ?? 0) : 1;
+
           const battle = createBattleState({
             allies: buildAllyInputs(),
             enemies,
@@ -1400,15 +1482,60 @@ export const useGameStore = create<GameStore>()(
             allyCitadel: citadel,
             allyTactics: tactics,
             allyAccountBuffs: getMyAccountBuffs(),
+            enemyStatScale,
           });
+          const label = (playMode ?? 'multi') === 'solo' ? 'AI 비무' : '사내 비무';
           set({
             activeBattle: battle,
             battleMode: 'pvp',
+            activeSiegeRegion: null,
             activeDungeon: null,
             activePvpTarget: target,
             lastDrop: null,
             activeTab: 'battle',
-            toast: `[사내 비무] ${target.nickname}님에게 도전!`,
+            toast: `[${label}] ${target.nickname}님에게 도전!`,
+          });
+        },
+
+        startSoloSiegeBattle: (regionId) => {
+          const { citadel, tactics, soloRegionOwners, soloAiGrowthTick, soloAiOverrides } = get();
+          const owners = soloRegionOwners ?? INITIAL_SOLO_REGION_OWNERS;
+          const ownerId = owners[regionId];
+          if (ownerId === 'me') {
+            return set({ toast: '이미 내가 점령 중인 권역입니다! (영지 생산량 +30% 적용 중)' });
+          }
+          const aiProfiles = buildSoloAiProfiles(soloAiGrowthTick ?? 0, soloAiOverrides ?? {});
+          const defender = aiProfiles.find((p) => p.id === ownerId) ?? aiProfiles[0];
+          const enemies: UnitSetupInput[] = defender.deck
+            .filter((u) => Boolean(GENERAL_MAP[u.masterId]))
+            .slice(0, 5)
+            .map((u, idx) => ({
+              uid: `siege_${idx}_${u.masterId}`,
+              master: GENERAL_MAP[u.masterId],
+              grade: u.grade,
+              step: u.step,
+              isBoss: idx === 0,
+            }));
+          const regName = REGIONS.find((r) => r.id === regionId)?.shortName ?? regionId;
+          const battle = createBattleState({
+            allies: buildAllyInputs(),
+            enemies,
+            regionId,
+            decrees: [],
+            allyCitadel: citadel,
+            allyTactics: tactics,
+            allyAccountBuffs: getMyAccountBuffs(),
+            enemyStatScale: getAiEnemyStatScale(defender.officeRank ?? 0, soloAiGrowthTick ?? 0),
+          });
+          set({
+            activeBattle: battle,
+            battleMode: 'siege',
+            activeSiegeRegion: regionId,
+            activeDungeon: null,
+            activePvpTarget: defender,
+            lastDrop: null,
+            activeTab: 'battle',
+            toast: `[영토 공성전] ${defender.nickname}님이 수비 중인 [${regName}] 공략 개시!`,
           });
         },
 
@@ -1416,12 +1543,15 @@ export const useGameStore = create<GameStore>()(
 
         finishBattle: (finalState) => {
           const {
-            battleMode, activeDungeon, selectedNodeId, selectedDecrees, generals, items, discoveredItemIds,
+            playMode, battleMode, activeDungeon, activeSiegeRegion, selectedNodeId, selectedDecrees, generals, items, discoveredItemIds,
             resources, gems, unlockedNodeIds, clearedNodeIds, worldDifficulty, unlockedWorldDifficulty,
             difficultyUnlockedNodes, difficultyClearedNodes, myRaidBestDamage, raidStage, raidMaxHp,
             remoteRaidEntries, nickname, userId, feed, citadel, towerFloor,
             activePvpTarget, pvpPoints, pvpWins, pvpLosses, regionRecords, remotePlayers,
+            soloPvpPoints, soloPvpWins, soloPvpLosses, soloRaidStage, soloRaidMaxHp, soloMyRaidBestDamage,
+            soloFeed, soloRegionOwners, soloAiGrowthTick, soloAiOverrides,
           } = get();
+          const isSolo = (playMode ?? 'multi') === 'solo';
 
           // 1) 4대 특수 던전 보상
           if (battleMode === 'dungeon' && activeDungeon) {
@@ -1455,10 +1585,105 @@ export const useGameStore = create<GameStore>()(
             return;
           }
 
-          // 2) 실서버 PvP 비무
+          // 1.5) AI 솔로 8대 권역 직접 공성전 (땅따먹기)
+          if (battleMode === 'siege' && activeSiegeRegion) {
+            bumpDaily('pvp_duel', 1);
+            const regName = REGIONS.find((r) => r.id === activeSiegeRegion)?.shortName ?? activeSiegeRegion;
+            const targetName = activePvpTarget?.nickname ?? '수비군';
+            const tick = soloAiGrowthTick ?? 0;
+            const ov = soloAiOverrides ?? {};
+            const { nextOverrides, feedText } = generateSoloAiTickUpdate(tick, ov);
+
+            if (finalState.status === 'victory') {
+              const nextOwners: Record<RegionId, string> = {
+                ...(soloRegionOwners ?? INITIAL_SOLO_REGION_OWNERS),
+                [activeSiegeRegion]: 'me',
+              };
+              const ownedCount = Object.values(nextOwners).filter((v) => v === 'me').length;
+              const msg =
+                ownedCount >= 8
+                  ? `👑 ${nickname}님이 ${targetName}님의 [${regName}]까지 함락해 8대 권역 천하통일(8/8)을 달성했습니다!`
+                  : `${nickname}님이 ${targetName}님의 [${regName}]을(를) 함락하고 새 태수에 올랐습니다! (${ownedCount}/8)`;
+              set({
+                soloRegionOwners: nextOwners,
+                soloAiGrowthTick: tick + 1,
+                soloAiOverrides: nextOverrides,
+                resources: {
+                  ...resources,
+                  gold: resources.gold + 3200,
+                  wood: resources.wood + 120,
+                  iron: resources.iron + 90,
+                  universalShards: resources.universalShards + 5,
+                  relicShards: resources.relicShards + 8,
+                },
+                soloFeed: [
+                  { id: `sf_${Date.now()}_s`, text: msg, clap: 1, jealous: 0 },
+                  { id: `sf_${Date.now()}_ai`, text: feedText, clap: 0, jealous: 0 },
+                  ...(soloFeed ?? []),
+                ].slice(0, 15),
+                toast: `[${regName} 함락 성공!] 태수 등극(영지 생산 +30%) · 금화 +3,200G · 목재 +120 · 철광 +90`,
+              });
+            } else {
+              set({
+                soloAiGrowthTick: tick + 1,
+                soloAiOverrides: nextOverrides,
+                toast: `${targetName}님의 [${regName}] 수비선을 뚫지 못했습니다. 전투력을 더 키워 재도전하세요!`,
+              });
+            }
+            return;
+          }
+
+          // 2) 비무 PvP (사내 멀티 / AI 솔로 분리)
           if (battleMode === 'pvp') {
             bumpDaily('pvp_duel', 1);
             const targetName = activePvpTarget?.nickname ?? '상대';
+
+            if (isSolo) {
+              const curPts = soloPvpPoints ?? 1000;
+              const curWins = soloPvpWins ?? 0;
+              const curLosses = soloPvpLosses ?? 0;
+              const tick = soloAiGrowthTick ?? 0;
+              const ov = soloAiOverrides ?? {};
+              const { nextOverrides, feedText } = generateSoloAiTickUpdate(tick, ov);
+
+              if (finalState.status === 'victory') {
+                const gainPts = activePvpTarget && activePvpTarget.pvpPoints >= curPts ? 38 : 22;
+                const nextPts = curPts + gainPts;
+                if (activePvpTarget?.id) {
+                  const prevT = nextOverrides[activePvpTarget.id] ?? { pvpPointsDelta: 0, raidDamage: 0 };
+                  nextOverrides[activePvpTarget.id] = { ...prevT, pvpPointsDelta: prevT.pvpPointsDelta - 12 };
+                }
+                const aiAfter = buildSoloAiProfiles(tick + 1, nextOverrides);
+                const topAi = [...aiAfter].sort((a, b) => b.pvpPoints - a.pvpPoints)[0];
+                const isNewFirst = !topAi || nextPts > topAi.pvpPoints;
+                const msg = isNewFirst
+                  ? `👑 ${nickname}님이 ${targetName}님을 꺾고 AI 리그 비무 1위(${nextPts}점)에 올랐습니다!`
+                  : `${nickname}님이 AI 비무에서 ${targetName}님을 격파했습니다! (+${gainPts}점)`;
+                set({
+                  soloPvpPoints: nextPts,
+                  soloPvpWins: curWins + 1,
+                  soloAiGrowthTick: tick + 1,
+                  soloAiOverrides: nextOverrides,
+                  resources: { ...resources, gold: resources.gold + 1800, universalShards: resources.universalShards + 3, relicShards: resources.relicShards + 5 },
+                  soloFeed: [
+                    { id: `sf_${Date.now()}_w`, text: msg, clap: 1, jealous: 0 },
+                    { id: `sf_${Date.now()}_t`, text: feedText, clap: 0, jealous: 0 },
+                    ...(soloFeed ?? []),
+                  ].slice(0, 15),
+                  toast: `AI 비무 승리! +${gainPts}점 (금화 +1,800, 만능 +3, 유물조각 +5)`,
+                });
+              } else {
+                set({
+                  soloPvpPoints: Math.max(800, curPts - 10),
+                  soloPvpLosses: curLosses + 1,
+                  soloAiGrowthTick: tick + 1,
+                  soloAiOverrides: nextOverrides,
+                  toast: `${targetName}님에게 패배 (-10점). 전투력 내역 비교로 약점을 보완해 보세요!`,
+                });
+              }
+              return;
+            }
+
             if (finalState.status === 'victory') {
               const gainPts = activePvpTarget && activePvpTarget.pvpPoints >= pvpPoints ? 35 : 20;
               const nextPts = pvpPoints + gainPts;
@@ -1467,7 +1692,7 @@ export const useGameStore = create<GameStore>()(
               const msg = isNewFirst
                 ? `${nickname}님이 ${targetName}님을 꺾고 사내 비무 1위(${nextPts}점)에 등극했습니다!`
                 : `${nickname}님이 사내 비무에서 ${targetName}님을 격파했습니다! (+${gainPts}점)`;
-              void pushActivityFeed(userId, msg);
+              if ((get().playMode ?? 'multi') === 'multi') void pushActivityFeed(userId, msg);
               set({
                 pvpPoints: nextPts,
                 pvpWins: pvpWins + 1,
@@ -1512,14 +1737,47 @@ export const useGameStore = create<GameStore>()(
             return;
           }
 
-          // 4) 실서버 레이드
+          // 4) 레이드 (사내 멀티 / AI 솔로 분리)
           if (battleMode === 'raid') {
+            if (isSolo) {
+              const curStage = soloRaidStage ?? 1;
+              const curMaxHp = soloRaidMaxHp ?? 120000;
+              const curBest = soloMyRaidBestDamage ?? 0;
+              const tick = soloAiGrowthTick ?? 0;
+              const ov = soloAiOverrides ?? {};
+              const { nextOverrides } = generateSoloAiTickUpdate(tick, ov);
+              const newBest = Math.max(curBest, finalState.totalAllyDamage);
+              const aiRaidEntries = buildSoloAiRaidEntries(tick + 1, nextOverrides);
+              const topAiSum = aiRaidEntries.slice(0, 3).reduce((acc, e) => acc + e.maxDamage, 0);
+              if (topAiSum + newBest >= curMaxHp) {
+                const msg = `${nickname}님이 아이돌 라이벌들과 합심해 ${curStage}단계 솔로 레이드 보스를 격파했습니다!`;
+                set({
+                  soloRaidStage: curStage + 1,
+                  soloRaidMaxHp: Math.round(curMaxHp * 1.45),
+                  soloMyRaidBestDamage: 0,
+                  soloAiGrowthTick: tick + 1,
+                  soloAiOverrides: nextOverrides,
+                  resources: { ...resources, promoteStone: resources.promoteStone + 15, relicShards: resources.relicShards + 30, tacticsPoints: resources.tacticsPoints + 2 },
+                  soloFeed: [{ id: `sf_${Date.now()}_r`, text: msg, clap: 1, jealous: 0 }, ...(soloFeed ?? [])].slice(0, 15),
+                  toast: `솔로 레이드 ${curStage}단계 격파! (승급석 +15, 유물조각 +30, 병법P +2)`,
+                });
+              } else {
+                set({
+                  soloMyRaidBestDamage: newBest,
+                  soloAiGrowthTick: tick + 1,
+                  soloAiOverrides: nextOverrides,
+                  toast: `솔로 레이드 기록: ${finalState.totalAllyDamage.toLocaleString()} 피해`,
+                });
+              }
+              return;
+            }
+
             const newBest = Math.max(myRaidBestDamage, finalState.totalAllyDamage);
             void syncRaidDamage(userId, raidStage, newBest, buildMyDeckSnapshot());
             const othersDmg = remoteRaidEntries.filter((e) => e.userId !== userId).reduce((s, c) => s + c.maxDamage, 0);
             if (othersDmg + newBest >= raidMaxHp) {
               const msg = `${nickname}님이 ${raidStage}단계 사내 레이드 보스 막타 격파!`;
-              void pushActivityFeed(userId, msg);
+              if ((get().playMode ?? 'multi') === 'multi') void pushActivityFeed(userId, msg);
               set({
                 raidStage: raidStage + 1,
                 raidMaxHp: Math.round(raidMaxHp * 1.45),
@@ -1609,7 +1867,7 @@ export const useGameStore = create<GameStore>()(
               nextRegionRecords = { ...regionRecords, [node.regionId]: { risk, rounds: finalState.round, updatedAt: Date.now() } };
               const regName = REGIONS.find((r) => r.id === node.regionId)?.shortName ?? node.regionId;
               const msg = `${nickname}님이 [${regName}] 보스를 위험도 ${risk}단계(${finalState.round}R)로 격파해 태수 기록을 경신했습니다!`;
-              void pushActivityFeed(userId, msg);
+              if ((get().playMode ?? 'multi') === 'multi') void pushActivityFeed(userId, msg);
               nextFeed = [{ id: `f_${Date.now()}`, text: msg, clap: 0, jealous: 0 }, ...nextFeed].slice(0, 15);
             }
           }
@@ -1642,7 +1900,7 @@ export const useGameStore = create<GameStore>()(
               const nextMeta = getWorldDifficultyMeta(candidate);
               unlockToast = `🎉 [${getWorldDifficultyMeta(diff).name}] 80거점 완전 정복! 새 난이도 [${nextMeta.badge}. ${nextMeta.name}] 해금!`;
               const uMsg = `${nickname}님이 [${getWorldDifficultyMeta(diff).name}] 80거점을 완전 정복하고 [${nextMeta.name}] 난이도를 해금했습니다!`;
-              void pushActivityFeed(userId, uMsg);
+              if ((get().playMode ?? 'multi') === 'multi') void pushActivityFeed(userId, uMsg);
               nextFeed = [{ id: `f_${Date.now()}_diff`, text: uMsg, clap: 1, jealous: 0 }, ...nextFeed].slice(0, 15);
             }
           }
@@ -1814,9 +2072,11 @@ export const useGameStore = create<GameStore>()(
         },
 
         reactFeed: (id, kind) =>
-          set((s) => ({
-            feed: s.feed.map((f) => (f.id === id ? { ...f, [kind]: f[kind] + 1 } : f)),
-          })),
+          set((s) =>
+            (s.playMode ?? 'multi') === 'solo'
+              ? { soloFeed: (s.soloFeed ?? []).map((f) => (f.id === id ? { ...f, [kind]: f[kind] + 1 } : f)) }
+              : { feed: s.feed.map((f) => (f.id === id ? { ...f, [kind]: f[kind] + 1 } : f)) }
+          ),
       };
     },
     { name: 'samguk-web-v9' }

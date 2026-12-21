@@ -67,6 +67,7 @@ import {
   TERRITORY_SPECIALTY_MAX_LV,
 } from './engine/territorySystem';
 import { computeTodoSummary } from './engine/todoSystem';
+import { buildSoloAiProfiles, buildSoloAiRaidEntries, INITIAL_SOLO_REGION_OWNERS } from './engine/aiLeague';
 import { loginWithNicknamePin, subscribeActivityFeed } from './lib/multiplayer';
 import { GeneralPortrait } from './components/GeneralPortrait';
 import { ItemIcon } from './components/ItemIcon';
@@ -226,8 +227,38 @@ export default function App() {
     return Object.values(counts).filter((x) => x.count >= 3);
   }, [store.gems]);
 
+  const isSoloMode = (store.playMode ?? 'multi') === 'solo';
+
+  const soloAiProfiles = useMemo(
+    () => buildSoloAiProfiles(store.soloAiGrowthTick ?? 0, store.soloAiOverrides ?? {}),
+    [store.soloAiGrowthTick, store.soloAiOverrides]
+  );
+
+  const soloAiRaidEntries = useMemo(
+    () => buildSoloAiRaidEntries(store.soloAiGrowthTick ?? 0, store.soloAiOverrides ?? {}),
+    [store.soloAiGrowthTick, store.soloAiOverrides]
+  );
+
+  const soloOwners = store.soloRegionOwners ?? INITIAL_SOLO_REGION_OWNERS;
+
   const regionGovernors = useMemo(() => {
-    const map: Partial<Record<RegionId, { nickname: string; risk: number; rounds: number; isMe: boolean }>> = {};
+    const map: Partial<Record<RegionId, { nickname: string; risk: number; rounds: number; isMe: boolean; power?: number }>> = {};
+
+    if (isSoloMode) {
+      for (const r of REGIONS) {
+        const ownerId = soloOwners[r.id];
+        if (ownerId === 'me') {
+          map[r.id] = { nickname: store.nickname, risk: 0, rounds: 0, isMe: true, power: powerBreakdown.total };
+        } else {
+          const ai = soloAiProfiles.find((p) => p.id === ownerId);
+          if (ai) {
+            map[r.id] = { nickname: ai.nickname, risk: ai.officeRank, rounds: 0, isMe: false, power: ai.power };
+          }
+        }
+      }
+      return map;
+    }
+
     const allProfiles: { nickname: string; isMe: boolean; records: RemotePlayerProfile['regionRecords'] }[] = [
       ...store.remotePlayers.filter((p) => p.id !== store.userId).map((p) => ({
         nickname: p.nickname,
@@ -249,7 +280,7 @@ export default function App() {
       if (best) map[r.id] = best;
     }
     return map;
-  }, [store.remotePlayers, store.regionRecords, store.nickname, store.userId]);
+  }, [isSoloMode, soloOwners, soloAiProfiles, store.remotePlayers, store.regionRecords, store.nickname, store.userId, powerBreakdown.total]);
 
   const myGovernorRegionIds = useMemo(
     () => (Object.keys(regionGovernors) as RegionId[]).filter((rid) => regionGovernors[rid]?.isMe),
@@ -326,9 +357,24 @@ export default function App() {
   const selectedNode = NODE_MAP[store.selectedNodeId];
   const selectedRegion = REGIONS.find((r) => r.id === selectedNode?.regionId);
   const riskLevel = calculateRiskLevel(store.selectedDecrees);
-  const othersRaidDmg = store.remoteRaidEntries.filter((e) => e.userId !== store.userId).reduce((s, c) => s + c.maxDamage, 0);
-  const totalRaidDmg = othersRaidDmg + store.myRaidBestDamage;
-  const raidHpPercent = Math.max(0, Math.round(((store.raidMaxHp - totalRaidDmg) / store.raidMaxHp) * 100));
+  const activeFeed = isSoloMode ? (store.soloFeed ?? []) : store.feed;
+  const activePvpPoints = isSoloMode ? (store.soloPvpPoints ?? 1000) : store.pvpPoints;
+  const activePvpWins = isSoloMode ? (store.soloPvpWins ?? 0) : store.pvpWins;
+  const activePvpLosses = isSoloMode ? (store.soloPvpLosses ?? 0) : store.pvpLosses;
+  const activeRaidStage = isSoloMode ? (store.soloRaidStage ?? 1) : store.raidStage;
+  const activeRaidMaxHp = isSoloMode ? (store.soloRaidMaxHp ?? 120000) : store.raidMaxHp;
+  const activeMyRaidBest = isSoloMode ? (store.soloMyRaidBestDamage ?? 0) : store.myRaidBestDamage;
+  const activeRaidEntries = isSoloMode
+    ? [
+        ...soloAiRaidEntries,
+        { userId: 'me_solo', nickname: `${store.nickname} (나)`, maxDamage: activeMyRaidBest, isBot: false },
+      ].sort((a, b) => b.maxDamage - a.maxDamage)
+    : store.remoteRaidEntries;
+  const othersRaidDmg = isSoloMode
+    ? soloAiRaidEntries.slice(0, 3).reduce((acc, c) => acc + c.maxDamage, 0)
+    : store.remoteRaidEntries.filter((e) => e.userId !== store.userId).reduce((acc, c) => acc + c.maxDamage, 0);
+  const totalRaidDmg = othersRaidDmg + activeMyRaidBest;
+  const raidHpPercent = Math.max(0, Math.round(((activeRaidMaxHp - totalRaidDmg) / activeRaidMaxHp) * 100));
 
   const visibleNodes = mapRegionFilter === 'all' ? NODES : NODES.filter((n) => n.regionId === mapRegionFilter);
   const visibleNodeIds = new Set(visibleNodes.map((n) => n.id));
@@ -371,7 +417,7 @@ export default function App() {
     { id: 'relics', label: '신기·보옥', icon: <Award className="w-4 h-4" />, count: todoSummary.byTab.relics },
     { id: 'summon', label: '소환', icon: <Flame className="w-4 h-4" />, count: todoSummary.byTab.summon },
     { id: 'roster', label: '장수·장비', icon: <Users className="w-4 h-4" />, count: todoSummary.byTab.roster },
-    { id: 'social', label: '사내 랭킹', icon: <Trophy className="w-4 h-4" />, count: todoSummary.byTab.social },
+    { id: 'social', label: isSoloMode ? 'AI 리그' : '사내 랭킹', icon: <Trophy className="w-4 h-4" />, count: todoSummary.byTab.social },
   ];
 
   const selectedGen = store.generals.find((g) => g.uid === selectedGenUid) ?? store.generals[0];
@@ -413,18 +459,19 @@ export default function App() {
     ? store.dailyQuests
     : { dateKey: todayKey, progress: { win_battles: 0, upgrade_item: 0, pvp_duel: 0 }, claimed: { win_battles: false, upgrade_item: false, pvp_duel: false } };
 
+  const myProfileId = isSoloMode ? 'me_solo' : (store.userId ?? 'me_local');
   const pvpRankingList: RemotePlayerProfile[] = [
-    ...store.remotePlayers.filter((p) => p.id !== store.userId),
+    ...(isSoloMode ? soloAiProfiles : store.remotePlayers.filter((p) => p.id !== store.userId)),
     {
-      id: store.userId ?? 'me_local',
+      id: myProfileId,
       nickname: `${store.nickname} (나)`,
       isBot: false,
       officeRank: store.officeRank,
       power: powerBreakdown.total,
       powerBreakdown,
-      pvpPoints: store.pvpPoints,
-      pvpWins: store.pvpWins,
-      pvpLosses: store.pvpLosses,
+      pvpPoints: activePvpPoints,
+      pvpWins: activePvpWins,
+      pvpLosses: activePvpLosses,
       towerFloor: store.towerFloor,
       deck: partyGenerals.map((g) => ({ masterId: g.masterId, grade: g.grade, step: g.step })),
       regionRecords: store.regionRecords,
@@ -434,12 +481,30 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#0c0d10] text-[#e8dcc4] flex flex-col">
-      {/* 상단 사내 전광판 */}
-      <div className="bg-[#141210] border-b border-[#3a2e22] px-4 py-1.5 text-xs flex items-center justify-between gap-2">
-        <div className="truncate text-[#d4af37]">
-          [사내 전광판] {store.feed[0]?.text ?? '중원 혼돈기 v9 — 영지 개발 · 전투력 총력전'}
+      {/* 상단 전광판 & 멀티/AI 솔로 전환 */}
+      <div className="bg-[#141210] border-b border-[#3a2e22] px-4 py-1.5 text-xs flex flex-wrap items-center justify-between gap-2">
+        <div className="truncate text-[#d4af37] flex-1 min-w-[160px]">
+          [{isSoloMode ? 'AI 리그 전광판' : '사내 전광판'}] {activeFeed[0]?.text ?? '중원 혼돈기 v9 — 영지 개발 · 전투력 총력전'}
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+          <div className="flex items-center rounded-md border border-[#4a3b2c] bg-[#0e0c0a] p-0.5">
+            <button
+              onClick={() => store.setPlayMode('multi')}
+              className={`px-2 py-0.5 rounded text-[11px] font-black cursor-pointer transition ${
+                !isSoloMode ? 'bg-[#991b1b] text-white' : 'text-[#a89880] hover:text-white'
+              }`}
+            >
+              👥 사내 멀티
+            </button>
+            <button
+              onClick={() => store.setPlayMode('solo')}
+              className={`px-2 py-0.5 rounded text-[11px] font-black cursor-pointer transition ${
+                isSoloMode ? 'bg-pink-700 text-white' : 'text-[#a89880] hover:text-white'
+              }`}
+            >
+              🤖 AI 솔로
+            </button>
+          </div>
           <button
             onClick={() => setTodoOpen(true)}
             className="flex items-center gap-1 px-2.5 py-0.5 rounded bg-rose-950/80 border border-rose-500/70 text-rose-100 hover:bg-rose-900 cursor-pointer font-black"
@@ -1043,7 +1108,7 @@ export default function App() {
                           </span>
                           {selectedRegion && regionGovernors[selectedRegion.id] && (
                             <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 border border-amber-500/60 text-amber-300 font-bold">
-                              👑 {regionGovernors[selectedRegion.id]!.nickname} (위험도 {regionGovernors[selectedRegion.id]!.risk})
+                              👑 {regionGovernors[selectedRegion.id]!.nickname} ({isSoloMode ? 'AI 영토' : `위험도 ${regionGovernors[selectedRegion.id]!.risk}`})
                             </span>
                           )}
                         </div>
@@ -1209,6 +1274,11 @@ export default function App() {
                     {store.activeBattle.status !== 'ongoing' && store.battleMode === 'dungeon' && store.activeDungeon && (
                       <button onClick={() => store.startDungeonBattle(store.activeDungeon!.id, store.activeDungeon!.tier)} className="px-3 py-1 rounded bg-purple-700 text-white text-xs font-bold flex items-center gap-1 cursor-pointer">
                         <RefreshCw className="w-3.5 h-3.5" /> 던전 재도전
+                      </button>
+                    )}
+                    {store.activeBattle.status !== 'ongoing' && store.battleMode === 'siege' && store.activeSiegeRegion && (
+                      <button onClick={() => store.startSoloSiegeBattle(store.activeSiegeRegion!)} className="px-3 py-1 rounded bg-pink-700 text-white text-xs font-bold flex items-center gap-1 cursor-pointer">
+                        <RefreshCw className="w-3.5 h-3.5" /> 공성 재도전
                       </button>
                     )}
                     {store.activeBattle.status === 'victory' && store.battleMode === 'tower' && (
@@ -2037,32 +2107,47 @@ export default function App() {
           </div>
         )}
 
-        {/* 7. 사내 랭킹 탭 (관직 계급장 · 동료 전투력 내역 비교 · 비무 · 8대 권역 태수전 · 레이드) */}
+        {/* 7. 사내 랭킹 / AI 솔로 리그 탭 */}
         {store.activeTab === 'social' && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#141210] border border-[#3a2e22] rounded-xl p-3">
-              <div className="flex flex-wrap items-center gap-3 text-xs">
+            <div className={`flex flex-wrap items-center justify-between gap-2 rounded-xl p-3 border ${isSoloMode ? 'bg-[#1a1118] border-pink-500/50' : 'bg-[#141210] border-[#3a2e22]'}`}>
+              <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                <span className={`px-2 py-0.5 rounded font-black ${isSoloMode ? 'bg-pink-700 text-white' : 'bg-[#991b1b] text-white'}`}>
+                  {isSoloMode ? '🤖 AI 솔로 리그' : '👥 사내 멀티 실서버'}
+                </span>
                 <span className={`px-2 py-0.5 rounded border font-black ${officeMeta.badgeColor}`}>{officeMeta.title}</span>
-                <span className="font-black text-[#facc15]">비무 {store.pvpPoints}점 ({store.pvpWins}승 {store.pvpLosses}패)</span>
+                <span className="font-black text-[#facc15]">비무 {activePvpPoints}점 ({activePvpWins}승 {activePvpLosses}패)</span>
                 <span className="text-emerald-400 font-bold">전투력 {powerBreakdown.total.toLocaleString()}</span>
               </div>
-              <button
-                onClick={() => void store.syncMyProfileToServer().then(() => store.refreshServerLeaderboard())}
-                className="px-3 py-1.5 rounded-lg bg-[#231d17] hover:bg-[#32291f] border border-[#d4af37]/60 text-xs font-bold flex items-center gap-1 cursor-pointer"
-              >
-                <RefreshCw className="w-3.5 h-3.5" /> 실서버 순위 새로고침
-              </button>
+              <div className="flex items-center gap-1.5">
+                {isSoloMode ? (
+                  <button
+                    onClick={store.advanceSoloAiLeague}
+                    className="px-3 py-1.5 rounded-lg bg-pink-900/70 hover:bg-pink-800 border border-pink-400/60 text-pink-100 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" /> AI 턴 진행 (라이벌 성장)
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => void store.syncMyProfileToServer().then(() => store.refreshServerLeaderboard())}
+                    className="px-3 py-1.5 rounded-lg bg-[#231d17] hover:bg-[#32291f] border border-[#d4af37]/60 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" /> 실서버 순위 새로고침
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
               <div className="lg:col-span-7 space-y-4">
-                <div className="bg-[#141210] border-2 border-[#d4af37]/70 rounded-xl p-4 space-y-3">
+                <div className={`bg-[#141210] border-2 rounded-xl p-4 space-y-3 ${isSoloMode ? 'border-pink-500/60' : 'border-[#d4af37]/70'}`}>
                   <h2 className="text-sm font-black text-[#facc15] flex items-center gap-1.5">
-                    <Crown className="w-4 h-4" /> 실서버 사내 비무 랭킹 (전투력 내역 비교 가능)
+                    <Crown className="w-4 h-4" />
+                    {isSoloMode ? 'AI 솔로 비무 랭킹 · 여자 아이돌 가상 플레이어 12명' : '실서버 사내 비무 랭킹 (전투력 내역 비교 가능)'}
                   </h2>
-                  <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                  <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
                     {pvpRankingList.map((p, idx) => {
-                      const isMe = p.id === (store.userId ?? 'me_local');
+                      const isMe = p.id === myProfileId;
                       const pOffice = getOfficeMeta(p.officeRank ?? 0);
                       return (
                         <div key={p.id} className={`p-3 rounded-lg border flex items-center justify-between gap-2 ${isMe ? 'bg-amber-950/30 border-amber-500/70' : 'bg-[#0e0c0a] border-[#2f261e]'}`}>
@@ -2071,6 +2156,11 @@ export default function App() {
                               <span className={idx === 0 ? 'text-amber-300' : 'text-[#a89880]'}>{idx === 0 ? '👑 1위' : `${idx + 1}위`}</span>
                               <span className={`text-[10px] px-1.5 py-0.5 rounded border ${pOffice.badgeColor}`}>{pOffice.title}</span>
                               <span className="truncate">{p.nickname}</span>
+                              {p.styleTag && (
+                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-pink-950/60 border border-pink-500/40 text-pink-200 font-bold">
+                                  {p.styleTag}
+                                </span>
+                              )}
                             </div>
                             <div className="text-[11px] text-[#a89880] mt-0.5">
                               비무 {p.pvpPoints}점 · 전투력 {p.power.toLocaleString()} · 탑 {p.towerFloor}층
@@ -2086,7 +2176,7 @@ export default function App() {
                               </button>
                             )}
                             {!isMe && (
-                              <button onClick={() => store.startPvpBattle(p)} className="px-3 py-1.5 rounded-lg bg-[#991b1b] hover:bg-rose-700 text-white text-xs font-black cursor-pointer">
+                              <button onClick={() => store.startPvpBattle(p)} className={`px-3 py-1.5 rounded-lg text-white text-xs font-black cursor-pointer ${isSoloMode ? 'bg-pink-700 hover:bg-pink-600' : 'bg-[#991b1b] hover:bg-rose-700'}`}>
                                 도전
                               </button>
                             )}
@@ -2098,20 +2188,67 @@ export default function App() {
                 </div>
 
                 <div className="bg-[#141210] border border-[#3a2e22] rounded-xl p-4 space-y-3">
-                  <h3 className="text-sm font-black text-[#d4af37] flex items-center gap-1.5"><ArrowLeftRight className="w-4 h-4" /> 8대 권역 태수(점령자) 쟁탈전</h3>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-sm font-black text-[#d4af37] flex items-center gap-1.5">
+                      <ArrowLeftRight className="w-4 h-4" />
+                      {isSoloMode
+                        ? `8대 권역 직접 땅따먹기 (내 영토 ${myGovernorRegionIds.length}/8 · 점령 시 영지 생산 +30%)`
+                        : '8대 권역 태수(점령자) 쟁탈전'}
+                    </h3>
+                    {isSoloMode && (
+                      <button
+                        onClick={store.resetSoloRegionOwners}
+                        className="px-2 py-0.5 rounded bg-[#231d17] border border-[#4a3b2c] text-[10px] font-bold text-[#c8bba4] hover:text-white cursor-pointer flex items-center gap-1"
+                      >
+                        <RotateCcw className="w-3 h-3" /> 영토 초기화
+                      </button>
+                    )}
+                  </div>
+                  {isSoloMode && (
+                    <p className="text-[11px] text-[#a89880]">
+                      각 권역을 클릭하면 현재 수비 중인 아이돌 라이벌의 5인 덱과 공성전을 치르고, 승리 시 즉시 영토를 빼앗습니다!
+                    </p>
+                  )}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {REGIONS.map((r) => {
                       const gov = regionGovernors[r.id];
                       return (
-                        <button key={r.id} onClick={() => { setMapRegionFilter(r.id); setMapSubView('world'); store.setActiveTab('map'); }} className="p-2.5 rounded-lg bg-[#0e0c0a] hover:bg-[#1f1a15] border border-[#2f261e] text-left space-y-1 cursor-pointer">
-                          <div className="flex items-center gap-1.5 text-xs font-black">
-                            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: r.accentColor }} />
-                            <span>{r.shortName}</span>
+                        <button
+                          key={r.id}
+                          onClick={() => {
+                            if (isSoloMode) {
+                              store.startSoloSiegeBattle(r.id);
+                            } else {
+                              setMapRegionFilter(r.id);
+                              setMapSubView('world');
+                              store.setActiveTab('map');
+                            }
+                          }}
+                          className={`p-2.5 rounded-lg border text-left space-y-1 cursor-pointer transition ${
+                            isSoloMode && gov?.isMe
+                              ? 'bg-amber-950/35 border-amber-500/70'
+                              : 'bg-[#0e0c0a] hover:bg-[#1f1a15] border-[#2f261e] hover:border-pink-500/50'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-1 text-xs font-black">
+                            <span className="flex items-center gap-1.5">
+                              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: r.accentColor }} />
+                              <span>{r.shortName}</span>
+                            </span>
+                            {isSoloMode && (
+                              <span className={`text-[9px] px-1 rounded font-black ${gov?.isMe ? 'bg-amber-600/80 text-white' : 'bg-pink-900/80 text-pink-200'}`}>
+                                {gov?.isMe ? '내 영토' : '공성'}
+                              </span>
+                            )}
                           </div>
                           {gov ? (
                             <>
                               <div className={`text-xs font-bold truncate ${gov.isMe ? 'text-amber-300' : 'text-[#f3e5c8]'}`}>👑 {gov.nickname}</div>
-                              <div className="text-[10px] text-[#a89880]">위험도 {gov.risk} · {gov.rounds}R</div>
+                              <div className="text-[10px] text-[#a89880]">
+                                {isSoloMode
+                                  ? `전투력 ${(gov.power ?? 0).toLocaleString()}`
+                                  : `위험도 ${gov.risk} · ${gov.rounds}R`}
+                              </div>
                             </>
                           ) : (
                             <div className="text-[11px] text-stone-500">공석</div>
@@ -2127,8 +2264,8 @@ export default function App() {
                 <div className="bg-[#141210] border-2 border-[#991b1b] rounded-xl p-4 space-y-3">
                   <div className="flex justify-between items-center">
                     <div>
-                      <span className="text-xs text-rose-400 font-bold">실서버 협동 · 딜량 랭킹</span>
-                      <h2 className="text-base font-black">{store.raidStage}단계 사내 레이드 보스</h2>
+                      <span className="text-xs text-rose-400 font-bold">{isSoloMode ? 'AI 리그 협동 · 딜량 랭킹' : '실서버 협동 · 딜량 랭킹'}</span>
+                      <h2 className="text-base font-black">{activeRaidStage}단계 {isSoloMode ? '솔로 레이드 보스' : '사내 레이드 보스'}</h2>
                     </div>
                     <button onClick={store.startRaidBattle} className="px-3.5 py-2 rounded-lg bg-[#991b1b] text-white text-xs font-black border border-[#d4af37] cursor-pointer">레이드 도전</button>
                   </div>
@@ -2136,7 +2273,7 @@ export default function App() {
                     <div className="h-full bg-gradient-to-r from-rose-600 to-amber-500" style={{ width: `${raidHpPercent}%` }} />
                   </div>
                   <div className="space-y-1 pt-2 border-t border-[#2f261e]">
-                    {store.remoteRaidEntries.slice(0, 5).map((e, i) => (
+                    {activeRaidEntries.slice(0, 5).map((e, i) => (
                       <div key={e.userId} className="flex justify-between text-xs">
                         <span>{i + 1}위 {e.nickname}</span>
                         <span className="font-bold text-amber-300">{e.maxDamage.toLocaleString()} 딜</span>
@@ -2146,9 +2283,9 @@ export default function App() {
                 </div>
 
                 <div className="bg-[#141210] border border-[#3a2e22] rounded-xl p-4 space-y-2.5">
-                  <h3 className="text-sm font-black text-[#d4af37]">사내 실시간 전광판</h3>
+                  <h3 className="text-sm font-black text-[#d4af37]">{isSoloMode ? 'AI 리그 실시간 전광판' : '사내 실시간 전광판'}</h3>
                   <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-                    {store.feed.map((f) => (
+                    {activeFeed.map((f) => (
                       <div key={f.id} className="p-2.5 rounded-lg bg-[#0e0c0a] border border-[#2f261e] space-y-1.5">
                         <p className="text-xs leading-relaxed">{f.text}</p>
                         <div className="flex gap-2">
