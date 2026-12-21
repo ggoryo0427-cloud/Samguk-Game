@@ -125,13 +125,23 @@ export interface ActivityFeedItem {
   jealous: number;
 }
 
-const INITIAL_GENERALS: UserGeneral[] = [
-  { uid: 'ug_1', masterId: 'gen_zhangfei', grade: 'R', step: 1, shards: 10, equippedItems: {} },
-  { uid: 'ug_2', masterId: 'gen_panfeng', grade: 'N', step: 1, shards: 10, equippedItems: {} },
-  { uid: 'ug_3', masterId: 'gen_zhugeliang', grade: 'SR', step: 1, shards: 10, equippedItems: {} },
-  { uid: 'ug_4', masterId: 'gen_machao', grade: 'R', step: 1, shards: 10, equippedItems: {} },
-  { uid: 'ug_5', masterId: 'gen_huatuo', grade: 'R', step: 1, shards: 10, equippedItems: {} },
-];
+function createInitialRandomGenerals(): UserGeneral[] {
+  const pool = [...GENERALS];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, 5).map((m, idx) => ({
+    uid: `ug_init_${idx + 1}_${m.id}`,
+    masterId: m.id,
+    grade: 'N',
+    step: 1,
+    shards: 0,
+    equippedItems: {},
+  }));
+}
+
+const INITIAL_GENERALS: UserGeneral[] = createInitialRandomGenerals();
 
 const INITIAL_ITEMS: UserItem[] = [
   createItemInstance(ITEM_MAP['wp_vet_halberd'], 'EPIC', 15),
