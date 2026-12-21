@@ -94,7 +94,6 @@ import {
   buildSoloAiProfiles,
   buildSoloAiRaidEntries,
   generateSoloAiTickUpdate,
-  getAiEnemyStatScale,
   getDungeonEnemyStatScale,
   getTowerEnemyStatScale,
   INITIAL_SOLO_REGION_OWNERS,
@@ -1526,6 +1525,9 @@ export const useGameStore = create<GameStore>()(
             allyTactics: tactics,
             allyAccountBuffs: getMyAccountBuffs(),
             enemyStatScale: enemyScale,
+            enemyCritBonus: (safeTier - 1) * 7,
+            enemyCritDmgBonus: (safeTier - 1) * 18,
+            enemyEffResBonus: (safeTier - 1) * 6,
           });
           set({
             activeBattle: battle,
@@ -1563,6 +1565,9 @@ export const useGameStore = create<GameStore>()(
             allyTactics: tactics,
             allyAccountBuffs: getMyAccountBuffs(),
             enemyStatScale: enemyScale,
+            enemyCritBonus: Math.min(70, Math.floor(floor * 0.85)),
+            enemyCritDmgBonus: Math.min(180, Math.floor(floor * 2.1)),
+            enemyEffResBonus: Math.min(60, Math.floor(floor * 0.7)),
           });
           set({ activeBattle: battle, battleMode: 'tower', activeDungeon: null, lastDrop: null, activeTab: 'battle', toast: `시련의 탑 ${floor}층 (적 스탯 ×${enemyScale}) 도전!` });
         },
@@ -1587,13 +1592,16 @@ export const useGameStore = create<GameStore>()(
             allyCitadel: citadel,
             allyTactics: tactics,
             allyAccountBuffs: getMyAccountBuffs(),
-            enemyStatScale: activeStage > 1 ? Number((1 + (activeStage - 1) * 0.28).toFixed(2)) : 1,
+            enemyStatScale: Number((2.8 + (activeStage - 1) * 1.6).toFixed(2)),
+            enemyCritBonus: Math.min(65, 18 + (activeStage - 1) * 6),
+            enemyCritDmgBonus: Math.min(160, 35 + (activeStage - 1) * 16),
+            enemyEffResBonus: Math.min(55, 15 + (activeStage - 1) * 5),
           });
           set({ activeBattle: battle, battleMode: 'raid', activeSiegeRegion: null, activeDungeon: null, lastDrop: null, activeTab: 'battle' });
         },
 
         startPvpBattle: (target) => {
-          const { citadel, tactics, playMode, soloAiGrowthTick } = get();
+          const { citadel, tactics, playMode } = get();
           const enemies: UnitSetupInput[] = target.deck
             .filter((u) => Boolean(GENERAL_MAP[u.masterId]))
             .slice(0, 5)
@@ -1607,8 +1615,9 @@ export const useGameStore = create<GameStore>()(
             }));
           if (enemies.length === 0) return set({ toast: '상대 방어 덱 정보가 없습니다.' });
 
-          const isAiLeagueTarget = target.id.startsWith('ai_');
-          const enemyStatScale = isAiLeagueTarget ? getAiEnemyStatScale(target.officeRank ?? 0, soloAiGrowthTick ?? 0) : 1;
+          const myPower = Math.max(1, computeCurrentPower().total);
+          const targetPower = Math.max(1000, target.power ?? myPower);
+          const powerRatio = targetPower / myPower;
 
           const battle = createBattleState({
             allies: buildAllyInputs(),
@@ -1618,7 +1627,7 @@ export const useGameStore = create<GameStore>()(
             allyCitadel: citadel,
             allyTactics: tactics,
             allyAccountBuffs: getMyAccountBuffs(),
-            enemyStatScale,
+            enemyPowerRatioToAlly: powerRatio,
           });
           const label = (playMode ?? 'multi') === 'solo' ? 'AI 비무' : '사내 비무';
           set({
@@ -1650,9 +1659,10 @@ export const useGameStore = create<GameStore>()(
               master: GENERAL_MAP[u.masterId],
               grade: u.grade,
               step: u.step,
-              isBoss: idx === 0,
             }));
           const regName = REGIONS.find((r) => r.id === regionId)?.shortName ?? regionId;
+          const myPower = Math.max(1, computeCurrentPower().total);
+          const powerRatio = (Math.max(1000, defender.power ?? myPower) / myPower) * 1.05; // 공성 수비(홈) 보너스 +5%
           const battle = createBattleState({
             allies: buildAllyInputs(),
             enemies,
@@ -1661,7 +1671,7 @@ export const useGameStore = create<GameStore>()(
             allyCitadel: citadel,
             allyTactics: tactics,
             allyAccountBuffs: getMyAccountBuffs(),
-            enemyStatScale: getAiEnemyStatScale(defender.officeRank ?? 0, soloAiGrowthTick ?? 0),
+            enemyPowerRatioToAlly: powerRatio,
           });
           set({
             activeBattle: battle,

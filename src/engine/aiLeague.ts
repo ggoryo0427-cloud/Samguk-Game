@@ -420,7 +420,7 @@ export function generateSoloAiTickUpdate(
 export const DUNGEON_MAX_TIER = 10;
 
 export function getDungeonEnemyStatScale(tier: number): number {
-  const table = [1.0, 1.35, 1.85, 2.6, 3.8, 5.5, 7.8, 11.0, 15.5, 22.0];
+  const table = [1.0, 1.8, 2.8, 4.5, 6.8, 9.2, 11.5, 11.5, 14.5, 16.5];
   const idx = Math.max(0, Math.min(table.length - 1, Math.round(tier) - 1));
   return table[idx];
 }
@@ -428,10 +428,12 @@ export function getDungeonEnemyStatScale(tier: number): number {
 export function getTowerEnemyStatScale(floor: number): number {
   const f = Math.max(1, Math.round(floor));
   let scale = 1.0;
-  if (f <= 10) scale = 1.0 + (f - 1) * 0.06;
-  else if (f <= 30) scale = 1.54 + (f - 10) * 0.09;
-  else if (f <= 50) scale = 3.34 + (f - 30) * 0.16;
-  else scale = 6.54 + (f - 50) * 0.28;
+  if (f <= 10) scale = 1.0 + (f - 1) * 0.12;
+  else if (f <= 30) scale = 2.08 + (f - 10) * 0.15;
+  else if (f <= 50) scale = 5.08 + (f - 30) * 0.20;
+  else if (f <= 54) scale = 9.08 + (f - 50) * 0.25;
+  else if (f <= 79) scale = 7.8 + (f - 55) * 0.24;
+  else scale = 10.5 + (f - 80) * 0.32;
   return Number(scale.toFixed(2));
 }
 

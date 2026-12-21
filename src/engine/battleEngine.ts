@@ -196,6 +196,37 @@ const getEffectVal = (u: BattleUnit, key: string) =>
   u.itemEffects.filter((e) => e.key === key).reduce((s, e) => s + e.value, 0);
 const hasBranch = (u: BattleUnit, key: string) => u.activeBranchKeys.includes(key);
 
+const ROLE_VIRTUAL_SET: Record<GeneralMaster['role'], SetId> = {
+  수호: 'ironwall',
+  맹장: 'veteran',
+  기습: 'gale',
+  책사: 'flame',
+  지원: 'radiance',
+  변칙: 'shadow',
+};
+
+const applyRegionEnv = (
+  u: BattleUnit,
+  regionId: RegionId
+) => {
+  if (regionId === 'xiliang_gale' && u.stats.spd >= 130) {
+    u.stats.atk = Math.round(u.stats.atk * 1.25);
+    u.stats.critRate = Math.min(100, u.stats.critRate + 15);
+  } else if (regionId === 'nanman_swamp') {
+    u.stats.effHit += 25;
+  } else if (regionId === 'youzhou_frost') {
+    u.stats.spd = Math.max(60, Math.round(u.stats.spd * 0.85));
+    u.stats.def = Math.round(u.stats.def * 1.2);
+  } else if (regionId === 'guandu_wall' && u.position === 'front') {
+    u.stats.def = Math.round(u.stats.def * 1.35);
+    u.shield += Math.round(u.maxHp * 0.15);
+  } else if (regionId === 'luoyang_night') {
+    u.stats.critRate = Math.min(100, u.stats.critRate + 20);
+    u.stats.critDmg += 30;
+    if (u.position === 'back') u.stats.atk = Math.round(u.stats.atk * 1.2);
+  }
+};
+
 export function createBattleState(params: {
   allies: UnitSetupInput[];
   enemies: UnitSetupInput[];
@@ -207,7 +238,12 @@ export function createBattleState(params: {
   allyAccountBuffs?: AccountBuffs;
   worldDifficulty?: WorldDifficulty;
   enemyStatScale?: number;
+  enemyCritBonus?: number;
+  enemyCritDmgBonus?: number;
+  enemyEffResBonus?: number;
+  enemyPowerRatioToAlly?: number;
 }): BattleState {
+  const isPowerMatch = typeof params.enemyPowerRatioToAlly === 'number' && params.enemyPowerRatioToAlly > 0;
   const buildUnits = (list: UnitSetupInput[], team: 'ally' | 'enemy'): BattleUnit[] => {
     const teamMasters = list.slice(0, 5).map((x) => x.master);
     const activeSyns: EvaluatedSynergy[] = evaluatePartySynergies(teamMasters).filter((s) => s.tier >= 2);
@@ -236,24 +272,32 @@ export function createBattleState(params: {
       if (activeBranchKeys.includes('start_spd')) stats.spd += 25;
       if (activeBranchKeys.includes('start_crit')) stats.critRate += 25;
 
-      // AI 라이벌 / 공성전 적군 스탯 스케일 보정
-      if (team === 'enemy' && params.enemyStatScale && params.enemyStatScale !== 1) {
+      // PvE 던전 · 탑 · 레이드 적군 스탯 스케일 보정 (전력 동기화 PvP/공성전 시에는 아래 동기화 블록 사용)
+      if (!isPowerMatch && team === 'enemy' && params.enemyStatScale && params.enemyStatScale !== 1) {
         const sc = params.enemyStatScale;
         stats.hp = Math.round(stats.hp * sc);
         stats.atk = Math.round(stats.atk * sc);
         stats.def = Math.round(stats.def * sc);
-        stats.spd = Math.round(stats.spd + Math.max(0, sc - 1) * 18);
+        stats.spd = Math.round(stats.spd + Math.min(60, Math.max(0, sc - 1) * 6));
+      }
+
+      // PvE 추가 치명타 · 치피 · 저항 보정
+      if (!isPowerMatch && team === 'enemy') {
+        if (params.enemyCritBonus) stats.critRate = Math.min(90, stats.critRate + params.enemyCritBonus);
+        if (params.enemyCritDmgBonus) stats.critDmg += params.enemyCritDmgBonus;
+        if (params.enemyEffResBonus) stats.effRes = Math.min(90, stats.effRes + params.enemyEffResBonus);
       }
 
       // 5단계 월드 난이도 적군 스탯 보정
-      if (team === 'enemy' && params.worldDifficulty && params.worldDifficulty > 1) {
+      if (!isPowerMatch && team === 'enemy' && params.worldDifficulty && params.worldDifficulty > 1) {
         const diffMeta = getWorldDifficultyMeta(params.worldDifficulty);
         stats.hp = Math.round(stats.hp * diffMeta.statMult);
         stats.atk = Math.round(stats.atk * diffMeta.statMult);
         stats.def = Math.round(stats.def * diffMeta.statMult);
         stats.spd = Math.round(stats.spd + diffMeta.spdBonus);
-        stats.critRate = Math.min(75, stats.critRate + (params.worldDifficulty - 1) * 5);
-        stats.effRes = Math.min(90, stats.effRes + (params.worldDifficulty - 1) * 8);
+        stats.critRate = Math.min(85, stats.critRate + diffMeta.critBonus);
+        stats.critDmg += diffMeta.critDmgBonus;
+        stats.effRes = Math.min(90, stats.effRes + diffMeta.effResBonus);
       }
 
       // 군령 제약
@@ -269,24 +313,8 @@ export function createBattleState(params: {
         if (params.decrees.includes('crit_dmg_half')) stats.critDmg = Math.max(110, Math.round(stats.critDmg * 0.5));
       }
 
-      // 8대 전장 환경 (시작 시 스탯 보정)
-      let envShield = 0;
-      if (params.regionId === 'xiliang_gale' && stats.spd >= 130) {
-        stats.atk = Math.round(stats.atk * 1.25);
-        stats.critRate += 15;
-      } else if (params.regionId === 'nanman_swamp') {
-        stats.effHit += 25;
-      } else if (params.regionId === 'youzhou_frost') {
-        stats.spd = Math.max(60, Math.round(stats.spd * 0.85));
-        stats.def = Math.round(stats.def * 1.2);
-      } else if (params.regionId === 'guandu_wall' && position === 'front') {
-        stats.def = Math.round(stats.def * 1.35);
-        envShield = Math.round(stats.hp * 0.15);
-      } else if (params.regionId === 'luoyang_night') {
-        stats.critRate += 20;
-        stats.critDmg += 30;
-        if (position === 'back') stats.atk = Math.round(stats.atk * 1.2);
-      }
+      // 8대 전장 환경은 전력 동기화(PvP/공성전) 완료 후 양 팀에 동일하게 적용
+      const envShield = 0;
 
       const startShieldPct = itemEffects.filter((e) => e.key === 'start_shield').reduce((s, e) => s + e.value, 0);
       const startGaugeBonus =
@@ -430,19 +458,91 @@ export function createBattleState(params: {
     return rawUnits;
   };
 
+  const allyUnits = buildUnits(params.allies, 'ally');
+  const enemyUnits = buildUnits(params.enemies, 'enemy');
+
+  const logs: BattleLogEntry[] = [{
+    round: 1,
+    actorName: '전령',
+    message: `전투 개시! [${REGION_LABEL[params.regionId]}]${params.worldDifficulty ? ` [${getWorldDifficultyMeta(params.worldDifficulty).name}]` : ''} 군령 ${params.decrees.length}종 적용`,
+    type: 'system',
+  }];
+
+  // PvP · 공성전 실전 전투력 완전 동기화 (상대의 가상 장비·내실·치명타·가상 4세트를 표기 전투력 비율에 맞춰 실시간 반영)
+  if (isPowerMatch && allyUnits.length > 0 && enemyUnits.length > 0) {
+    const pRatio = clamp(params.enemyPowerRatioToAlly!, 0.25, 25);
+    const statFactor = clamp(Math.pow(pRatio, 0.55), 0.35, 18);
+    const avg = (arr: BattleUnit[], pick: (u: BattleUnit) => number) =>
+      arr.reduce((s, u) => s + pick(u), 0) / arr.length;
+
+    const aHp = Math.max(1, avg(allyUnits, (u) => u.maxHp));
+    const aAtk = Math.max(1, avg(allyUnits, (u) => u.stats.atk));
+    const aDef = Math.max(1, avg(allyUnits, (u) => u.stats.def));
+    const aSpd = Math.max(60, avg(allyUnits, (u) => u.stats.spd));
+    const aCr = avg(allyUnits, (u) => u.stats.critRate);
+    const aCd = avg(allyUnits, (u) => u.stats.critDmg);
+    const aEh = avg(allyUnits, (u) => u.stats.effHit);
+    const aEr = avg(allyUnits, (u) => u.stats.effRes);
+    const aShieldRatio = avg(allyUnits, (u) => u.shield / Math.max(1, u.maxHp));
+    const aFury = avg(allyUnits, (u) => u.fury);
+    const aGauge = avg(allyUnits, (u) => u.gauge);
+    const aBackBonus = avg(allyUnits, (u) => u.tacticBackBonusPct);
+    const aReflect = avg(allyUnits, (u) => u.tacticReflectPct);
+    const aDotBonus = avg(allyUnits, (u) => u.tacticDotBonusPct);
+
+    const eHp = Math.max(1, avg(enemyUnits, (u) => u.maxHp));
+    const eAtk = Math.max(1, avg(enemyUnits, (u) => u.stats.atk));
+    const eDef = Math.max(1, avg(enemyUnits, (u) => u.stats.def));
+    const eSpd = Math.max(60, avg(enemyUnits, (u) => u.stats.spd));
+
+    const critMult = clamp(0.88 + 0.12 * statFactor, 0.65, 1.3);
+    const cdMult = clamp(0.90 + 0.10 * statFactor, 0.72, 1.3);
+    const spdMult = clamp(0.90 + 0.10 * statFactor, 0.80, 1.25);
+
+    for (const u of enemyUnits) {
+      // 역할별 원본 비율(수호=높은 체/방, 기습=빠른 속도, 맹장=높은 공)은 그대로 유지하면서 총체급을 동기화
+      u.stats.hp = Math.max(1, Math.round((u.maxHp / eHp) * aHp * statFactor));
+      u.maxHp = u.stats.hp;
+      u.currentHp = u.stats.hp;
+      u.stats.atk = Math.max(1, Math.round((u.stats.atk / eAtk) * aAtk * statFactor));
+      u.stats.def = Math.max(1, Math.round((u.stats.def / eDef) * aDef * statFactor));
+      u.stats.spd = Math.max(60, Math.round((u.stats.spd / eSpd) * aSpd * spdMult));
+      u.stats.critRate = clamp(Math.round(aCr * critMult), 15, 95);
+      u.stats.critDmg = clamp(Math.round(aCd * cdMult), 150, 380);
+      u.stats.effHit = clamp(Math.round(aEh * critMult), 15, 120);
+      u.stats.effRes = clamp(Math.round(aEr * critMult), 10, 110);
+
+      // 역할별 가상 4세트 효과 + 시작 보호막·분노·게이지·병법 보너스 동기화
+      const roleSet = ROLE_VIRTUAL_SET[u.master.role];
+      u.activeSets = { ...u.activeSets, [roleSet]: 4 };
+      u.shield = Math.max(u.shield, Math.round(u.maxHp * clamp(aShieldRatio * statFactor, 0.04, 0.45)));
+      u.fury = Math.min(100, Math.max(u.fury, Math.round(aFury * clamp(statFactor, 0.7, 1.2))));
+      u.gauge = Math.max(u.gauge, Math.round(aGauge * clamp(statFactor, 0.75, 1.2)) + (roleSet === 'gale' ? 300 : 0));
+      u.tacticBackBonusPct = Math.round(aBackBonus * clamp(statFactor, 0.7, 1.2));
+      u.tacticReflectPct = Math.round(aReflect * clamp(statFactor, 0.7, 1.2));
+      u.tacticDotBonusPct = Math.round(aDotBonus * clamp(statFactor, 0.7, 1.2));
+    }
+
+    logs.push({
+      round: 1,
+      actorName: '전령',
+      message: `[전력 동기화] 상대 표기 전력비 ${Math.round(pRatio * 100)}% → 실전 스탯 보정 ×${statFactor.toFixed(2)} (가상 4세트·내실·치명타 반영)`,
+      type: 'system',
+    });
+  }
+
+  // 8대 전장 환경 양 팀 공통 적용
+  for (const u of allyUnits) applyRegionEnv(u, params.regionId);
+  for (const u of enemyUnits) applyRegionEnv(u, params.regionId);
+
   return {
     round: 1,
     tickCount: 0,
     regionId: params.regionId,
     bossGimmick: params.bossGimmick,
     decrees: params.decrees,
-    units: [...buildUnits(params.allies, 'ally'), ...buildUnits(params.enemies, 'enemy')],
-    logs: [{
-      round: 1,
-      actorName: '전령',
-      message: `전투 개시! [${REGION_LABEL[params.regionId]}]${params.worldDifficulty ? ` [${getWorldDifficultyMeta(params.worldDifficulty).name}]` : ''} 군령 ${params.decrees.length}종 적용`,
-      type: 'system',
-    }],
+    units: [...allyUnits, ...enemyUnits],
+    logs,
     status: 'ongoing',
     totalAllyDamage: 0,
   };
@@ -478,7 +578,8 @@ function computeDamage(
     defPen = Math.min(0.7, defPen + 0.25);
   }
   const effDef = getEffectiveDef(defender) * (1 - defPen);
-  const defFactor = 300 / (300 + Math.max(0, effDef));
+  const defK = Math.max(300, Math.round(atk * 0.42));
+  const defFactor = defK / (defK + Math.max(0, effDef));
 
   let critMult = isCrit ? attacker.stats.critDmg / 100 : 1.0;
   if (isCrit) {

@@ -9,6 +9,9 @@ export interface WorldDifficultyMeta {
   desc: string;
   statMult: number;
   spdBonus: number;
+  critBonus: number;
+  critDmgBonus: number;
+  effResBonus: number;
   gradeShift: number;
   rewardMult: number;
   dropBonus: number;
@@ -17,11 +20,11 @@ export interface WorldDifficultyMeta {
 }
 
 export const WORLD_DIFFICULTY_META: WorldDifficultyMeta[] = [
-  { level: 1, badge: 'I',   name: '일반', desc: '기본 중원 정벌 난이도',         statMult: 1.0, spdBonus: 0,  gradeShift: 0, rewardMult: 1.0, dropBonus: 0, mythicChance: 0, color: '#d4af37' },
-  { level: 2, badge: 'II',  name: '어려움', desc: '적 등급 +1 · 전투력 ×1.8',    statMult: 1.8, spdBonus: 12, gradeShift: 1, rewardMult: 1.6, dropBonus: 1, mythicChance: 0, color: '#38bdf8' },
-  { level: 3, badge: 'III', name: '극한', desc: '적 등급 +2 · 전투력 ×3.0',      statMult: 3.0, spdBonus: 24, gradeShift: 2, rewardMult: 2.5, dropBonus: 2, mythicChance: 0, color: '#a855f7' },
-  { level: 4, badge: 'IV',  name: '지옥', desc: '적 등급 +3 · 전투력 ×5.2 · 신화 1%', statMult: 5.2, spdBonus: 38, gradeShift: 3, rewardMult: 4.0, dropBonus: 3, mythicChance: 1, color: '#f97316' },
-  { level: 5, badge: 'V',   name: '신화', desc: 'LR·신화(MR) · 전투력 ×8.5 · 신화·태고 드랍', statMult: 8.5, spdBonus: 55, gradeShift: 4, rewardMult: 6.5, dropBonus: 4, mythicChance: 3, color: '#f43f5e' },
+  { level: 1, badge: 'I',   name: '일반', desc: '기본 중원 정벌 난이도',                         statMult: 1.0,  spdBonus: 0,  critBonus: 0,  critDmgBonus: 0,   effResBonus: 0,  gradeShift: 0, rewardMult: 1.0, dropBonus: 0, mythicChance: 0, color: '#d4af37' },
+  { level: 2, badge: 'II',  name: '어려움', desc: '적 등급 +1 · 전투력 ×2.8 · 치명 강화',         statMult: 2.8,  spdBonus: 14, critBonus: 15, critDmgBonus: 30,  effResBonus: 12, gradeShift: 1, rewardMult: 1.6, dropBonus: 1, mythicChance: 0, color: '#38bdf8' },
+  { level: 3, badge: 'III', name: '극한', desc: '적 등급 +2 · 전투력 ×8.5 · 실전 정예',           statMult: 8.5,  spdBonus: 28, critBonus: 35, critDmgBonus: 80,  effResBonus: 25, gradeShift: 2, rewardMult: 2.5, dropBonus: 2, mythicChance: 0, color: '#a855f7' },
+  { level: 4, badge: 'IV',  name: '지옥', desc: '적 등급 +3 · 전투력 ×11.5 · 신화 1%',           statMult: 11.5, spdBonus: 42, critBonus: 50, critDmgBonus: 115, effResBonus: 38, gradeShift: 3, rewardMult: 4.0, dropBonus: 3, mythicChance: 1, color: '#f97316' },
+  { level: 5, badge: 'V',   name: '신화', desc: 'LR·신화(MR) · 전투력 ×15.0 · 신화·태고 드랍',   statMult: 15.0, spdBonus: 56, critBonus: 62, critDmgBonus: 155, effResBonus: 50, gradeShift: 4, rewardMult: 6.5, dropBonus: 4, mythicChance: 3, color: '#f43f5e' },
 ];
 
 export function getWorldDifficultyMeta(level: WorldDifficulty = 1): WorldDifficultyMeta {
