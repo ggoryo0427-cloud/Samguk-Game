@@ -221,6 +221,48 @@ export const IDOL_AI_SEEDS: IdolAiSeed[] = [
   },
 ];
 
+export const SOLO_AI_MIN_COUNT = 1;
+export const SOLO_AI_MAX_COUNT = IDOL_AI_SEEDS.length;
+
+/** 선택한 인원 수(1~12명)에 맞춰 최상위~초반 라이벌을 균형 있게 선발 */
+export function getActiveIdolSeeds(count = SOLO_AI_MAX_COUNT): IdolAiSeed[] {
+  const n = Math.max(SOLO_AI_MIN_COUNT, Math.min(IDOL_AI_SEEDS.length, Math.round(count)));
+  if (n >= IDOL_AI_SEEDS.length) return IDOL_AI_SEEDS;
+  if (n === 1) return [IDOL_AI_SEEDS[IDOL_AI_SEEDS.length - 1]]; // 1명일 때는 입문 라이벌(미연)부터 무제한 성장
+  const lastIdx = IDOL_AI_SEEDS.length - 1;
+  const pickedIndices = new Set<number>();
+  for (let i = 0; i < n; i++) {
+    const idx = Math.round((i * lastIdx) / (n - 1));
+    pickedIndices.add(idx);
+  }
+  return Array.from(pickedIndices)
+    .sort((a, b) => a - b)
+    .map((idx) => IDOL_AI_SEEDS[idx]);
+}
+
+/** 활성 AI 인원이 바뀌었을 때, 비활성 AI가 점령 중인 권역만 활성 AI에게 자동 재배정 (내가 점령한 'me'는 유지) */
+export function reconcileSoloRegionOwners(
+  count: number,
+  prevOwners?: Partial<Record<RegionId, string>>
+): Record<RegionId, string> {
+  const active = getActiveIdolSeeds(count);
+  const activeIds = new Set(active.map((s) => s.id));
+  const regions: RegionId[] = [
+    'chibi_heat', 'xiliang_gale', 'hanzhong_fog', 'nanman_swamp',
+    'youzhou_frost', 'guandu_wall', 'jingzhou_rain', 'luoyang_night',
+  ];
+  const next = {} as Record<RegionId, string>;
+  regions.forEach((rid, idx) => {
+    const cur = prevOwners?.[rid] ?? INITIAL_SOLO_REGION_OWNERS[rid];
+    if (cur === 'me' || activeIds.has(cur)) {
+      next[rid] = cur;
+    } else {
+      next[rid] = active[idx % active.length].id;
+    }
+  });
+  return next;
+}
+
 export const INITIAL_SOLO_REGION_OWNERS: Record<RegionId, string> = {
   chibi_heat: 'ai_chaewon',
   xiliang_gale: 'ai_karina',
@@ -264,11 +306,13 @@ export function getAiEnemyStatScale(officeRank: number, growthTick = 0): number 
 
 export function buildSoloAiProfiles(
   growthTick = 0,
-  overrides: Record<string, AiRivalOverride> = {}
+  overrides: Record<string, AiRivalOverride> = {},
+  aiCount = SOLO_AI_MAX_COUNT
 ): RemotePlayerProfile[] {
   const growthMult = 1 + Math.max(0, growthTick) * 0.018;
+  const activeSeeds = getActiveIdolSeeds(aiCount);
 
-  return IDOL_AI_SEEDS.map((seed) => {
+  return activeSeeds.map((seed) => {
     const ov = overrides[seed.id];
     const power = Math.round(seed.basePower * growthMult);
     const pvpPoints = Math.max(850, seed.basePvpPoints + (ov?.pvpPointsDelta ?? 0));
@@ -302,10 +346,12 @@ export function buildSoloAiProfiles(
 
 export function buildSoloAiRaidEntries(
   growthTick = 0,
-  overrides: Record<string, AiRivalOverride> = {}
+  overrides: Record<string, AiRivalOverride> = {},
+  aiCount = SOLO_AI_MAX_COUNT
 ): RemoteRaidEntry[] {
   const growthMult = 1 + Math.max(0, growthTick) * 0.02;
-  return IDOL_AI_SEEDS.map((seed) => {
+  const activeSeeds = getActiveIdolSeeds(aiCount);
+  return activeSeeds.map((seed) => {
     const ov = overrides[seed.id];
     const dmg = Math.round(seed.baseRaidDamage * growthMult) + (ov?.raidDamage ?? 0);
     return {
@@ -327,17 +373,22 @@ const FEED_TEMPLATES = [
 
 export function generateSoloAiTickUpdate(
   growthTick: number,
-  overrides: Record<string, AiRivalOverride>
+  overrides: Record<string, AiRivalOverride>,
+  aiCount = SOLO_AI_MAX_COUNT
 ): {
   nextOverrides: Record<string, AiRivalOverride>;
   feedText: string;
 } {
   const nextOverrides: Record<string, AiRivalOverride> = { ...overrides };
-  const idxA = Math.floor(Math.random() * IDOL_AI_SEEDS.length);
-  const idxB = (idxA + 1 + Math.floor(Math.random() * (IDOL_AI_SEEDS.length - 1))) % IDOL_AI_SEEDS.length;
+  const activeSeeds = getActiveIdolSeeds(aiCount);
+  const idxA = Math.floor(Math.random() * activeSeeds.length);
+  const idxB =
+    activeSeeds.length > 1
+      ? (idxA + 1 + Math.floor(Math.random() * (activeSeeds.length - 1))) % activeSeeds.length
+      : 0;
 
-  const rivalA = IDOL_AI_SEEDS[idxA];
-  const rivalB = IDOL_AI_SEEDS[idxB];
+  const rivalA = activeSeeds[idxA];
+  const rivalB = activeSeeds[idxB];
 
   const prevA = nextOverrides[rivalA.id] ?? { pvpPointsDelta: 0, raidDamage: 0 };
   const prevB = nextOverrides[rivalB.id] ?? { pvpPointsDelta: 0, raidDamage: 0 };

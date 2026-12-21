@@ -67,7 +67,7 @@ import {
   TERRITORY_SPECIALTY_MAX_LV,
 } from './engine/territorySystem';
 import { computeTodoSummary } from './engine/todoSystem';
-import { buildSoloAiProfiles, buildSoloAiRaidEntries, INITIAL_SOLO_REGION_OWNERS, SOLO_AI_LIVE_INTERVAL_MS } from './engine/aiLeague';
+import { buildSoloAiProfiles, buildSoloAiRaidEntries, INITIAL_SOLO_REGION_OWNERS, reconcileSoloRegionOwners, SOLO_AI_LIVE_INTERVAL_MS, SOLO_AI_MAX_COUNT, SOLO_AI_MIN_COUNT } from './engine/aiLeague';
 import { loginWithNicknamePin, subscribeActivityFeed } from './lib/multiplayer';
 import { GeneralPortrait } from './components/GeneralPortrait';
 import { ItemIcon } from './components/ItemIcon';
@@ -113,6 +113,8 @@ export default function App() {
   const [todoOpen, setTodoOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [resetConfirmStep, setResetConfirmStep] = useState(false);
+  const [aiMonitorOpen, setAiMonitorOpen] = useState(true);
+  const [nowSec, setNowSec] = useState(() => Date.now());
   const [powerModalTarget, setPowerModalTarget] = useState<{ nickname: string; breakdown: PowerBreakdown } | null>(null);
 
   const [mapSubView, setMapSubView] = useState<'world' | 'territory' | 'dungeons'>('world');
@@ -154,9 +156,15 @@ export default function App() {
         store.tickSoloAiLive();
       }
     }, SOLO_AI_LIVE_INTERVAL_MS);
+    const secTimer = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        setNowSec(Date.now());
+      }
+    }, 1000);
     return () => {
       document.removeEventListener('visibilitychange', onVisible);
       clearInterval(liveTimer);
+      clearInterval(secTimer);
     };
   }, [store.playMode]);
 
@@ -252,17 +260,48 @@ export default function App() {
 
   const isSoloMode = (store.playMode ?? 'multi') === 'solo';
 
+  const activeSoloAiCount = Math.max(SOLO_AI_MIN_COUNT, Math.min(SOLO_AI_MAX_COUNT, store.soloAiCount ?? SOLO_AI_MAX_COUNT));
+
   const soloAiProfiles = useMemo(
-    () => buildSoloAiProfiles(store.soloAiGrowthTick ?? 0, store.soloAiOverrides ?? {}),
-    [store.soloAiGrowthTick, store.soloAiOverrides]
+    () => buildSoloAiProfiles(store.soloAiGrowthTick ?? 0, store.soloAiOverrides ?? {}, activeSoloAiCount),
+    [store.soloAiGrowthTick, store.soloAiOverrides, activeSoloAiCount]
   );
 
   const soloAiRaidEntries = useMemo(
-    () => buildSoloAiRaidEntries(store.soloAiGrowthTick ?? 0, store.soloAiOverrides ?? {}),
-    [store.soloAiGrowthTick, store.soloAiOverrides]
+    () => buildSoloAiRaidEntries(store.soloAiGrowthTick ?? 0, store.soloAiOverrides ?? {}, activeSoloAiCount),
+    [store.soloAiGrowthTick, store.soloAiOverrides, activeSoloAiCount]
   );
 
-  const soloOwners = store.soloRegionOwners ?? INITIAL_SOLO_REGION_OWNERS;
+  const soloOwners = useMemo(
+    () => reconcileSoloRegionOwners(activeSoloAiCount, store.soloRegionOwners ?? INITIAL_SOLO_REGION_OWNERS),
+    [activeSoloAiCount, store.soloRegionOwners]
+  );
+
+  const nextAiGrowSec = Math.max(
+    0,
+    Math.ceil((SOLO_AI_LIVE_INTERVAL_MS - ((nowSec - (store.soloAiLastTickAt ?? nowSec)) % SOLO_AI_LIVE_INTERVAL_MS)) / 1000)
+  );
+  const nextAiGrowLabel = `${String(Math.floor(nextAiGrowSec / 60)).padStart(2, '0')}:${String(nextAiGrowSec % 60).padStart(2, '0')}`;
+
+  const livePowerRanking = useMemo(() => {
+    if (!isSoloMode) return [];
+    return [
+      ...soloAiProfiles.map((p) => ({
+        id: p.id,
+        nickname: p.nickname,
+        power: p.power,
+        isMe: false,
+        profile: p,
+      })),
+      {
+        id: 'me_solo',
+        nickname: `${store.nickname}(나)`,
+        power: powerBreakdown.total,
+        isMe: true,
+        profile: null as RemotePlayerProfile | null,
+      },
+    ].sort((a, b) => b.power - a.power);
+  }, [isSoloMode, soloAiProfiles, store.nickname, powerBreakdown.total]);
 
   const regionGovernors = useMemo(() => {
     const map: Partial<Record<RegionId, { nickname: string; risk: number; rounds: number; isMe: boolean; power?: number }>> = {};
@@ -605,6 +644,79 @@ export default function App() {
           </div>
         </div>
       </header>
+
+      {/* AI 솔로 모드 실시간 AI 전투력 현황 바 (전 탭 공통 표시) */}
+      {isSoloMode && (
+        <div className="bg-[#161015] border-b border-pink-500/40 px-4 py-1.5">
+          <div className="max-w-6xl mx-auto space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-black text-pink-300">
+                  📡 실시간 AI 전투력 현황 ({activeSoloAiCount}명 · 성장 Lv.{store.soloAiGrowthTick ?? 0})
+                </span>
+                <span className="px-1.5 py-0.5 rounded bg-black/50 border border-pink-500/40 text-pink-200 font-mono font-bold">
+                  다음 AI 성장 {nextAiGrowLabel}
+                </span>
+                <span className="text-[#a89880] hidden sm:inline">
+                  클릭 시 전투력 내역 비교
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[#a89880]">상대 수:</span>
+                <button
+                  onClick={() => store.setSoloAiCount(activeSoloAiCount - 1)}
+                  disabled={activeSoloAiCount <= SOLO_AI_MIN_COUNT}
+                  className="w-5 h-5 rounded bg-[#231d17] border border-[#4a3b2c] text-white font-black disabled:opacity-40 cursor-pointer"
+                >
+                  -
+                </button>
+                <span className="font-black text-amber-300 min-w-[28px] text-center">{activeSoloAiCount}명</span>
+                <button
+                  onClick={() => store.setSoloAiCount(activeSoloAiCount + 1)}
+                  disabled={activeSoloAiCount >= SOLO_AI_MAX_COUNT}
+                  className="w-5 h-5 rounded bg-[#231d17] border border-[#4a3b2c] text-white font-black disabled:opacity-40 cursor-pointer"
+                >
+                  +
+                </button>
+                <button
+                  onClick={() => setAiMonitorOpen((v) => !v)}
+                  className="ml-1 px-2 py-0.5 rounded bg-[#231d17] border border-[#4a3b2c] text-[10px] text-[#c8bba4] hover:text-white cursor-pointer"
+                >
+                  {aiMonitorOpen ? '접기' : '펼치기'}
+                </button>
+              </div>
+            </div>
+
+            {aiMonitorOpen && (
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                {livePowerRanking.map((row, idx) => (
+                  <button
+                    key={row.id}
+                    onClick={() => {
+                      if (row.isMe) {
+                        setPowerModalTarget({ nickname: store.nickname, breakdown: powerBreakdown });
+                      } else if (row.profile?.powerBreakdown) {
+                        setPowerModalTarget({ nickname: row.profile.nickname, breakdown: row.profile.powerBreakdown });
+                      }
+                    }}
+                    className={`shrink-0 px-2 py-1 rounded-md border text-[11px] flex items-center gap-1.5 cursor-pointer transition ${
+                      row.isMe
+                        ? 'bg-amber-950/60 border-[#facc15] text-amber-200 font-black'
+                        : 'bg-[#0e0c0a] border-[#3a2e22] hover:border-pink-400/70 text-[#e8dcc4]'
+                    }`}
+                  >
+                    <span className={idx === 0 ? 'text-amber-300 font-black' : 'text-[#a89880]'}>{idx + 1}</span>
+                    <span className="font-bold">{row.nickname}</span>
+                    <span className={row.isMe ? 'text-[#facc15] font-black' : 'text-emerald-300 font-bold'}>
+                      {row.power.toLocaleString()}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* 실시간 전투력 상승 배너 */}
       {store.powerDelta && (
@@ -2175,7 +2287,7 @@ export default function App() {
                 <div className={`bg-[#141210] border-2 rounded-xl p-4 space-y-3 ${isSoloMode ? 'border-pink-500/60' : 'border-[#d4af37]/70'}`}>
                   <h2 className="text-sm font-black text-[#facc15] flex items-center gap-1.5">
                     <Crown className="w-4 h-4" />
-                    {isSoloMode ? 'AI 솔로 비무 랭킹 · 여자 아이돌 12명 (접속 중 2분마다 진행 · 미접속 최대 8시간 누적)' : '실서버 사내 비무 랭킹 (전투력 내역 비교 가능)'}
+                    {isSoloMode ? `AI 솔로 비무 랭킹 · 여자 아이돌 ${activeSoloAiCount}명 (접속 중 2분마다 진행 · 미접속 최대 8시간 누적)` : '실서버 사내 비무 랭킹 (전투력 내역 비교 가능)'}
                   </h2>
                   <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
                     {pvpRankingList.map((p, idx) => {
@@ -2509,6 +2621,36 @@ export default function App() {
                   🤖 AI 솔로 모드
                 </button>
               </div>
+            </div>
+
+            <div className="p-3 rounded-xl bg-[#0e0c0a] border border-[#3a2e22] space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-black text-pink-300">AI 솔로 상대 인원 설정</span>
+                <span className="text-xs font-black text-amber-300">{activeSoloAiCount}명 / {SOLO_AI_MAX_COUNT}명</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {[1, 2, 4, 6, 8, 12].map((n) => (
+                  <button
+                    key={n}
+                    onClick={() => store.setSoloAiCount(n)}
+                    className={`px-2.5 py-1 rounded-md border text-xs font-black cursor-pointer ${
+                      activeSoloAiCount === n
+                        ? 'bg-pink-700 border-pink-400 text-white'
+                        : 'bg-[#1a1612] border-[#3a2e22] text-[#c8bba4] hover:border-pink-500/60'
+                    }`}
+                  >
+                    {n}명
+                  </button>
+                ))}
+              </div>
+              <input
+                type="range"
+                min={SOLO_AI_MIN_COUNT}
+                max={SOLO_AI_MAX_COUNT}
+                value={activeSoloAiCount}
+                onChange={(e) => store.setSoloAiCount(Number(e.target.value))}
+                className="w-full accent-pink-500 cursor-pointer"
+              />
             </div>
 
             <div className="p-3 rounded-xl bg-[#0e0c0a] border border-[#3a2e22] space-y-2">

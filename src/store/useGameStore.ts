@@ -96,7 +96,10 @@ import {
   generateSoloAiTickUpdate,
   getAiEnemyStatScale,
   INITIAL_SOLO_REGION_OWNERS,
+  reconcileSoloRegionOwners,
   SOLO_AI_IDLE_MIN_PER_TICK,
+  SOLO_AI_MAX_COUNT,
+  SOLO_AI_MIN_COUNT,
   SOLO_AI_MAX_IDLE_MINUTES,
   type AiRivalOverride,
 } from '../engine/aiLeague';
@@ -309,6 +312,7 @@ interface GameStore {
   soloMyRaidBestDamage: number;
   soloFeed: ActivityFeedItem[];
   soloRegionOwners: Record<RegionId, string>;
+  soloAiCount: number;
   soloAiGrowthTick: number;
   soloAiLastTickAt: number;
   soloAiOverrides: Record<string, AiRivalOverride>;
@@ -322,6 +326,7 @@ interface GameStore {
   setAuthUser: (userId: string | undefined, nickname: string, mode: 'local' | 'supabase') => void;
   setActiveTab: (tab: GameTab) => void;
   setPlayMode: (mode: PlayMode) => void;
+  setSoloAiCount: (count: number) => void;
   advanceSoloAiLeague: () => void;
   tickSoloAiLive: () => void;
   syncSoloAiIdleProgress: () => void;
@@ -589,6 +594,7 @@ export const useGameStore = create<GameStore>()(
           { id: 'sf2', text: '아이유님이 [낙양] 대성채를 수비하며 솔로 비무 1위(1,680점)를 지키고 있습니다.', clap: 0, jealous: 0 },
         ],
         soloRegionOwners: { ...INITIAL_SOLO_REGION_OWNERS },
+        soloAiCount: SOLO_AI_MAX_COUNT,
         soloAiGrowthTick: 0,
         soloAiLastTickAt: Date.now(),
         soloAiOverrides: {},
@@ -615,11 +621,20 @@ export const useGameStore = create<GameStore>()(
             get().syncSoloAiIdleProgress();
           }
         },
+        setSoloAiCount: (count) => {
+          const clamped = Math.max(SOLO_AI_MIN_COUNT, Math.min(SOLO_AI_MAX_COUNT, Math.round(count)));
+          const nextOwners = reconcileSoloRegionOwners(clamped, get().soloRegionOwners);
+          set({
+            soloAiCount: clamped,
+            soloRegionOwners: nextOwners,
+            toast: `🤖 AI 솔로 라이벌 인원을 ${clamped}명으로 설정했습니다!`,
+          });
+        },
         advanceSoloAiLeague: () => {
-          const { soloAiGrowthTick, soloAiOverrides, soloFeed } = get();
+          const { soloAiCount, soloAiGrowthTick, soloAiOverrides, soloFeed } = get();
           const tick = soloAiGrowthTick ?? 0;
           const ov = soloAiOverrides ?? {};
-          const { nextOverrides, feedText } = generateSoloAiTickUpdate(tick, ov);
+          const { nextOverrides, feedText } = generateSoloAiTickUpdate(tick, ov, soloAiCount ?? SOLO_AI_MAX_COUNT);
           set({
             soloAiGrowthTick: tick + 1,
             soloAiLastTickAt: Date.now(),
@@ -629,11 +644,11 @@ export const useGameStore = create<GameStore>()(
           });
         },
         tickSoloAiLive: () => {
-          const { playMode, soloAiGrowthTick, soloAiOverrides, soloFeed } = get();
+          const { playMode, soloAiCount, soloAiGrowthTick, soloAiOverrides, soloFeed } = get();
           if ((playMode ?? 'multi') !== 'solo') return;
           const tick = soloAiGrowthTick ?? 0;
           const ov = soloAiOverrides ?? {};
-          const { nextOverrides, feedText } = generateSoloAiTickUpdate(tick, ov);
+          const { nextOverrides, feedText } = generateSoloAiTickUpdate(tick, ov, soloAiCount ?? SOLO_AI_MAX_COUNT);
           set({
             soloAiGrowthTick: tick + 1,
             soloAiLastTickAt: Date.now(),
@@ -642,7 +657,7 @@ export const useGameStore = create<GameStore>()(
           });
         },
         syncSoloAiIdleProgress: () => {
-          const { playMode, soloAiLastTickAt, soloAiGrowthTick, soloAiOverrides, soloFeed } = get();
+          const { playMode, soloAiCount, soloAiLastTickAt, soloAiGrowthTick, soloAiOverrides, soloFeed } = get();
           if ((playMode ?? 'multi') !== 'solo') return;
           const now = Date.now();
           const lastAt = soloAiLastTickAt ?? now;
@@ -656,7 +671,7 @@ export const useGameStore = create<GameStore>()(
           let curTick = soloAiGrowthTick ?? 0;
           let curOverrides = { ...(soloAiOverrides ?? {}) };
           for (let i = 0; i < gainedTicks; i++) {
-            const res = generateSoloAiTickUpdate(curTick, curOverrides);
+            const res = generateSoloAiTickUpdate(curTick, curOverrides, soloAiCount ?? SOLO_AI_MAX_COUNT);
             curOverrides = res.nextOverrides;
             curTick += 1;
           }
@@ -674,7 +689,7 @@ export const useGameStore = create<GameStore>()(
         },
         resetSoloRegionOwners: () => {
           set({
-            soloRegionOwners: { ...INITIAL_SOLO_REGION_OWNERS },
+            soloRegionOwners: reconcileSoloRegionOwners(get().soloAiCount ?? SOLO_AI_MAX_COUNT),
             soloFeed: [
               { id: `sf_${Date.now()}`, text: '8대 권역 땅따먹기가 초기화되었습니다! 아이돌 라이벌들의 영토를 다시 정복하세요!', clap: 1, jealous: 0 },
               ...(get().soloFeed ?? []),
@@ -690,7 +705,7 @@ export const useGameStore = create<GameStore>()(
             soloRaidStage: 1,
             soloRaidMaxHp: 120000,
             soloMyRaidBestDamage: 0,
-            soloRegionOwners: { ...INITIAL_SOLO_REGION_OWNERS },
+            soloRegionOwners: reconcileSoloRegionOwners(get().soloAiCount ?? SOLO_AI_MAX_COUNT),
             soloAiGrowthTick: 0,
             soloAiLastTickAt: Date.now(),
             soloAiOverrides: {},
@@ -1580,13 +1595,13 @@ export const useGameStore = create<GameStore>()(
         },
 
         startSoloSiegeBattle: (regionId) => {
-          const { citadel, tactics, soloRegionOwners, soloAiGrowthTick, soloAiOverrides } = get();
+          const { citadel, tactics, soloAiCount, soloRegionOwners, soloAiGrowthTick, soloAiOverrides } = get();
           const owners = soloRegionOwners ?? INITIAL_SOLO_REGION_OWNERS;
           const ownerId = owners[regionId];
           if (ownerId === 'me') {
             return set({ toast: '이미 내가 점령 중인 권역입니다! (영지 생산량 +30% 적용 중)' });
           }
-          const aiProfiles = buildSoloAiProfiles(soloAiGrowthTick ?? 0, soloAiOverrides ?? {});
+          const aiProfiles = buildSoloAiProfiles(soloAiGrowthTick ?? 0, soloAiOverrides ?? {}, soloAiCount ?? SOLO_AI_MAX_COUNT);
           const defender = aiProfiles.find((p) => p.id === ownerId) ?? aiProfiles[0];
           const enemies: UnitSetupInput[] = defender.deck
             .filter((u) => Boolean(GENERAL_MAP[u.masterId]))
@@ -1631,7 +1646,7 @@ export const useGameStore = create<GameStore>()(
             remoteRaidEntries, nickname, userId, feed, citadel, towerFloor,
             activePvpTarget, pvpPoints, pvpWins, pvpLosses, regionRecords, remotePlayers,
             soloPvpPoints, soloPvpWins, soloPvpLosses, soloRaidStage, soloRaidMaxHp, soloMyRaidBestDamage,
-            soloFeed, soloRegionOwners, soloAiGrowthTick, soloAiOverrides,
+            soloFeed, soloRegionOwners, soloAiCount, soloAiGrowthTick, soloAiOverrides,
           } = get();
           const isSolo = (playMode ?? 'multi') === 'solo';
 
@@ -1674,7 +1689,7 @@ export const useGameStore = create<GameStore>()(
             const targetName = activePvpTarget?.nickname ?? '수비군';
             const tick = soloAiGrowthTick ?? 0;
             const ov = soloAiOverrides ?? {};
-            const { nextOverrides, feedText } = generateSoloAiTickUpdate(tick, ov);
+            const { nextOverrides, feedText } = generateSoloAiTickUpdate(tick, ov, soloAiCount ?? SOLO_AI_MAX_COUNT);
 
             if (finalState.status === 'victory') {
               const nextOwners: Record<RegionId, string> = {
@@ -1726,7 +1741,7 @@ export const useGameStore = create<GameStore>()(
               const curLosses = soloPvpLosses ?? 0;
               const tick = soloAiGrowthTick ?? 0;
               const ov = soloAiOverrides ?? {};
-              const { nextOverrides, feedText } = generateSoloAiTickUpdate(tick, ov);
+              const { nextOverrides, feedText } = generateSoloAiTickUpdate(tick, ov, soloAiCount ?? SOLO_AI_MAX_COUNT);
 
               if (finalState.status === 'victory') {
                 const gainPts = activePvpTarget && activePvpTarget.pvpPoints >= curPts ? 38 : 22;
@@ -1735,7 +1750,7 @@ export const useGameStore = create<GameStore>()(
                   const prevT = nextOverrides[activePvpTarget.id] ?? { pvpPointsDelta: 0, raidDamage: 0 };
                   nextOverrides[activePvpTarget.id] = { ...prevT, pvpPointsDelta: prevT.pvpPointsDelta - 12 };
                 }
-                const aiAfter = buildSoloAiProfiles(tick + 1, nextOverrides);
+                const aiAfter = buildSoloAiProfiles(tick + 1, nextOverrides, soloAiCount ?? SOLO_AI_MAX_COUNT);
                 const topAi = [...aiAfter].sort((a, b) => b.pvpPoints - a.pvpPoints)[0];
                 const isNewFirst = !topAi || nextPts > topAi.pvpPoints;
                 const msg = isNewFirst
@@ -1827,9 +1842,9 @@ export const useGameStore = create<GameStore>()(
               const curBest = soloMyRaidBestDamage ?? 0;
               const tick = soloAiGrowthTick ?? 0;
               const ov = soloAiOverrides ?? {};
-              const { nextOverrides } = generateSoloAiTickUpdate(tick, ov);
+              const { nextOverrides } = generateSoloAiTickUpdate(tick, ov, soloAiCount ?? SOLO_AI_MAX_COUNT);
               const newBest = Math.max(curBest, finalState.totalAllyDamage);
-              const aiRaidEntries = buildSoloAiRaidEntries(tick + 1, nextOverrides);
+              const aiRaidEntries = buildSoloAiRaidEntries(tick + 1, nextOverrides, soloAiCount ?? SOLO_AI_MAX_COUNT);
               const topAiSum = aiRaidEntries.slice(0, 3).reduce((acc, e) => acc + e.maxDamage, 0);
               if (topAiSum + newBest >= curMaxHp) {
                 const msg = `${nickname}님이 아이돌 라이벌들과 합심해 ${curStage}단계 솔로 레이드 보스를 격파했습니다!`;
