@@ -138,7 +138,7 @@ export const SPECIAL_DUNGEONS: SpecialDungeonMeta[] = [
   { id: 'tactics_academy', name: '병법 서원', subtitle: '병법P · 만능 조각 파밍', rewardLabel: '병법P + 만능 조각', accent: 'border-cyan-500/70 text-cyan-300', enemies: ['gen_zhugeliang', 'gen_zhouyu', 'gen_guojia', 'gen_pangtong', 'gen_luxun'] },
 ];
 
-const GRADE_CODEX_PTS: Record<GeneralGrade, number> = { N: 1, R: 2, SR: 4, SSR: 7, UR: 12 };
+const GRADE_CODEX_PTS: Record<GeneralGrade, number> = { N: 1, R: 2, SR: 4, SSR: 7, UR: 12, LR: 20, MR: 32 };
 
 /** 계정 전체 영구 내실 버프 합산 (도감 + 역사 인연 + 보옥 + 천하 신기 + 관직) */
 export function computeAccountBuffs(params: {

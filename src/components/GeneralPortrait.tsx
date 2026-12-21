@@ -27,6 +27,8 @@ export function GeneralPortrait({
   const [failed, setFailed] = useState(false);
 
   const ringColor =
+    grade === 'MR' ? 'border-yellow-300 shadow-[0_0_18px_rgba(253,224,71,0.75)]' :
+    grade === 'LR' ? 'border-cyan-400 shadow-[0_0_14px_rgba(34,211,238,0.6)]' :
     grade === 'UR' ? 'border-rose-500 shadow-[0_0_12px_rgba(244,63,94,0.5)]' :
     grade === 'SSR' ? 'border-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.45)]' :
     grade === 'SR' ? 'border-purple-400' :

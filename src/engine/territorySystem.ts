@@ -195,6 +195,8 @@ const STEWARD_GRADE_BONUS: Record<GeneralGrade, number> = {
   SR: 0.3,
   SSR: 0.4,
   UR: 0.5,
+  LR: 0.65,
+  MR: 0.85,
 };
 
 export function getStewardMultiplier(params: {
