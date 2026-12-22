@@ -205,6 +205,68 @@ const ROLE_VIRTUAL_SET: Record<GeneralMaster['role'], SetId> = {
   변칙: 'shadow',
 };
 
+const GRADE_TIER_IDX: Record<GeneralGrade, number> = {
+  N: 0, R: 1, SR: 2, SSR: 3, UR: 4, LR: 5, MR: 6,
+};
+
+/** AI/PvP 상대 장수의 역할·등급에 맞춘 가상 4부위 장비 고유 옵션 생성 */
+function buildVirtualItemEffects(
+  role: GeneralMaster['role'],
+  grade: GeneralGrade
+): { key: string; value: number; isMythic: boolean }[] {
+  const idx = GRADE_TIER_IDX[grade] ?? 0;
+  // N(0.45) → R(0.6) → SR(0.75) → SSR(0.95) → UR(1.15) → LR(1.35) → MR(1.55)
+  const mult = [0.45, 0.6, 0.75, 0.95, 1.15, 1.35, 1.55][idx] ?? 1.0;
+  const isMythic = idx >= 4;
+  const v = (base: number) => Math.max(1, Math.round(base * mult));
+
+  switch (role) {
+    case '수호':
+      return [
+        { key: 'dmg_reduction', value: Math.min(28, v(16)), isMythic },
+        { key: 'crit_dmg_reduce', value: Math.min(35, v(20)), isMythic },
+        { key: 'thorns', value: Math.min(26, v(16)), isMythic },
+        { key: 'start_shield', value: Math.min(28, v(15)), isMythic },
+      ];
+    case '맹장':
+      return [
+        { key: 'lifesteal', value: Math.min(24, v(14)), isMythic },
+        { key: 'basic_boost', value: Math.min(40, v(24)), isMythic },
+        { key: 'shield_dmg', value: Math.min(55, v(32)), isMythic },
+        { key: 'dmg_reduction', value: Math.min(18, v(10)), isMythic },
+      ];
+    case '기습':
+      return [
+        { key: 'first_turn_boost', value: Math.min(28, v(16)), isMythic },
+        { key: 'shield_dmg', value: Math.min(55, v(32)), isMythic },
+        { key: 'lifesteal', value: Math.min(20, v(12)), isMythic },
+        { key: 'crit_dmg_reduce', value: Math.min(20, v(12)), isMythic },
+      ];
+    case '책사':
+      return [
+        { key: 'hit_burn', value: Math.min(45, v(26)), isMythic },
+        { key: 'skill_cd_down', value: Math.min(25, v(14)), isMythic },
+        { key: 'dmg_reduction', value: Math.min(18, v(10)), isMythic },
+        { key: 'turn_heal', value: Math.min(12, v(7)), isMythic },
+      ];
+    case '지원':
+      return [
+        { key: 'heal_power', value: Math.min(42, v(24)), isMythic },
+        { key: 'turn_heal', value: Math.min(15, v(9)), isMythic },
+        { key: 'dmg_reduction', value: Math.min(20, v(12)), isMythic },
+        ...(idx >= 3 ? [{ key: 'revive_once', value: Math.min(50, v(30)), isMythic }] : []),
+      ];
+    case '변칙':
+    default:
+      return [
+        { key: 'hit_attacker_burn', value: Math.min(45, v(26)), isMythic },
+        { key: 'crit_dmg_reduce', value: Math.min(30, v(18)), isMythic },
+        { key: 'dmg_reduction', value: Math.min(20, v(12)), isMythic },
+        { key: 'turn_heal', value: Math.min(12, v(7)), isMythic },
+      ];
+  }
+}
+
 const applyRegionEnv = (
   u: BattleUnit,
   regionId: RegionId
@@ -468,10 +530,10 @@ export function createBattleState(params: {
     type: 'system',
   }];
 
-  // PvP · 공성전 실전 전투력 완전 동기화 (상대의 가상 장비·내실·치명타·가상 4세트를 표기 전투력 비율에 맞춰 실시간 반영)
+  // PvP · 공성전 실전 전투력 완전 동기화 (가상 4세트 · 장비 고유 옵션 · SR/UR 각성 분기 · 강화된 보정 지수 반영)
   if (isPowerMatch && allyUnits.length > 0 && enemyUnits.length > 0) {
     const pRatio = clamp(params.enemyPowerRatioToAlly!, 0.25, 25);
-    const statFactor = clamp(Math.pow(pRatio, 0.55), 0.35, 18);
+    const statFactor = clamp(Math.pow(pRatio, 0.78), 0.35, 22);
     const avg = (arr: BattleUnit[], pick: (u: BattleUnit) => number) =>
       arr.reduce((s, u) => s + pick(u), 0) / arr.length;
 
@@ -495,12 +557,14 @@ export function createBattleState(params: {
     const eDef = Math.max(1, avg(enemyUnits, (u) => u.stats.def));
     const eSpd = Math.max(60, avg(enemyUnits, (u) => u.stats.spd));
 
-    const critMult = clamp(0.88 + 0.12 * statFactor, 0.65, 1.3);
-    const cdMult = clamp(0.90 + 0.10 * statFactor, 0.72, 1.3);
-    const spdMult = clamp(0.90 + 0.10 * statFactor, 0.80, 1.25);
+    const critMult = clamp(0.84 + 0.16 * statFactor, 0.65, 1.35);
+    const cdMult = clamp(0.86 + 0.14 * statFactor, 0.72, 1.35);
+    const spdMult = clamp(0.88 + 0.12 * statFactor, 0.80, 1.28);
+
+    let grantedBranchCount = 0;
 
     for (const u of enemyUnits) {
-      // 역할별 원본 비율(수호=높은 체/방, 기습=빠른 속도, 맹장=높은 공)은 그대로 유지하면서 총체급을 동기화
+      // 1) 역할별 원본 비율을 유지하면서 총체급을 표기 전력비(pRatio^0.78)로 동기화
       u.stats.hp = Math.max(1, Math.round((u.maxHp / eHp) * aHp * statFactor));
       u.maxHp = u.stats.hp;
       u.currentHp = u.stats.hp;
@@ -512,21 +576,59 @@ export function createBattleState(params: {
       u.stats.effHit = clamp(Math.round(aEh * critMult), 15, 120);
       u.stats.effRes = clamp(Math.round(aEr * critMult), 10, 110);
 
-      // 역할별 가상 4세트 효과 + 시작 보호막·분노·게이지·병법 보너스 동기화
+      // 2) 역할별 가상 4세트 + 가상 4부위 장비 고유 옵션 부여 (피해감소·치피감소·흡혈·부활·보호막추뎀 등)
       const roleSet = ROLE_VIRTUAL_SET[u.master.role];
       u.activeSets = { ...u.activeSets, [roleSet]: 4 };
-      u.shield = Math.max(u.shield, Math.round(u.maxHp * clamp(aShieldRatio * statFactor, 0.04, 0.45)));
-      u.fury = Math.min(100, Math.max(u.fury, Math.round(aFury * clamp(statFactor, 0.7, 1.2))));
-      u.gauge = Math.max(u.gauge, Math.round(aGauge * clamp(statFactor, 0.75, 1.2)) + (roleSet === 'gale' ? 300 : 0));
-      u.tacticBackBonusPct = Math.round(aBackBonus * clamp(statFactor, 0.7, 1.2));
-      u.tacticReflectPct = Math.round(aReflect * clamp(statFactor, 0.7, 1.2));
-      u.tacticDotBonusPct = Math.round(aDotBonus * clamp(statFactor, 0.7, 1.2));
+      const virtualEffects = buildVirtualItemEffects(u.master.role, u.grade);
+      if (u.itemEffects.length === 0) {
+        u.itemEffects = virtualEffects;
+      }
+
+      // 3) 등급에 맞는 SR / UR 각성 분기 자동 활성화 (방어무시·2회 무효화·선턴치명 등)
+      const gIdx = GRADE_TIER_IDX[u.grade] ?? 0;
+      if (u.activeBranchKeys.length === 0) {
+        const autoBranches: string[] = [];
+        if (gIdx >= 2 && u.master.srBranches.length > 0) {
+          autoBranches.push(u.master.srBranches[u.slotIndex % u.master.srBranches.length].effectKey);
+        }
+        if (gIdx >= 4 && u.master.urBranches.length > 0) {
+          autoBranches.push(u.master.urBranches[u.slotIndex % u.master.urBranches.length].effectKey);
+        }
+        if (autoBranches.length > 0) {
+          u.activeBranchKeys = autoBranches;
+          grantedBranchCount += autoBranches.length;
+          if (autoBranches.includes('start_spd')) u.stats.spd += 25;
+          if (autoBranches.includes('start_crit')) u.stats.critRate = Math.min(100, u.stats.critRate + 25);
+          if (autoBranches.includes('hit_immune')) u.hitImmuneCharges = 2;
+        }
+      }
+
+      // 4) 가상 장비 시작 보호막 · 선턴 게이지 · 분노 · 병법 보너스 동기화
+      const virtualShieldPct = u.itemEffects.filter((e) => e.key === 'start_shield').reduce((s, e) => s + e.value, 0);
+      const virtualGaugeBonus = u.itemEffects.filter((e) => e.key === 'first_turn_boost').reduce((s, e) => s + e.value * 10, 0);
+      const shieldPct = Math.max(clamp(aShieldRatio * statFactor, 0.04, 0.45), virtualShieldPct / 100);
+      u.shield = Math.max(u.shield, Math.round(u.maxHp * shieldPct));
+      u.fury = Math.min(100, Math.max(u.fury, Math.round(aFury * clamp(statFactor, 0.75, 1.25))));
+      u.gauge = Math.max(
+        u.gauge,
+        Math.round(aGauge * clamp(statFactor, 0.78, 1.25)) + (roleSet === 'gale' ? 300 : 0) + virtualGaugeBonus
+      );
+      u.tacticBackBonusPct = Math.round(aBackBonus * clamp(statFactor, 0.75, 1.25));
+      u.tacticReflectPct = Math.round(aReflect * clamp(statFactor, 0.75, 1.25));
+      u.tacticDotBonusPct = Math.round(aDotBonus * clamp(statFactor, 0.75, 1.25));
+    }
+
+    // 5) 적군 팀 오라 각성(team_eff_res) 반영
+    if (enemyUnits.some((u) => hasBranch(u, 'team_eff_res'))) {
+      for (const u of enemyUnits) {
+        u.stats.effRes = Math.min(120, u.stats.effRes + 25);
+      }
     }
 
     logs.push({
       round: 1,
       actorName: '전령',
-      message: `[전력 동기화] 상대 표기 전력비 ${Math.round(pRatio * 100)}% → 실전 스탯 보정 ×${statFactor.toFixed(2)} (가상 4세트·내실·치명타 반영)`,
+      message: `[전력 동기화] 상대 전력비 ${Math.round(pRatio * 100)}% → 실전 보정 ×${statFactor.toFixed(2)} (가상 4세트 · 장비 고유옵션 · 각성 ${grantedBranchCount}종 반영)`,
       type: 'system',
     });
   }
