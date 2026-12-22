@@ -256,6 +256,8 @@ interface GameStore {
   playMode: PlayMode;
   activeTab: GameTab;
   bossKeyMode: boolean;
+  gamePaused: boolean;
+  pausedAt: number | null;
   autoFarm: boolean;
   selectedNodeId: string;
   unlockedNodeIds: string[];
@@ -335,6 +337,7 @@ interface GameStore {
   resetSoloRegionOwners: () => void;
   resetSoloLeagueAll: () => void;
   toggleBossKey: () => void;
+  toggleGamePause: () => void;
   toggleAutoFarm: () => void;
   setSelectedNode: (nodeId: string) => void;
   setWorldDifficulty: (diff: WorldDifficulty) => void;
@@ -523,6 +526,8 @@ export const useGameStore = create<GameStore>()(
         playMode: 'multi',
         activeTab: 'map',
         bossKeyMode: false,
+        gamePaused: false,
+        pausedAt: null,
         autoFarm: false,
         selectedNodeId: 'chibi_1',
         unlockedNodeIds: ['chibi_1'],
@@ -659,8 +664,8 @@ export const useGameStore = create<GameStore>()(
           });
         },
         tickSoloAiLive: () => {
-          const { playMode, soloAiCount, soloAiGrowthTick, soloAiOverrides, soloFeed, soloRegionOwners } = get();
-          if ((playMode ?? 'multi') !== 'solo') return;
+          const { playMode, gamePaused, bossKeyMode, soloAiCount, soloAiGrowthTick, soloAiOverrides, soloFeed, soloRegionOwners } = get();
+          if ((playMode ?? 'multi') !== 'solo' || gamePaused || bossKeyMode) return;
           const count = soloAiCount ?? SOLO_AI_MAX_COUNT;
           const tick = soloAiGrowthTick ?? 0;
           const ov = soloAiOverrides ?? {};
@@ -686,8 +691,8 @@ export const useGameStore = create<GameStore>()(
           });
         },
         syncSoloAiIdleProgress: () => {
-          const { playMode, soloAiCount, soloAiLastTickAt, soloAiGrowthTick, soloAiOverrides, soloFeed } = get();
-          if ((playMode ?? 'multi') !== 'solo') return;
+          const { playMode, gamePaused, bossKeyMode, soloAiCount, soloAiLastTickAt, soloAiGrowthTick, soloAiOverrides, soloFeed } = get();
+          if ((playMode ?? 'multi') !== 'solo' || gamePaused || bossKeyMode) return;
           const now = Date.now();
           const lastAt = soloAiLastTickAt ?? now;
           const elapsedMin = Math.floor((now - lastAt) / 60000);
@@ -745,6 +750,28 @@ export const useGameStore = create<GameStore>()(
           });
         },
         toggleBossKey: () => set((s) => ({ bossKeyMode: !s.bossKeyMode })),
+        toggleGamePause: () => {
+          const { gamePaused, pausedAt, soloAiLastTickAt, citadel, lastTerritoryClaimAt, dispatches } = get();
+          const now = Date.now();
+          if (!gamePaused) {
+            set({
+              gamePaused: true,
+              pausedAt: now,
+              toast: '⏸️ 게임 일시정지! AI 성장 · 영토 침공 · 자동전투 · 모든 타이머가 멈췄습니다.',
+            });
+          } else {
+            const delta = pausedAt ? Math.max(0, now - pausedAt) : 0;
+            set({
+              gamePaused: false,
+              pausedAt: null,
+              soloAiLastTickAt: (soloAiLastTickAt ?? now) + delta,
+              citadel: { ...citadel, lastMintClaimAt: citadel.lastMintClaimAt + delta },
+              lastTerritoryClaimAt: lastTerritoryClaimAt + delta,
+              dispatches: dispatches.map((d) => ({ ...d, startedAt: d.startedAt + delta })),
+              toast: '▶️ 게임 재개! 멈췄던 시점부터 이어서 진행됩니다.',
+            });
+          }
+        },
         toggleAutoFarm: () => set((s) => ({ autoFarm: !s.autoFarm })),
         setSelectedNode: (nodeId) => set({ selectedNodeId: nodeId }),
         setWorldDifficulty: (diff) => {

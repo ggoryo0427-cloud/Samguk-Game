@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Coins, Gem, Hammer, Map, Shield, Sparkles, Swords, Trophy, Users,
-  EyeOff, FastForward, Play, RefreshCw, Beer, Compass, Repeat, LogIn,
+  EyeOff, FastForward, Pause, Play, RefreshCw, Beer, Compass, Repeat, LogIn,
   Search, BookOpen, Star, Flame, Castle, Crown, HelpCircle, Wand2,
   CheckCircle2, ArrowLeftRight, RotateCcw, Mountain, Award, BarChart3, Layers, Trees, Pickaxe, Trash2, Bell, Settings, AlertTriangle
 } from 'lucide-react';
@@ -155,9 +155,9 @@ export default function App() {
     return unsub;
   }, []);
 
-  // AI 솔로 모드: 접속 시 최대 8시간 방치 정산 + 화면을 보고 있는 동안만 2분마다 실시간 자동 진행
+  // AI 솔로 모드: 접속 시 최대 8시간 방치 정산 + 화면을 보고 있는 동안만 2분마다 실시간 자동 진행 (일시정지/위장 시 완전 정지)
   useEffect(() => {
-    if ((store.playMode ?? 'multi') !== 'solo') return;
+    if ((store.playMode ?? 'multi') !== 'solo' || store.gamePaused || store.bossKeyMode) return;
     store.syncSoloAiIdleProgress();
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
@@ -180,7 +180,7 @@ export default function App() {
       clearInterval(liveTimer);
       clearInterval(secTimer);
     };
-  }, [store.playMode]);
+  }, [store.playMode, store.gamePaused, store.bossKeyMode]);
 
   useEffect(() => {
     if (!store.toast) return;
@@ -195,6 +195,7 @@ export default function App() {
   }, [store.powerDelta]);
 
   useEffect(() => {
+    if (store.gamePaused || store.bossKeyMode) return;
     if (store.activeTab !== 'battle' || !store.activeBattle) return;
     if (store.activeBattle.status === 'ongoing' && autoPlay) {
       const timer = setTimeout(() => {
@@ -208,7 +209,7 @@ export default function App() {
       const retryTimer = setTimeout(() => store.startNodeBattle(), 1500);
       return () => clearTimeout(retryTimer);
     }
-  }, [store.activeTab, store.activeBattle, autoPlay, speedMs, store.autoFarm, store.battleMode]);
+  }, [store.activeTab, store.activeBattle, autoPlay, speedMs, store.autoFarm, store.battleMode, store.gamePaused, store.bossKeyMode]);
 
   const handleLoginSubmit = async () => {
     const res = await loginWithNicknamePin(loginName, loginPin);
@@ -291,11 +292,14 @@ export default function App() {
     [activeSoloAiCount, store.soloRegionOwners]
   );
 
+  const effectiveNow = store.gamePaused && store.pausedAt ? store.pausedAt : nowSec;
   const nextAiGrowSec = Math.max(
     0,
-    Math.ceil((SOLO_AI_LIVE_INTERVAL_MS - ((nowSec - (store.soloAiLastTickAt ?? nowSec)) % SOLO_AI_LIVE_INTERVAL_MS)) / 1000)
+    Math.ceil((SOLO_AI_LIVE_INTERVAL_MS - ((effectiveNow - (store.soloAiLastTickAt ?? effectiveNow)) % SOLO_AI_LIVE_INTERVAL_MS)) / 1000)
   );
-  const nextAiGrowLabel = `${String(Math.floor(nextAiGrowSec / 60)).padStart(2, '0')}:${String(nextAiGrowSec % 60).padStart(2, '0')}`;
+  const nextAiGrowLabel = store.gamePaused
+    ? '⏸️ 정지됨'
+    : `${String(Math.floor(nextAiGrowSec / 60)).padStart(2, '0')}:${String(nextAiGrowSec % 60).padStart(2, '0')}`;
 
   const livePowerRanking = useMemo(() => {
     if (!isSoloMode) return [];
@@ -615,6 +619,17 @@ export default function App() {
             <Settings className="w-3.5 h-3.5" /> 설정
           </button>
           <button
+            onClick={store.toggleGamePause}
+            className={`flex items-center gap-1 px-2.5 py-0.5 rounded border cursor-pointer font-bold transition ${
+              store.gamePaused
+                ? 'bg-sky-700 border-sky-400 text-white hover:bg-sky-600'
+                : 'bg-[#231e18] border-[#4a3b2c] text-[#e8dcc4]/90 hover:text-white hover:border-sky-400/60'
+            }`}
+          >
+            {store.gamePaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+            {store.gamePaused ? '재개' : '일시정지'}
+          </button>
+          <button
             onClick={store.toggleBossKey}
             className="flex items-center gap-1 px-2 py-0.5 rounded bg-[#231e18] border border-[#4a3b2c] text-[#e8dcc4]/80 hover:text-white cursor-pointer"
           >
@@ -622,6 +637,24 @@ export default function App() {
           </button>
         </div>
       </div>
+
+      {/* 일시정지 상태 배너 */}
+      {store.gamePaused && (
+        <div className="bg-sky-950/90 border-b border-sky-400/70 px-4 py-2 text-xs">
+          <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sky-100 font-bold">
+              <Pause className="w-4 h-4 text-sky-300 shrink-0" />
+              <span>게임 일시정지 중 — AI 성장 · 영토 침공 · 자동전투 · 방치 타이머가 모두 멈춰 있습니다. (창을 닫아도 정지 유지)</span>
+            </div>
+            <button
+              onClick={store.toggleGamePause}
+              className="px-3 py-1 rounded-md bg-sky-600 hover:bg-sky-500 border border-sky-300 text-white text-xs font-black flex items-center gap-1 cursor-pointer shrink-0"
+            >
+              <Play className="w-3.5 h-3.5" /> 게임 재개하기
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* 헤더 & 전투력 내역서 & 자원 바 */}
       <header className="bg-[#12100e]/90 border-b border-[#3a2e22] px-4 py-2.5">
