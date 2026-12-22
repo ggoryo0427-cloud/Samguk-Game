@@ -128,7 +128,6 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [resetConfirmStep, setResetConfirmStep] = useState(false);
   const [aiMonitorOpen, setAiMonitorOpen] = useState(true);
-  const [nowSec, setNowSec] = useState(() => Date.now());
   const [powerModalTarget, setPowerModalTarget] = useState<{ nickname: string; breakdown: PowerBreakdown } | null>(null);
 
   const [mapSubView, setMapSubView] = useState<'world' | 'territory' | 'dungeons'>('world');
@@ -170,15 +169,9 @@ export default function App() {
         store.tickSoloAiLive();
       }
     }, SOLO_AI_LIVE_INTERVAL_MS);
-    const secTimer = setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        setNowSec(Date.now());
-      }
-    }, 1000);
     return () => {
       document.removeEventListener('visibilitychange', onVisible);
       clearInterval(liveTimer);
-      clearInterval(secTimer);
     };
   }, [store.playMode, store.gamePaused, store.bossKeyMode]);
 
@@ -292,14 +285,7 @@ export default function App() {
     [activeSoloAiCount, store.soloRegionOwners]
   );
 
-  const effectiveNow = store.gamePaused && store.pausedAt ? store.pausedAt : nowSec;
-  const nextAiGrowSec = Math.max(
-    0,
-    Math.ceil((SOLO_AI_LIVE_INTERVAL_MS - ((effectiveNow - (store.soloAiLastTickAt ?? effectiveNow)) % SOLO_AI_LIVE_INTERVAL_MS)) / 1000)
-  );
-  const nextAiGrowLabel = store.gamePaused
-    ? '⏸️ 정지됨'
-    : `${String(Math.floor(nextAiGrowSec / 60)).padStart(2, '0')}:${String(nextAiGrowSec % 60).padStart(2, '0')}`;
+
 
   const livePowerRanking = useMemo(() => {
     if (!isSoloMode) return [];
@@ -699,10 +685,14 @@ export default function App() {
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-black text-pink-300">
-                  📡 실시간 AI 전투력 현황 ({activeSoloAiCount}명 · 성장 Lv.{store.soloAiGrowthTick ?? 0})
+                  📡 실시간 AI 전투력 현황 ({activeSoloAiCount}명)
                 </span>
-                <span className="px-1.5 py-0.5 rounded bg-black/50 border border-pink-500/40 text-pink-200 font-mono font-bold">
-                  다음 AI 성장 {nextAiGrowLabel}
+                <span className={`px-1.5 py-0.5 rounded border font-bold ${
+                  store.gamePaused
+                    ? 'bg-sky-950/70 border-sky-400/60 text-sky-200'
+                    : 'bg-emerald-950/60 border-emerald-500/50 text-emerald-300'
+                }`}>
+                  {store.gamePaused ? '⏸️ 일시정지됨' : '🟢 실시간 성장 중'}
                 </span>
                 <span className="text-[#a89880] hidden sm:inline">
                   클릭 시 전투력 내역 비교
@@ -2351,7 +2341,7 @@ export default function App() {
                 <div className={`bg-[#141210] border-2 rounded-xl p-4 space-y-3 ${isSoloMode ? 'border-pink-500/60' : 'border-[#d4af37]/70'}`}>
                   <h2 className="text-sm font-black text-[#facc15] flex items-center gap-1.5">
                     <Crown className="w-4 h-4" />
-                    {isSoloMode ? `AI 솔로 비무 랭킹 · 여자 아이돌 ${activeSoloAiCount}명 (접속 중 2분마다 진행 · 미접속 최대 8시간 누적)` : '실서버 사내 비무 랭킹 (전투력 내역 비교 가능)'}
+                    {isSoloMode ? `AI 솔로 비무 랭킹 · 여자 아이돌 ${activeSoloAiCount}명 (실시간 연속 성장 · 미접속 최대 8시간 누적)` : '실서버 사내 비무 랭킹 (전투력 내역 비교 가능)'}
                   </h2>
                   <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
                     {pvpRankingList.map((p, idx) => {

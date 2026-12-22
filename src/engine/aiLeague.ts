@@ -18,6 +18,7 @@ interface IdolAiSeed {
   id: string;
   nickname: string;
   styleTag: string;
+  pace: number; // 개성별 기본 성장 속도 (0.92 ~ 1.08)
   baseOfficeRank: number;
   basePower: number;
   basePvpPoints: number;
@@ -31,200 +32,214 @@ interface IdolAiSeed {
   initialRegion?: RegionId;
 }
 
+/** 12명 전원 초보(의용병 · 12,800~15,200 · N등급) 동시 출발 → 실시간 연속 성장 */
 export const IDOL_AI_SEEDS: IdolAiSeed[] = [
   {
     id: 'ai_iu',
     nickname: '아이유',
-    styleTag: '천하패왕 · 완성형 올스타',
-    baseOfficeRank: 9,
-    basePower: 128500,
-    basePvpPoints: 1680,
-    baseWins: 42,
-    baseLosses: 4,
-    baseTowerFloor: 58,
-    baseRaidDamage: 64200,
+    styleTag: '천하패왕 지망 · 완성형 올스타',
+    pace: 1.08,
+    baseOfficeRank: 0,
+    basePower: 15200,
+    basePvpPoints: 1035,
+    baseWins: 2,
+    baseLosses: 1,
+    baseTowerFloor: 2,
+    baseRaidDamage: 6500,
     deckIds: ['gen_lubu', 'gen_zhugeliang', 'gen_guanyu', 'gen_huatuo', 'gen_diaochan'],
-    baseGrade: 'UR',
-    baseStep: 3,
+    baseGrade: 'N',
+    baseStep: 2,
     initialRegion: 'luoyang_night',
   },
   {
     id: 'ai_karina',
     nickname: '카리나',
     styleTag: '질풍 속공 · 후열 절단',
-    baseOfficeRank: 9,
-    basePower: 126200,
-    basePvpPoints: 1665,
-    baseWins: 40,
-    baseLosses: 5,
-    baseTowerFloor: 56,
-    baseRaidDamage: 62800,
+    pace: 1.06,
+    baseOfficeRank: 0,
+    basePower: 14950,
+    basePvpPoints: 1030,
+    baseWins: 2,
+    baseLosses: 1,
+    baseTowerFloor: 2,
+    baseRaidDamage: 6350,
     deckIds: ['gen_machao', 'gen_zhaoyun', 'gen_zhangliao', 'gen_ganning', 'gen_diaochan'],
-    baseGrade: 'UR',
-    baseStep: 3,
+    baseGrade: 'N',
+    baseStep: 2,
     initialRegion: 'xiliang_gale',
   },
   {
     id: 'ai_wonyoung',
     nickname: '장원영',
     styleTag: '성광 도원 · 철벽 밸런스',
-    baseOfficeRank: 9,
-    basePower: 124400,
-    basePvpPoints: 1650,
-    baseWins: 39,
-    baseLosses: 5,
-    baseTowerFloor: 55,
-    baseRaidDamage: 61500,
+    pace: 1.05,
+    baseOfficeRank: 0,
+    basePower: 14700,
+    basePvpPoints: 1025,
+    baseWins: 2,
+    baseLosses: 1,
+    baseTowerFloor: 2,
+    baseRaidDamage: 6200,
     deckIds: ['gen_liubei', 'gen_guanyu', 'gen_zhangfei', 'gen_zhaoyun', 'gen_daqiao'],
-    baseGrade: 'UR',
-    baseStep: 3,
+    baseGrade: 'N',
+    baseStep: 2,
     initialRegion: 'jingzhou_rain',
   },
   {
     id: 'ai_winter',
     nickname: '윈터',
     styleTag: '빙결 책사 · 광역 제어',
-    baseOfficeRank: 9,
-    basePower: 122800,
-    basePvpPoints: 1635,
-    baseWins: 38,
-    baseLosses: 6,
-    baseTowerFloor: 54,
-    baseRaidDamage: 60100,
+    pace: 1.03,
+    baseOfficeRank: 0,
+    basePower: 14450,
+    basePvpPoints: 1020,
+    baseWins: 1,
+    baseLosses: 1,
+    baseTowerFloor: 2,
+    baseRaidDamage: 6050,
     deckIds: ['gen_guojia', 'gen_simayi', 'gen_zhouyu', 'gen_xunyu', 'gen_caoren'],
-    baseGrade: 'UR',
-    baseStep: 3,
+    baseGrade: 'N',
+    baseStep: 2,
     initialRegion: 'youzhou_frost',
   },
   {
     id: 'ai_yujin',
     nickname: '안유진',
     styleTag: '철벽 반사 · 수성 탱커',
-    baseOfficeRank: 9,
-    basePower: 120900,
-    basePvpPoints: 1620,
-    baseWins: 37,
-    baseLosses: 6,
-    baseTowerFloor: 53,
-    baseRaidDamage: 58900,
+    pace: 1.02,
+    baseOfficeRank: 0,
+    basePower: 14200,
+    basePvpPoints: 1015,
+    baseWins: 1,
+    baseLosses: 1,
+    baseTowerFloor: 2,
+    baseRaidDamage: 5900,
     deckIds: ['gen_caocao', 'gen_dianwei', 'gen_xuchu', 'gen_xiahoudun', 'gen_xunyu'],
-    baseGrade: 'UR',
-    baseStep: 3,
+    baseGrade: 'N',
+    baseStep: 2,
     initialRegion: 'guandu_wall',
   },
   {
     id: 'ai_chaewon',
     nickname: '김채원',
     styleTag: '적벽 화공 · 지속 폭딜',
-    baseOfficeRank: 9,
-    basePower: 119200,
-    basePvpPoints: 1605,
-    baseWins: 36,
-    baseLosses: 6,
-    baseTowerFloor: 52,
-    baseRaidDamage: 57600,
+    pace: 1.00,
+    baseOfficeRank: 0,
+    basePower: 14000,
+    basePvpPoints: 1010,
+    baseWins: 1,
+    baseLosses: 1,
+    baseTowerFloor: 2,
+    baseRaidDamage: 5750,
     deckIds: ['gen_zhouyu', 'gen_luxun', 'gen_huanggai', 'gen_pangtong', 'gen_lusu'],
-    baseGrade: 'UR',
-    baseStep: 3,
+    baseGrade: 'N',
+    baseStep: 1,
     initialRegion: 'chibi_heat',
   },
   {
     id: 'ai_haerin',
     nickname: '해린',
     styleTag: '암습 기습 · 치명 저격',
-    baseOfficeRank: 8,
-    basePower: 117500,
-    basePvpPoints: 1590,
-    baseWins: 35,
-    baseLosses: 7,
-    baseTowerFloor: 51,
-    baseRaidDamage: 56400,
+    pace: 0.99,
+    baseOfficeRank: 0,
+    basePower: 13800,
+    basePvpPoints: 1005,
+    baseWins: 1,
+    baseLosses: 1,
+    baseTowerFloor: 1,
+    baseRaidDamage: 5600,
     deckIds: ['gen_ganning', 'gen_jiangwei', 'gen_dengai', 'gen_xiahouyuan', 'gen_xushu'],
-    baseGrade: 'UR',
-    baseStep: 3,
+    baseGrade: 'N',
+    baseStep: 1,
     initialRegion: 'hanzhong_fog',
   },
   {
     id: 'ai_sullyoon',
     nickname: '설윤',
     styleTag: '남만 독기 · 변칙 저주',
-    baseOfficeRank: 8,
-    basePower: 115800,
-    basePvpPoints: 1575,
-    baseWins: 34,
-    baseLosses: 7,
-    baseTowerFloor: 50,
-    baseRaidDamage: 55200,
+    pace: 0.98,
+    baseOfficeRank: 0,
+    basePower: 13600,
+    basePvpPoints: 1000,
+    baseWins: 1,
+    baseLosses: 1,
+    baseTowerFloor: 1,
+    baseRaidDamage: 5450,
     deckIds: ['gen_zuoci', 'gen_jiaxu', 'gen_menghuo', 'gen_zhurong', 'gen_nanhua'],
-    baseGrade: 'UR',
-    baseStep: 3,
+    baseGrade: 'N',
+    baseStep: 1,
     initialRegion: 'nanman_swamp',
   },
   {
     id: 'ai_minji',
     nickname: '민지',
     styleTag: '의리 호위 · 철벽 방진',
-    baseOfficeRank: 8,
-    basePower: 114100,
-    basePvpPoints: 1560,
-    baseWins: 33,
-    baseLosses: 7,
-    baseTowerFloor: 49,
-    baseRaidDamage: 54000,
+    pace: 0.96,
+    baseOfficeRank: 0,
+    basePower: 13400,
+    basePvpPoints: 995,
+    baseWins: 1,
+    baseLosses: 1,
+    baseTowerFloor: 1,
+    baseRaidDamage: 5300,
     deckIds: ['gen_liubei', 'gen_zhaoyun', 'gen_wangping', 'gen_xusheng', 'gen_feiyi'],
-    baseGrade: 'UR',
-    baseStep: 2,
+    baseGrade: 'N',
+    baseStep: 1,
   },
   {
     id: 'ai_hanni',
     nickname: '하니',
     styleTag: '풍류 연격 · 치명타 폭딜',
-    baseOfficeRank: 8,
-    basePower: 112600,
-    basePvpPoints: 1545,
-    baseWins: 32,
-    baseLosses: 8,
-    baseTowerFloor: 48,
-    baseRaidDamage: 52800,
+    pace: 0.95,
+    baseOfficeRank: 0,
+    basePower: 13200,
+    basePvpPoints: 990,
+    baseWins: 1,
+    baseLosses: 1,
+    baseTowerFloor: 1,
+    baseRaidDamage: 5150,
     deckIds: ['gen_sunce', 'gen_taishici', 'gen_sunshangxiang', 'gen_xiaoqiao', 'gen_lingtong'],
-    baseGrade: 'UR',
-    baseStep: 2,
+    baseGrade: 'N',
+    baseStep: 1,
   },
   {
     id: 'ai_kazuha',
     nickname: '카즈하',
     styleTag: '광기 흡혈 · 맹장 돌격',
-    baseOfficeRank: 8,
-    basePower: 111000,
-    basePvpPoints: 1530,
-    baseWins: 31,
-    baseLosses: 8,
-    baseTowerFloor: 47,
-    baseRaidDamage: 51600,
+    pace: 0.94,
+    baseOfficeRank: 0,
+    basePower: 13000,
+    basePvpPoints: 985,
+    baseWins: 1,
+    baseLosses: 1,
+    baseTowerFloor: 1,
+    baseRaidDamage: 5000,
     deckIds: ['gen_weiyan', 'gen_zhanghe', 'gen_yanliang', 'gen_wenchou', 'gen_wenyang'],
-    baseGrade: 'UR',
-    baseStep: 2,
+    baseGrade: 'N',
+    baseStep: 1,
   },
   {
     id: 'ai_miyeon',
     nickname: '미연',
     styleTag: '강동 정예 · 반격 수호',
-    baseOfficeRank: 8,
-    basePower: 109500,
-    basePvpPoints: 1515,
-    baseWins: 30,
-    baseLosses: 8,
-    baseTowerFloor: 46,
-    baseRaidDamage: 50400,
+    pace: 0.92,
+    baseOfficeRank: 0,
+    basePower: 12800,
+    basePvpPoints: 980,
+    baseWins: 1,
+    baseLosses: 1,
+    baseTowerFloor: 1,
+    baseRaidDamage: 4850,
     deckIds: ['gen_sunquan', 'gen_chengpu', 'gen_zhoutai', 'gen_mizhu', 'gen_jianyong'],
-    baseGrade: 'UR',
-    baseStep: 2,
-  }];
+    baseGrade: 'N',
+    baseStep: 1,
+  },
+];
 
 export const SOLO_AI_MIN_COUNT = 1;
 export const SOLO_AI_MAX_COUNT = IDOL_AI_SEEDS.length;
 
-/** 선택한 인원 수(1~12명)에 맞춰 최상위~초반 라이벌을 균형 있게 선발 */
+/** 선택한 인원 수(1~12명)에 맞춰 라이벌 선발 */
 export function getActiveIdolSeeds(count = SOLO_AI_MAX_COUNT): IdolAiSeed[] {
   const n = Math.max(SOLO_AI_MIN_COUNT, Math.min(IDOL_AI_SEEDS.length, Math.round(count)));
   if (n >= IDOL_AI_SEEDS.length) return IDOL_AI_SEEDS;
@@ -295,12 +310,59 @@ function buildPowerBreakdown(total: number): PowerBreakdown {
 }
 
 export const SOLO_AI_MAX_IDLE_MINUTES = 480; // 최대 8시간 방치 누적 (유저 영지·주조소와 동일)
-export const SOLO_AI_IDLE_MIN_PER_TICK = 30; // 오프라인 30분당 1성장 (8시간 최대 16단계)
-export const SOLO_AI_LIVE_INTERVAL_MS = 120000; // 접속 중 2분마다 AI 자동 진행
+export const SOLO_AI_IDLE_MIN_PER_TICK = 30; // 호환용 상수
+export const SOLO_AI_LIVE_INTERVAL_MS = 3000; // 3초마다 서서히 실시간 연속 성장 (쿨타임 없음)
+
+/** AI 현재 전투력에 맞춰 장수 등급(N~MR)·단계·관직·시련의 탑을 자연스럽게 승급 */
+export function deriveAiProgression(power: number): {
+  grade: GeneralGrade;
+  step: StepLevel;
+  officeRank: number;
+  towerFloor: number;
+} {
+  let grade: GeneralGrade = 'N';
+  let step: StepLevel = 1;
+  if (power >= 280000) {
+    grade = 'MR';
+    step = power >= 400000 ? 3 : power >= 330000 ? 2 : 1;
+  } else if (power >= 165000) {
+    grade = 'LR';
+    step = power >= 235000 ? 3 : power >= 195000 ? 2 : 1;
+  } else if (power >= 95000) {
+    grade = 'UR';
+    step = power >= 135000 ? 3 : power >= 112000 ? 2 : 1;
+  } else if (power >= 55000) {
+    grade = 'SSR';
+    step = power >= 80000 ? 3 : power >= 66000 ? 2 : 1;
+  } else if (power >= 32000) {
+    grade = 'SR';
+    step = power >= 46000 ? 3 : power >= 38000 ? 2 : 1;
+  } else if (power >= 19500) {
+    grade = 'R';
+    step = power >= 27000 ? 3 : power >= 23000 ? 2 : 1;
+  } else {
+    grade = 'N';
+    step = power >= 17000 ? 3 : power >= 14500 ? 2 : 1;
+  }
+
+  const officeRank =
+    power >= 115000 ? 9 :
+    power >= 85000 ? 8 :
+    power >= 62000 ? 7 :
+    power >= 46000 ? 6 :
+    power >= 34000 ? 5 :
+    power >= 25000 ? 4 :
+    power >= 18000 ? 3 :
+    power >= 15500 ? 2 :
+    power >= 13500 ? 1 : 0;
+
+  const towerFloor = Math.max(1, Math.floor(power / 2400));
+  return { grade, step, officeRank, towerFloor };
+}
 
 export function getAiEnemyStatScale(officeRank: number, growthTick = 0): number {
-  const base = 2.2 + Math.max(0, officeRank) * 0.28;
-  const tickBonus = Math.max(0, growthTick) * 0.04;
+  const base = 1.2 + Math.max(0, officeRank) * 0.35;
+  const tickBonus = Math.max(0, growthTick) * 0.03;
   return Number((base + tickBonus).toFixed(2));
 }
 
@@ -309,18 +371,17 @@ export function buildSoloAiProfiles(
   overrides: Record<string, AiRivalOverride> = {},
   aiCount = SOLO_AI_MAX_COUNT
 ): RemotePlayerProfile[] {
-  const growthMult = 1 + Math.max(0, growthTick) * 0.025;
   const activeSeeds = getActiveIdolSeeds(aiCount);
 
   return activeSeeds.map((seed) => {
     const ov = overrides[seed.id];
-    const power = Math.round(seed.basePower * growthMult) + (ov?.powerDelta ?? 0);
-    const pvpPoints = Math.max(850, seed.basePvpPoints + (ov?.pvpPointsDelta ?? 0));
-    const towerFloor = seed.baseTowerFloor + Math.floor(growthTick / 3);
+    const power = Math.max(seed.basePower, Math.round(seed.basePower + (ov?.powerDelta ?? 0)));
+    const prog = deriveAiProgression(power);
+    const pvpPoints = Math.max(850, Math.round(seed.basePvpPoints + (ov?.pvpPointsDelta ?? 0)));
     const deck: RemoteDeckUnit[] = seed.deckIds.map((masterId) => ({
       masterId,
-      grade: seed.baseGrade,
-      step: seed.baseStep,
+      grade: prog.grade,
+      step: prog.step,
     }));
 
     return {
@@ -328,16 +389,16 @@ export function buildSoloAiProfiles(
       nickname: seed.nickname,
       styleTag: seed.styleTag,
       isBot: true,
-      officeRank: seed.baseOfficeRank,
+      officeRank: prog.officeRank,
       power,
       powerBreakdown: buildPowerBreakdown(power),
       pvpPoints,
-      pvpWins: seed.baseWins + Math.floor(growthTick / 2),
-      pvpLosses: seed.baseLosses + Math.floor(growthTick / 4),
-      towerFloor,
+      pvpWins: seed.baseWins + Math.floor(Math.max(0, growthTick) / 2),
+      pvpLosses: seed.baseLosses + Math.floor(Math.max(0, growthTick) / 4),
+      towerFloor: Math.max(seed.baseTowerFloor, prog.towerFloor),
       deck,
       regionRecords: seed.initialRegion
-        ? { [seed.initialRegion]: { risk: Math.min(10, seed.baseOfficeRank), rounds: Math.max(3, 9 - Math.floor(seed.baseOfficeRank / 2)), updatedAt: Date.now() } }
+        ? { [seed.initialRegion]: { risk: Math.min(10, Math.max(1, prog.officeRank)), rounds: Math.max(3, 9 - Math.floor(prog.officeRank / 2)), updatedAt: Date.now() } }
         : {},
       updatedAt: Date.now(),
     };
@@ -349,11 +410,12 @@ export function buildSoloAiRaidEntries(
   overrides: Record<string, AiRivalOverride> = {},
   aiCount = SOLO_AI_MAX_COUNT
 ): RemoteRaidEntry[] {
-  const growthMult = 1 + Math.max(0, growthTick) * 0.02;
   const activeSeeds = getActiveIdolSeeds(aiCount);
   return activeSeeds.map((seed) => {
     const ov = overrides[seed.id];
-    const dmg = Math.round(seed.baseRaidDamage * growthMult) + (ov?.raidDamage ?? 0);
+    const power = Math.max(seed.basePower, Math.round(seed.basePower + (ov?.powerDelta ?? 0)));
+    const powerScaledBase = Math.round(seed.baseRaidDamage * (power / seed.basePower) * 0.85);
+    const dmg = Math.max(seed.baseRaidDamage, powerScaledBase) + Math.round(ov?.raidDamage ?? 0) + Math.max(0, growthTick) * 120;
     return {
       userId: seed.id,
       nickname: seed.nickname,
@@ -364,58 +426,122 @@ export function buildSoloAiRaidEntries(
 }
 
 const FEED_TEMPLATES = [
-  (name: string, tower: number) => `${name}님이 시련의 탑 ${tower}층을 돌파하며 전투력을 끌어올렸습니다!`,
-  (name: string) => `${name}님이 천하 영웅 소환에서 [SSR] 핵심 장수를 영입했습니다!`,
-  (name: string) => `${name}님이 영지 성채를 증축해 생산력을 크게 높였습니다!`,
-  (name: string) => `${name}님이 4급 보옥 합성에 성공해 전투력이 급상승했습니다!`,
-  (name: string) => `${name}님이 천하 신기를 강화하며 비무 상위권을 노리고 있습니다!`,
+  (name: string, tower: number, power: number) => `${name}님이 시련의 탑 ${tower}층을 돌파하며 전투력 ${power.toLocaleString()}에 도달했습니다!`,
+  (name: string, _t: number, power: number) => `${name}님이 주력 장수 승급에 성공해 전투력이 ${power.toLocaleString()}까지 상승했습니다!`,
+  (name: string, _t: number, power: number) => `${name}님이 영지 성채를 증축하며 전투력 ${power.toLocaleString()}을 기록했습니다!`,
+  (name: string, _t: number, power: number) => `${name}님이 보옥 합성과 장비 강화를 마쳐 전투력 ${power.toLocaleString()}을 돌파했습니다!`,
+  (name: string, _t: number, power: number) => `${name}님이 천하 신기를 강화하며 상위권 추격에 나섰습니다! (전투력 ${power.toLocaleString()})`,
 ];
 
-export function generateSoloAiTickUpdate(
-  growthTick: number,
-  overrides: Record<string, AiRivalOverride>,
-  aiCount = SOLO_AI_MAX_COUNT
-): {
+/**
+ * 실시간 연속 성장 엔진 (은근한 추격 보정 + 개성별 속도 + 랜덤 돌파 스파이크)
+ */
+export function stepSoloAiContinuous(params: {
+  elapsedSec: number;
+  myPower: number;
+  overrides: Record<string, AiRivalOverride>;
+  aiCount?: number;
+  allowRandomFeed?: boolean;
+}): {
   nextOverrides: Record<string, AiRivalOverride>;
-  feedText: string;
+  feedText?: string;
 } {
-  const nextOverrides: Record<string, AiRivalOverride> = { ...overrides };
+  const { elapsedSec, myPower, overrides, aiCount = SOLO_AI_MAX_COUNT, allowRandomFeed = false } = params;
   const activeSeeds = getActiveIdolSeeds(aiCount);
-  const idxA = Math.floor(Math.random() * activeSeeds.length);
-  const idxB =
-    activeSeeds.length > 1
-      ? (idxA + 1 + Math.floor(Math.random() * (activeSeeds.length - 1))) % activeSeeds.length
-      : 0;
+  const nextOverrides: Record<string, AiRivalOverride> = { ...overrides };
+  const safeMyPower = Math.max(12000, myPower);
+  const dtMin = Math.max(0.01, elapsedSec / 60);
 
-  const rivalA = activeSeeds[idxA];
-  const rivalB = activeSeeds[idxB];
+  let spotlightSeed: IdolAiSeed | null = null;
+  let spotlightPower = 0;
 
-  const prevA = nextOverrides[rivalA.id] ?? { pvpPointsDelta: 0, raidDamage: 0 };
-  const prevB = nextOverrides[rivalB.id] ?? { pvpPointsDelta: 0, raidDamage: 0 };
+  for (const seed of activeSeeds) {
+    const prev = nextOverrides[seed.id] ?? { pvpPointsDelta: 0, raidDamage: 0, powerDelta: 0 };
+    const curPower = Math.max(seed.basePower, seed.basePower + (prev.powerDelta ?? 0));
 
-  const raidAdd = Math.round((3200 + rivalB.baseOfficeRank * 1100) * (0.85 + Math.random() * 0.3));
-  const powerAdd = Math.round(1200 + Math.random() * 1800);
-  nextOverrides[rivalA.id] = {
-    pvpPointsDelta: prevA.pvpPointsDelta + (Math.random() < 0.65 ? 12 : -6),
-    raidDamage: prevA.raidDamage,
-    powerDelta: (prevA.powerDelta ?? 0) + powerAdd,
-  };
-  nextOverrides[rivalB.id] = {
-    pvpPointsDelta: prevB.pvpPointsDelta,
-    raidDamage: prevB.raidDamage + raidAdd,
-    powerDelta: (prevB.powerDelta ?? 0) + Math.round(powerAdd * 0.6),
-  };
+    // 기본 분당 성장치: 초반(1.5만) ~485/분, 중반(5만) ~870/분, 후반(15만) ~1,970/분
+    const basePerMin = Math.max(260, curPower * 0.011 + 320);
 
-  const tpl = FEED_TEMPLATES[Math.floor(Math.random() * FEED_TEMPLATES.length)];
-  const tower = rivalA.baseTowerFloor + Math.floor((growthTick + 1) / 3);
-  const feedText =
-    Math.random() < 0.35
-      ? `${rivalB.nickname}님이 솔로 레이드 보스에게 ${raidAdd.toLocaleString()} 추가 피해를 입혔습니다!`
-      : tpl(rivalA.nickname, tower);
+    // 은근한 추격 보정 (내가 앞서면 AI가 조금 더 분발, AI가 앞서면 살짝 완만)
+    const ratio = curPower / safeMyPower;
+    let catchup = 1.0;
+    if (ratio < 0.72) catchup = 1.65;
+    else if (ratio < 0.92) catchup = 1.2 + (0.92 - ratio) * 2.25;
+    else if (ratio <= 1.12) catchup = 1.0;
+    else if (ratio <= 1.40) catchup = 1.0 - (ratio - 1.12) * 0.95;
+    else catchup = 0.68;
+
+    const jitter = 0.72 + Math.random() * 0.58;
+    // 실시간 틱에서 2.5% 확률로 미니 돌파(강화/승급 스파이크)
+    const isBreakthrough = elapsedSec <= 10 && Math.random() < 0.025;
+    const spike = isBreakthrough ? 3.2 : 1.0;
+
+    const gain = Math.max(1, Math.round(basePerMin * dtMin * seed.pace * catchup * jitter * spike));
+    const nextPower = curPower + gain;
+
+    // 비무 점수와 레이드 데미지도 서서히 자연스럽게 변동
+    const pvpShift =
+      elapsedSec <= 10
+        ? (Math.random() < 0.08 ? (Math.random() < 0.62 ? 2 : -1) : 0)
+        : Math.round((Math.random() * 1.4 - 0.3) * dtMin);
+    const raidAdd = Math.round(gain * (0.28 + Math.random() * 0.14));
+
+    nextOverrides[seed.id] = {
+      pvpPointsDelta: prev.pvpPointsDelta + pvpShift,
+      raidDamage: prev.raidDamage + raidAdd,
+      powerDelta: (prev.powerDelta ?? 0) + gain,
+    };
+
+    if (isBreakthrough && !spotlightSeed) {
+      spotlightSeed = seed;
+      spotlightPower = nextPower;
+    }
+  }
+
+  let feedText: string | undefined;
+  if (allowRandomFeed) {
+    if (spotlightSeed) {
+      const prog = deriveAiProgression(spotlightPower);
+      feedText = `⚡ ${spotlightSeed.nickname}님이 돌파에 성공해 전투력 ${spotlightPower.toLocaleString()} (${prog.grade})을 달성했습니다!`;
+    } else if (Math.random() < 0.04) {
+      const picked = activeSeeds[Math.floor(Math.random() * activeSeeds.length)];
+      const curP = picked.basePower + (nextOverrides[picked.id]?.powerDelta ?? 0);
+      const prog = deriveAiProgression(curP);
+      const tpl = FEED_TEMPLATES[Math.floor(Math.random() * FEED_TEMPLATES.length)];
+      feedText = tpl(picked.nickname, prog.towerFloor, Math.round(curP));
+    }
+  }
 
   return { nextOverrides, feedText };
 }
 
+/** 수동 'AI 턴 진행' 또는 비무/공성 완료 시 소폭 진행 */
+export function generateSoloAiTickUpdate(
+  _growthTick: number,
+  overrides: Record<string, AiRivalOverride>,
+  aiCount = SOLO_AI_MAX_COUNT,
+  myPower = 15000
+): {
+  nextOverrides: Record<string, AiRivalOverride>;
+  feedText: string;
+} {
+  const res = stepSoloAiContinuous({
+    elapsedSec: 90,
+    myPower,
+    overrides,
+    aiCount,
+    allowRandomFeed: false,
+  });
+  const activeSeeds = getActiveIdolSeeds(aiCount);
+  const picked = activeSeeds[Math.floor(Math.random() * activeSeeds.length)];
+  const curP = picked.basePower + (res.nextOverrides[picked.id]?.powerDelta ?? 0);
+  const prog = deriveAiProgression(curP);
+  const tpl = FEED_TEMPLATES[Math.floor(Math.random() * FEED_TEMPLATES.length)];
+  return {
+    nextOverrides: res.nextOverrides,
+    feedText: tpl(picked.nickname, prog.towerFloor, Math.round(curP)),
+  };
+}
 
 export const DUNGEON_MAX_TIER = 10;
 

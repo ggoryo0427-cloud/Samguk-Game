@@ -99,10 +99,11 @@ import {
   INITIAL_SOLO_REGION_OWNERS,
   simulateSoloTerritorySkirmish,
   reconcileSoloRegionOwners,
-  SOLO_AI_IDLE_MIN_PER_TICK,
+  SOLO_AI_LIVE_INTERVAL_MS,
   SOLO_AI_MAX_COUNT,
   SOLO_AI_MIN_COUNT,
   SOLO_AI_MAX_IDLE_MINUTES,
+  stepSoloAiContinuous,
   type AiRivalOverride,
 } from '../engine/aiLeague';
 import {
@@ -642,13 +643,14 @@ export const useGameStore = create<GameStore>()(
           const count = soloAiCount ?? SOLO_AI_MAX_COUNT;
           const tick = soloAiGrowthTick ?? 0;
           const ov = soloAiOverrides ?? {};
-          const { nextOverrides, feedText } = generateSoloAiTickUpdate(tick, ov, count);
+          const myPower = computeCurrentPower().total;
+          const { nextOverrides, feedText } = generateSoloAiTickUpdate(tick, ov, count, myPower);
           const aiAfter = buildSoloAiProfiles(tick + 1, nextOverrides, count);
           const curOwners = reconcileSoloRegionOwners(count, soloRegionOwners ?? INITIAL_SOLO_REGION_OWNERS);
           const skirmish = simulateSoloTerritorySkirmish({
             owners: curOwners,
             aiProfiles: aiAfter,
-            myPower: computeCurrentPower().total,
+            myPower,
             allowAttackPlayer: true,
           });
           const newFeeds: ActivityFeedItem[] = [];
@@ -669,25 +671,50 @@ export const useGameStore = create<GameStore>()(
           const count = soloAiCount ?? SOLO_AI_MAX_COUNT;
           const tick = soloAiGrowthTick ?? 0;
           const ov = soloAiOverrides ?? {};
-          const { nextOverrides, feedText } = generateSoloAiTickUpdate(tick, ov, count);
-          const aiAfter = buildSoloAiProfiles(tick + 1, nextOverrides, count);
-          const curOwners = reconcileSoloRegionOwners(count, soloRegionOwners ?? INITIAL_SOLO_REGION_OWNERS);
-          const skirmish = simulateSoloTerritorySkirmish({
-            owners: curOwners,
-            aiProfiles: aiAfter,
-            myPower: computeCurrentPower().total,
-            allowAttackPlayer: true,
+          const myPower = computeCurrentPower().total;
+          const stepSec = Math.max(1, Math.round(SOLO_AI_LIVE_INTERVAL_MS / 1000));
+
+          const { nextOverrides, feedText } = stepSoloAiContinuous({
+            elapsedSec: stepSec,
+            myPower,
+            overrides: ov,
+            aiCount: count,
+            allowRandomFeed: true,
           });
+
+          let nextOwners = soloRegionOwners ?? INITIAL_SOLO_REGION_OWNERS;
+          let skirmishFeed: string | undefined;
+          let alertToast: string | undefined;
+
+          // 3초 틱당 약 2.2% 확률(평균 2분 내외 랜덤)로 자연스러운 영토 쟁탈전 발생
+          if (Math.random() < 0.022) {
+            const aiAfter = buildSoloAiProfiles(tick, nextOverrides, count);
+            const curOwners = reconcileSoloRegionOwners(count, nextOwners);
+            const skirmish = simulateSoloTerritorySkirmish({
+              owners: curOwners,
+              aiProfiles: aiAfter,
+              myPower,
+              allowAttackPlayer: true,
+            });
+            nextOwners = skirmish.nextOwners;
+            skirmishFeed = skirmish.eventText;
+            alertToast = skirmish.alertToast;
+          }
+
           const newFeeds: ActivityFeedItem[] = [];
-          if (skirmish.eventText) newFeeds.push({ id: `sf_${Date.now()}_lsk`, text: `[실시간] ${skirmish.eventText}`, clap: 0, jealous: 0 });
-          newFeeds.push({ id: `sf_${Date.now()}_live`, text: `[실시간] ${feedText}`, clap: 0, jealous: 0 });
+          if (skirmishFeed) newFeeds.push({ id: `sf_${Date.now()}_lsk`, text: `[실시간] ${skirmishFeed}`, clap: 0, jealous: 0 });
+          if (feedText) newFeeds.push({ id: `sf_${Date.now()}_live`, text: `[실시간] ${feedText}`, clap: 0, jealous: 0 });
+
+          // 평균 1분마다 성장 Lv 1 상승
+          const nextTick = Math.random() < 0.05 ? tick + 1 : tick;
+
           set({
-            soloAiGrowthTick: tick + 1,
+            soloAiGrowthTick: nextTick,
             soloAiLastTickAt: Date.now(),
             soloAiOverrides: nextOverrides,
-            soloRegionOwners: skirmish.nextOwners,
-            soloFeed: [...newFeeds, ...(soloFeed ?? [])].slice(0, 15),
-            ...(skirmish.alertToast ? { toast: skirmish.alertToast } : {}),
+            ...(skirmishFeed ? { soloRegionOwners: nextOwners } : {}),
+            ...(newFeeds.length > 0 ? { soloFeed: [...newFeeds, ...(soloFeed ?? [])].slice(0, 15) } : {}),
+            ...(alertToast ? { toast: alertToast } : {}),
           });
         },
         syncSoloAiIdleProgress: () => {
@@ -695,30 +722,48 @@ export const useGameStore = create<GameStore>()(
           if ((playMode ?? 'multi') !== 'solo' || gamePaused || bossKeyMode) return;
           const now = Date.now();
           const lastAt = soloAiLastTickAt ?? now;
-          const elapsedMin = Math.floor((now - lastAt) / 60000);
-          const cappedMin = Math.max(0, Math.min(SOLO_AI_MAX_IDLE_MINUTES, elapsedMin));
-          const gainedTicks = Math.floor(cappedMin / SOLO_AI_IDLE_MIN_PER_TICK);
-          if (gainedTicks <= 0) {
+          const elapsedSec = Math.floor((now - lastAt) / 1000);
+          const maxIdleSec = SOLO_AI_MAX_IDLE_MINUTES * 60;
+          const cappedSec = Math.max(0, Math.min(maxIdleSec, elapsedSec));
+          if (cappedSec < 30) {
             if (!soloAiLastTickAt) set({ soloAiLastTickAt: now });
             return;
           }
-          let curTick = soloAiGrowthTick ?? 0;
+
+          const myPower = computeCurrentPower().total;
+          const count = soloAiCount ?? SOLO_AI_MAX_COUNT;
+          const chunks = Math.min(24, Math.max(1, Math.ceil(cappedSec / 1200)));
+          const secPerChunk = cappedSec / chunks;
+
           let curOverrides = { ...(soloAiOverrides ?? {}) };
-          for (let i = 0; i < gainedTicks; i++) {
-            const res = generateSoloAiTickUpdate(curTick, curOverrides, soloAiCount ?? SOLO_AI_MAX_COUNT);
+          for (let i = 0; i < chunks; i++) {
+            const res = stepSoloAiContinuous({
+              elapsedSec: secPerChunk,
+              myPower,
+              overrides: curOverrides,
+              aiCount: count,
+              allowRandomFeed: false,
+            });
             curOverrides = res.nextOverrides;
-            curTick += 1;
           }
+
+          const cappedMin = Math.floor(cappedSec / 60);
+          const gainedLv = Math.max(1, Math.floor(cappedMin / 10));
           const hours = Math.floor(cappedMin / 60);
           const mins = cappedMin % 60;
           const timeLabel = hours > 0 ? `${hours}시간 ${mins}분` : `${mins}분`;
-          const summaryMsg = `[AI 방치 정산 · ${timeLabel}] 아이돌 라이벌들이 +${gainedTicks}단계 성장했습니다! (최대 8시간 누적)`;
+          const summaryMsg = `[AI 방치 정산 · ${timeLabel}] 아이돌 라이벌들이 서서히 성장했습니다! (최대 8시간 누적)`;
+
           set({
-            soloAiGrowthTick: curTick,
+            soloAiGrowthTick: (soloAiGrowthTick ?? 0) + gainedLv,
             soloAiLastTickAt: now,
             soloAiOverrides: curOverrides,
-            soloFeed: [{ id: `sf_${now}_idle`, text: summaryMsg, clap: 0, jealous: 0 }, ...(soloFeed ?? [])].slice(0, 15),
-            toast: `🤖 ${summaryMsg}`,
+            ...(cappedMin >= 3
+              ? {
+                  soloFeed: [{ id: `sf_${now}_idle`, text: summaryMsg, clap: 0, jealous: 0 }, ...(soloFeed ?? [])].slice(0, 15),
+                  toast: `🤖 ${summaryMsg}`,
+                }
+              : {}),
           });
         },
         resetSoloRegionOwners: () => {
@@ -1766,7 +1811,7 @@ export const useGameStore = create<GameStore>()(
             const targetName = activePvpTarget?.nickname ?? '수비군';
             const tick = soloAiGrowthTick ?? 0;
             const ov = soloAiOverrides ?? {};
-            const { nextOverrides, feedText } = generateSoloAiTickUpdate(tick, ov, soloAiCount ?? SOLO_AI_MAX_COUNT);
+            const { nextOverrides, feedText } = generateSoloAiTickUpdate(tick, ov, soloAiCount ?? SOLO_AI_MAX_COUNT, computeCurrentPower().total);
 
             if (finalState.status === 'victory') {
               const nextOwners: Record<RegionId, string> = {
@@ -1818,7 +1863,7 @@ export const useGameStore = create<GameStore>()(
               const curLosses = soloPvpLosses ?? 0;
               const tick = soloAiGrowthTick ?? 0;
               const ov = soloAiOverrides ?? {};
-              const { nextOverrides, feedText } = generateSoloAiTickUpdate(tick, ov, soloAiCount ?? SOLO_AI_MAX_COUNT);
+              const { nextOverrides, feedText } = generateSoloAiTickUpdate(tick, ov, soloAiCount ?? SOLO_AI_MAX_COUNT, computeCurrentPower().total);
 
               if (finalState.status === 'victory') {
                 const gainPts = activePvpTarget && activePvpTarget.pvpPoints >= curPts ? 38 : 22;
@@ -1919,7 +1964,7 @@ export const useGameStore = create<GameStore>()(
               const curBest = soloMyRaidBestDamage ?? 0;
               const tick = soloAiGrowthTick ?? 0;
               const ov = soloAiOverrides ?? {};
-              const { nextOverrides } = generateSoloAiTickUpdate(tick, ov, soloAiCount ?? SOLO_AI_MAX_COUNT);
+              const { nextOverrides } = generateSoloAiTickUpdate(tick, ov, soloAiCount ?? SOLO_AI_MAX_COUNT, computeCurrentPower().total);
               const newBest = Math.max(curBest, finalState.totalAllyDamage);
               const aiRaidEntries = buildSoloAiRaidEntries(tick + 1, nextOverrides, soloAiCount ?? SOLO_AI_MAX_COUNT);
               const topAiSum = aiRaidEntries.slice(0, 3).reduce((acc, e) => acc + e.maxDamage, 0);
