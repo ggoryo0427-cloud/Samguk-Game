@@ -3,7 +3,7 @@ import {
   Coins, Gem, Hammer, Map, Shield, Sparkles, Swords, Trophy, Users,
   EyeOff, FastForward, Pause, Play, RefreshCw, Beer, Compass, Repeat, LogIn,
   Search, BookOpen, Star, Flame, Castle, Crown, HelpCircle, Wand2,
-  CheckCircle2, ArrowLeftRight, RotateCcw, Mountain, Award, BarChart3, Layers, Trees, Pickaxe, Trash2, Bell, Settings, AlertTriangle
+  CheckCircle2, ArrowLeftRight, RotateCcw, Mountain, Award, BarChart3, Layers, Trees, Pickaxe, Trash2, Bell, Settings, AlertTriangle, Menu, X
 } from 'lucide-react';
 import {
   GENERALS,
@@ -83,6 +83,7 @@ import {
 import { computeTodoSummary } from './engine/todoSystem';
 import { buildSoloAiProfiles, buildSoloAiRaidEntries, getDungeonEnemyStatScale, getRegionShortKr, getTowerEnemyStatScale, INITIAL_SOLO_REGION_OWNERS, reconcileSoloRegionOwners, SOLO_AI_LIVE_INTERVAL_MS, SOLO_AI_MAX_COUNT, SOLO_AI_MIN_COUNT, TERRITORY_STAT_PCT_PER_REGION } from './engine/aiLeague';
 import { loginWithNicknamePin, subscribeActivityFeed } from './lib/multiplayer';
+import { downloadCloudSave, exportLocalSaveCode, importLocalSaveCode, isCloudSyncConfigured, uploadCloudSave } from './lib/cloudSave';
 import { GeneralPortrait } from './components/GeneralPortrait';
 import { ItemIcon } from './components/ItemIcon';
 import type { GemTier, GemType, GeneralRole, ItemSlot, PowerBreakdown, RegionId, RemotePlayerProfile, SetId } from './types/game';
@@ -140,7 +141,16 @@ export default function App() {
   const [achOpen, setAchOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [resetConfirmStep, setResetConfirmStep] = useState(false);
-  const [aiMonitorOpen, setAiMonitorOpen] = useState(true);
+  const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.innerWidth < 768 : false));
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileGenSheetOpen, setMobileGenSheetOpen] = useState(false);
+  const [mobileItemSheetOpen, setMobileItemSheetOpen] = useState(false);
+  const [aiMonitorOpen, setAiMonitorOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 768 : true));
+  const [syncNick, setSyncNick] = useState(store.nickname);
+  const [syncPin, setSyncPin] = useState('');
+  const [syncMsg, setSyncMsg] = useState('');
+  const [syncBusy, setSyncBusy] = useState(false);
+  const [saveCodeInput, setSaveCodeInput] = useState('');
   const [invasionTick, setInvasionTick] = useState(() => Date.now());
   const [powerModalTarget, setPowerModalTarget] = useState<{ nickname: string; breakdown: PowerBreakdown; profile?: RemotePlayerProfile } | null>(null);
 
@@ -166,6 +176,12 @@ export default function App() {
     void store.refreshServerLeaderboard();
     const unsub = subscribeActivityFeed((text) => store.pushExternalFeed(text));
     return unsub;
+  }, []);
+
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
   }, []);
 
   // AI 솔로 모드: 접속 시 최대 8시간 방치 정산 + 화면을 보고 있는 동안만 2분마다 실시간 자동 진행 (일시정지/위장 시 완전 정지)
@@ -590,13 +606,65 @@ export default function App() {
   ].sort((a, b) => b.pvpPoints - a.pvpPoints || b.power - a.power);
 
   return (
-    <div className="min-h-screen bg-[#0c0d10] text-[#e8dcc4] flex flex-col">
-      {/* 상단 전광판 & 멀티/AI 솔로 전환 */}
-      <div className="bg-[#141210] border-b border-[#3a2e22] px-4 py-1.5 text-xs flex flex-wrap items-center justify-between gap-2">
-        <div className="truncate text-[#d4af37] flex-1 min-w-[160px]">
-          [{isSoloMode ? 'AI 리그 전광판' : '사내 전광판'}] {activeFeed[0]?.text ?? '중원 혼돈기 v9 — 영지 개발 · 전투력 총력전'}
+    <div className={isMobile ? 'h-[100dvh] w-full overflow-hidden bg-[#0c0d10] text-[#e8dcc4] flex flex-col' : 'min-h-screen bg-[#0c0d10] text-[#e8dcc4] flex flex-col'}>
+      {/* 모바일 전용 1줄 컴팩트 상단 바 (가로 스크롤 0%) */}
+      {isMobile && (
+        <header className="shrink-0 bg-[#141210] border-b border-[#3a2e22] px-2.5 py-1.5 flex items-center justify-between gap-1.5 z-30">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="w-7 h-7 rounded bg-[#991b1b] border border-[#d4af37] flex items-center justify-center font-black text-xs text-[#e8dcc4] shrink-0">亂</span>
+            <button
+              onClick={() => setPowerModalTarget({ nickname: store.nickname, breakdown: powerBreakdown })}
+              className="px-2 py-1 rounded bg-[#2a1f16] border border-[#facc15]/80 text-amber-300 text-[11px] font-black flex items-center gap-1 cursor-pointer shrink-0"
+            >
+              <BarChart3 className="w-3 h-3" /> {powerBreakdown.total.toLocaleString()}
+            </button>
+            <span className="px-1.5 py-1 rounded bg-[#0e0c0a] border border-[#3a2e22] text-[11px] font-bold text-amber-200 flex items-center gap-1 truncate">
+              <Coins className="w-3 h-3 text-amber-400 shrink-0" />
+              {store.resources.gold >= 10000 ? `${(store.resources.gold / 10000).toFixed(1)}만` : store.resources.gold.toLocaleString()}
+            </span>
+          </div>
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              onClick={store.toggleGamePause}
+              className={`p-1.5 rounded border cursor-pointer ${
+                store.gamePaused ? 'bg-sky-700 border-sky-400 text-white' : 'bg-[#231e18] border-[#4a3b2c] text-[#e8dcc4]'
+              }`}
+              title={store.gamePaused ? '재개' : '일시정지'}
+            >
+              {store.gamePaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+            </button>
+            <button
+              onClick={() => setTodoOpen(true)}
+              className="relative p-1.5 rounded bg-rose-950/80 border border-rose-500/70 text-rose-100 cursor-pointer"
+              title="할 일"
+            >
+              <Bell className="w-3.5 h-3.5 text-amber-300" />
+              {todoSummary.total > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[15px] h-[15px] px-0.5 rounded-full bg-rose-600 text-white text-[9px] font-black flex items-center justify-center">
+                  {todoSummary.total > 99 ? '99+' : todoSummary.total}
+                </span>
+              )}
+            </button>
+            <button
+              onClick={() => setMobileMenuOpen(true)}
+              className="relative px-2 py-1.5 rounded bg-[#231e18] border border-[#d4af37]/60 text-[#f3e5c8] text-[11px] font-black flex items-center gap-1 cursor-pointer"
+            >
+              <Menu className="w-3.5 h-3.5 text-[#d4af37]" /> 메뉴
+              {claimableAchCount > 0 && (
+                <span className="w-2 h-2 rounded-full bg-amber-400 absolute -top-0.5 -right-0.5" />
+              )}
+            </button>
+          </div>
+        </header>
+      )}
+
+      {/* 데스크톱 상단 전광판 & 멀티/AI 솔로 전환 */}
+      {!isMobile && (
+      <div className="bg-[#141210] border-b border-[#3a2e22] px-2.5 sm:px-4 py-1.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2">
+        <div className="truncate text-[#d4af37] flex-1 min-w-0 text-[11px] sm:text-xs">
+          [{isSoloMode ? 'AI 리그' : '사내 전광판'}] {activeFeed[0]?.text ?? '중원 혼돈기 v9 — 영지 개발 · 전투력 총력전'}
         </div>
-        <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+        <div className="flex items-center gap-1.5 shrink-0 overflow-x-auto sm:overflow-visible sm:flex-wrap pb-0.5 sm:pb-0">
           <div className="flex items-center rounded-md border border-[#4a3b2c] bg-[#0e0c0a] p-0.5">
             <button
               onClick={() => store.setPlayMode('multi')}
@@ -679,6 +747,7 @@ export default function App() {
           </button>
         </div>
       </div>
+      )}
 
       {/* 긴급 영토 침공 방어전 배너 */}
       {isSoloMode && store.pendingInvasion && (
@@ -728,38 +797,39 @@ export default function App() {
         </div>
       )}
 
-      {/* 헤더 & 전투력 내역서 & 자원 바 */}
-      <header className="bg-[#12100e]/90 border-b border-[#3a2e22] px-4 py-2.5">
-        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2.5">
-            <span className="w-9 h-9 rounded bg-[#991b1b] border border-[#d4af37] flex items-center justify-center font-black text-[#e8dcc4]">亂</span>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-base sm:text-lg font-black tracking-wide text-[#f3e5c8] leading-tight">
-                  중원 혼돈기 <span className="text-xs font-normal text-[#d4af37]">v9</span>
+      {/* 데스크톱 전용 헤더 & 전투력 내역서 & 자원 바 */}
+      {!isMobile && (
+      <header className="bg-[#12100e]/90 border-b border-[#3a2e22] px-2.5 sm:px-4 py-2 sm:py-2.5">
+        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="w-8 h-8 sm:w-9 sm:h-9 rounded bg-[#991b1b] border border-[#d4af37] flex items-center justify-center font-black text-sm sm:text-base text-[#e8dcc4] shrink-0">亂</span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <h1 className="text-sm sm:text-lg font-black tracking-wide text-[#f3e5c8] leading-tight">
+                  중원 혼돈기 <span className="text-[11px] sm:text-xs font-normal text-[#d4af37]">v9</span>
                 </h1>
-                <span className={`text-[11px] px-2 py-0.5 rounded border font-black ${officeMeta.badgeColor}`}>
+                <span className={`text-[10px] sm:text-[11px] px-1.5 sm:px-2 py-0.5 rounded border font-black ${officeMeta.badgeColor}`}>
                   {officeMeta.title}
                 </span>
                 {equippedTitleMeta && (
                   <button
                     onClick={() => setAchOpen(true)}
-                    className={`text-[11px] px-2 py-0.5 rounded border font-black cursor-pointer ${equippedTitleMeta.titleColor}`}
+                    className={`text-[10px] sm:text-[11px] px-1.5 sm:px-2 py-0.5 rounded border font-black cursor-pointer ${equippedTitleMeta.titleColor}`}
                   >
                     🏅 {equippedTitleMeta.title}
                   </button>
                 )}
                 <button
                   onClick={() => setPowerModalTarget({ nickname: store.nickname, breakdown: powerBreakdown })}
-                  className="text-xs px-2.5 py-0.5 rounded bg-[#2a1f16] hover:bg-[#3a2a1c] border border-[#facc15]/80 text-amber-300 font-black flex items-center gap-1 cursor-pointer"
+                  className="text-[11px] sm:text-xs px-2 sm:px-2.5 py-0.5 rounded bg-[#2a1f16] hover:bg-[#3a2a1c] border border-[#facc15]/80 text-amber-300 font-black flex items-center gap-1 cursor-pointer"
                 >
-                  <BarChart3 className="w-3.5 h-3.5" /> 전투력 {powerBreakdown.total.toLocaleString()}
+                  <BarChart3 className="w-3.5 h-3.5" /> {powerBreakdown.total.toLocaleString()}
                 </button>
               </div>
-              <p className="text-[11px] text-[#a89880]">8대 영지 점령·건설(목재·철광) + 도감·보옥·신기·관직 — 모든 성장이 전투력!</p>
+              <p className="hidden sm:block text-[11px] text-[#a89880]">8대 영지 점령·건설(목재·철광) + 도감·보옥·신기·관직 — 모든 성장이 전투력!</p>
             </div>
           </div>
-          <div className="flex flex-wrap gap-1.5 text-xs">
+          <div className="flex flex-nowrap overflow-x-auto sm:flex-wrap gap-1.5 text-[11px] sm:text-xs pb-0.5 sm:pb-0">
             <Badge icon={<Coins className="w-3.5 h-3.5 text-amber-400" />} label="금화" val={store.resources.gold.toLocaleString()} />
             <Badge icon={<Trees className="w-3.5 h-3.5 text-lime-400" />} label="목재" val={store.resources.wood.toLocaleString()} />
             <Badge icon={<Pickaxe className="w-3.5 h-3.5 text-slate-300" />} label="철광" val={store.resources.iron.toLocaleString()} />
@@ -771,9 +841,10 @@ export default function App() {
           </div>
         </div>
       </header>
+      )}
 
-      {/* AI 솔로 모드 실시간 AI 전투력 현황 바 (전 탭 공통 표시) */}
-      {isSoloMode && (
+      {/* 데스크톱 AI 솔로 모드 실시간 AI 전투력 현황 바 (모바일은 ☰ 메뉴에 통합) */}
+      {!isMobile && isSoloMode && (
         <div className="bg-[#161015] border-b border-pink-500/40 px-4 py-1.5">
           <div className="max-w-6xl mx-auto space-y-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
@@ -863,7 +934,7 @@ export default function App() {
       )}
 
       {/* 메인 콘텐츠 */}
-      <main className="flex-1 max-w-6xl w-full mx-auto p-4">
+      <main className={isMobile ? 'flex-1 min-h-0 overflow-y-auto overflow-x-hidden w-full px-2.5 py-2.5' : 'flex-1 max-w-6xl w-full mx-auto p-4'}>
         {/* 1. 전략·던전 탭 */}
         {store.activeTab === 'map' && (
           <div className="space-y-3">
@@ -1652,6 +1723,51 @@ export default function App() {
                   </div>
                 )}
 
+                {isMobile ? (
+                  <div className="space-y-2">
+                    {(['enemy', 'ally'] as const).map((team) => (
+                      <div key={team} className="bg-[#141210] border border-[#3a2e22] rounded-xl p-2 space-y-1.5">
+                        <div className="flex items-center justify-between text-[11px] font-black">
+                          <span className={team === 'ally' ? 'text-sky-400' : 'text-rose-400'}>
+                            {team === 'ally' ? '🛡️ 아군 5인' : '⚔️ 적군 진형'}
+                          </span>
+                          <span className="text-[10px] text-[#a89880]">
+                            생존 {store.activeBattle!.units.filter((u) => u.team === team && u.alive).length}/5
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-5 gap-1">
+                          {store.activeBattle!.units.filter((u) => u.team === team).map((u) => {
+                            const isTarget = store.activeBattle!.lastEvent?.targetUid === u.uid;
+                            const hpPct = Math.max(0, Math.min(100, Math.round((u.currentHp / Math.max(1, u.maxHp)) * 100)));
+                            return (
+                              <div
+                                key={u.uid}
+                                className={`relative flex flex-col items-center p-1 rounded-lg border text-center transition ${
+                                  !u.alive ? 'opacity-30 grayscale bg-black/60 border-stone-800' :
+                                  isTarget ? 'bg-rose-950/50 border-rose-500 animate-shake' : 'bg-[#0e0c0a] border-[#2f261e]'
+                                }`}
+                              >
+                                <GeneralPortrait src={u.image} name={u.name} hanja={u.hanja} grade={u.grade} role={u.master.role} className="w-10 h-10" />
+                                <div className="text-[9px] font-black truncate w-full mt-0.5 leading-tight">{u.name}</div>
+                                <div className="w-full h-1.5 bg-stone-800 rounded overflow-hidden mt-0.5">
+                                  <div className={`h-full transition-all ${team === 'ally' ? 'bg-emerald-500' : 'bg-rose-500'}`} style={{ width: `${hpPct}%` }} />
+                                </div>
+                                <div className="w-full h-1 bg-stone-800 rounded overflow-hidden mt-0.5">
+                                  <div className="h-full bg-amber-400" style={{ width: `${Math.min(100, u.fury)}%` }} />
+                                </div>
+                                {isTarget && store.activeBattle!.lastEvent?.damage && (
+                                  <span className="absolute -top-2 inset-x-0 font-black text-xs text-amber-300 drop-shadow animate-float-up pointer-events-none">
+                                    -{store.activeBattle!.lastEvent.damage}{store.activeBattle!.lastEvent.isCrit ? '!' : ''}
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {(['ally', 'enemy'] as const).map((team) => (
                     <div key={team} className="bg-[#141210] border border-[#3a2e22] rounded-xl p-4 space-y-2.5">
@@ -1696,6 +1812,7 @@ export default function App() {
                     </div>
                   ))}
                 </div>
+                )}
 
                 {/* 전투 결과 리포트 (딜량 · 탱킹 · 힐량 그래프 + MVP) */}
                 {store.activeBattle.status !== 'ongoing' && (() => {
@@ -2311,7 +2428,7 @@ export default function App() {
                         if (!m) return null;
                         const inParty = store.partyUids.includes(g.uid);
                         return (
-                          <button key={g.uid} onClick={() => setSelectedGenUid(g.uid)} className={`p-2.5 rounded-xl border text-left flex items-center gap-2.5 cursor-pointer ${selectedGen.uid === g.uid ? 'bg-[#231c15] border-[#d4af37]' : 'bg-[#141210] border-[#3a2e22]'}`}>
+                          <button key={g.uid} onClick={() => { setSelectedGenUid(g.uid); if (isMobile) setMobileGenSheetOpen(true); }} className={`p-2.5 rounded-xl border text-left flex items-center gap-2.5 cursor-pointer ${selectedGen.uid === g.uid ? 'bg-[#231c15] border-[#d4af37]' : 'bg-[#141210] border-[#3a2e22]'}`}>
                             <GeneralPortrait src={m.image} name={m.name} hanja={m.hanja} grade={g.grade} role={m.role} className="w-12 h-12" />
                             <div className="min-w-0">
                               <div className="text-xs font-black truncate">{m.name}</div>
@@ -2323,7 +2440,15 @@ export default function App() {
                       })}
                     </div>
 
-                    <div className="lg:col-span-5 bg-[#141210] border border-[#3a2e22] rounded-xl p-4 space-y-3.5">
+                    {(!isMobile || mobileGenSheetOpen) && (
+                    <div className={isMobile ? 'fixed inset-0 bg-black/80 z-50 flex items-end justify-center p-2' : 'lg:col-span-5'}>
+                    <div className={isMobile ? 'bg-[#141210] border-2 border-[#d4af37] rounded-2xl p-4 w-full max-h-[85dvh] overflow-y-auto space-y-3.5' : 'bg-[#141210] border border-[#3a2e22] rounded-xl p-4 space-y-3.5'}>
+                      {isMobile && (
+                        <div className="flex items-center justify-between border-b border-[#3a2e22] pb-2">
+                          <span className="text-xs font-black text-[#facc15]">장수 상세 · 육성</span>
+                          <button onClick={() => setMobileGenSheetOpen(false)} className="px-2.5 py-1 rounded bg-[#231d17] text-xs font-bold cursor-pointer">닫기</button>
+                        </div>
+                      )}
                       {(() => {
                         const m = GENERAL_MAP[selectedGen.masterId];
                         if (!m) return null;
@@ -2434,6 +2559,8 @@ export default function App() {
                         );
                       })()}
                     </div>
+                    </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -2473,7 +2600,7 @@ export default function App() {
                       const wearerGen = it.equippedGeneralUid ? genByUid[it.equippedGeneralUid] : undefined;
                       const wearerName = wearerGen ? GENERAL_MAP[wearerGen.masterId]?.name : undefined;
                       return (
-                        <button key={it.uid} onClick={() => setSelectedItemUid(it.uid)} className={`p-2.5 rounded-lg border text-left flex items-start gap-2.5 cursor-pointer ${selectedItem?.uid === it.uid ? 'ring-2 ring-[#d4af37]' : ''} ${GRADE_STYLE[it.grade]}`}>
+                        <button key={it.uid} onClick={() => { setSelectedItemUid(it.uid); if (isMobile) setMobileItemSheetOpen(true); }} className={`p-2.5 rounded-lg border text-left flex items-start gap-2.5 cursor-pointer ${selectedItem?.uid === it.uid ? 'ring-2 ring-[#d4af37]' : ''} ${GRADE_STYLE[it.grade]}`}>
                           <ItemIcon src={m.image} name={m.name} grade={it.grade} setId={m.setId} className="w-11 h-11" />
                           <div className="flex-1 min-w-0">
                             <div className="flex justify-between items-center gap-1 text-xs font-black">
@@ -2494,8 +2621,15 @@ export default function App() {
                     })}
                   </div>
 
-                  {selectedItem && (
-                    <div className="lg:col-span-5 bg-[#141210] border border-[#3a2e22] rounded-xl p-4 space-y-3.5">
+                  {selectedItem && (!isMobile || mobileItemSheetOpen) && (
+                    <div className={isMobile ? 'fixed inset-0 bg-black/80 z-50 flex items-end justify-center p-2' : 'lg:col-span-5'}>
+                    <div className={isMobile ? 'bg-[#141210] border-2 border-[#d4af37] rounded-2xl p-4 w-full max-h-[85dvh] overflow-y-auto space-y-3.5' : 'bg-[#141210] border border-[#3a2e22] rounded-xl p-4 space-y-3.5'}>
+                      {isMobile && (
+                        <div className="flex items-center justify-between border-b border-[#3a2e22] pb-2">
+                          <span className="text-xs font-black text-[#facc15]">장비 상세 · 강화 · 재련</span>
+                          <button onClick={() => setMobileItemSheetOpen(false)} className="px-2.5 py-1 rounded bg-[#231d17] text-xs font-bold cursor-pointer">닫기</button>
+                        </div>
+                      )}
                       {(() => {
                         const im = ITEM_MAP[selectedItem.masterId];
                         const iIdx = ITEM_GRADES.indexOf(selectedItem.grade);
@@ -2577,6 +2711,7 @@ export default function App() {
                           </>
                         );
                       })()}
+                    </div>
                     </div>
                   )}
                 </div>
@@ -2975,10 +3110,10 @@ export default function App() {
         </div>
       )}
 
-      {/* 게임 설정 & 초기화 모달 */}
+      {/* 게임 설정 & PC↔모바일 연동 & 초기화 모달 */}
       {settingsOpen && (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
-          <div className="bg-[#181410] border-2 border-[#d4af37] rounded-2xl p-5 max-w-md w-full space-y-4">
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-3 sm:p-4 z-50">
+          <div className="bg-[#181410] border-2 border-[#d4af37] rounded-2xl p-4 sm:p-5 max-w-md w-full max-h-[88vh] overflow-y-auto space-y-3.5">
             <div className="flex items-center justify-between border-b border-[#3a2e22] pb-2">
               <h3 className="text-base font-black text-[#facc15] flex items-center gap-1.5">
                 <Settings className="w-4 h-4" /> 게임 설정 및 초기화
@@ -2992,6 +3127,101 @@ export default function App() {
               >
                 닫기
               </button>
+            </div>
+
+            {/* PC ↔ 핸드폰 세이브 연동 (클라우드 저장/불러오기 + 오프라인 세이브 코드) */}
+            <div className="p-3 rounded-xl bg-sky-950/25 border border-sky-500/60 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-black text-sky-200">☁️ PC ↔ 핸드폰 세이브 연동</span>
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-black/50 text-sky-300 font-bold">
+                  {isCloudSyncConfigured() ? '클라우드 + 코드' : '세이브 코드'}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                <input
+                  value={syncNick}
+                  onChange={(e) => setSyncNick(e.target.value)}
+                  placeholder="동기화 닉네임"
+                  className="bg-[#0e0c0a] border border-[#4a3b2c] rounded px-2 py-1.5 text-xs text-white"
+                />
+                <input
+                  type="password"
+                  value={syncPin}
+                  onChange={(e) => setSyncPin(e.target.value)}
+                  placeholder="PIN 4자리 이상"
+                  className="bg-[#0e0c0a] border border-[#4a3b2c] rounded px-2 py-1.5 text-xs text-white"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  disabled={syncBusy}
+                  onClick={async () => {
+                    setSyncBusy(true);
+                    setSyncMsg('클라우드에 저장 중...');
+                    const r = await uploadCloudSave(syncNick, syncPin);
+                    setSyncMsg(r.message);
+                    setSyncBusy(false);
+                  }}
+                  className="py-2 rounded-lg bg-sky-700 hover:bg-sky-600 disabled:opacity-50 text-white text-xs font-black cursor-pointer"
+                >
+                  ☁️ 클라우드 저장
+                </button>
+                <button
+                  disabled={syncBusy}
+                  onClick={async () => {
+                    setSyncBusy(true);
+                    setSyncMsg('클라우드에서 불러오는 중...');
+                    const r = await downloadCloudSave(syncNick, syncPin);
+                    setSyncMsg(r.message);
+                    setSyncBusy(false);
+                    if (r.ok) setTimeout(() => window.location.reload(), 700);
+                  }}
+                  className="py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 disabled:opacity-50 text-white text-xs font-black cursor-pointer"
+                >
+                  📥 클라우드 불러오기
+                </button>
+              </div>
+
+              <div className="border-t border-sky-500/30 pt-2 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold text-[#c8bba4]">간편 이동 (카톡·메모장 복사/붙여넣기)</span>
+                  <button
+                    onClick={async () => {
+                      const res = exportLocalSaveCode();
+                      if (!res.ok) return setSyncMsg(res.message);
+                      try {
+                        await navigator.clipboard.writeText(res.code);
+                        setSyncMsg('📋 세이브 코드가 복사되었습니다! 핸드폰에 붙여넣고 [코드 불러오기]를 누르세요.');
+                      } catch {
+                        setSaveCodeInput(res.code);
+                        setSyncMsg('아래 입력창에 세이브 코드를 표시했습니다. 전체 선택해 복사해 주세요.');
+                      }
+                    }}
+                    className="px-2.5 py-1 rounded bg-amber-800 hover:bg-amber-700 text-white text-[10px] font-black cursor-pointer shrink-0"
+                  >
+                    📋 세이브 코드 복사
+                  </button>
+                </div>
+                <div className="flex gap-1.5">
+                  <input
+                    value={saveCodeInput}
+                    onChange={(e) => setSaveCodeInput(e.target.value)}
+                    placeholder="SG9:... 세이브 코드 붙여넣기"
+                    className="flex-1 bg-[#0e0c0a] border border-[#4a3b2c] rounded px-2 py-1 text-[11px] text-white"
+                  />
+                  <button
+                    onClick={() => {
+                      const res = importLocalSaveCode(saveCodeInput);
+                      setSyncMsg(res.message);
+                      if (res.ok) setTimeout(() => window.location.reload(), 700);
+                    }}
+                    className="px-2.5 py-1 rounded bg-emerald-800 hover:bg-emerald-700 text-white text-[11px] font-black cursor-pointer shrink-0"
+                  >
+                    불러오기
+                  </button>
+                </div>
+              </div>
+              {syncMsg && <p className="text-[11px] text-amber-300 font-bold leading-relaxed">{syncMsg}</p>}
             </div>
 
             <div className="p-3 rounded-xl bg-[#0e0c0a] border border-[#3a2e22] space-y-2">
@@ -3216,14 +3446,111 @@ export default function App() {
         );
       })()}
 
-      {/* 하단 7탭 내비게이션 */}
-      <nav className="sticky bottom-0 bg-[#141210] border-t border-[#3a2e22] px-1.5 py-2">
-        <div className="max-w-5xl mx-auto grid grid-cols-7 gap-1">
+      {/* 모바일 전용 ☰ 통합 메뉴 서랍 (자원 8종 · 모드 전환 · 업적 · 설정 · AI 현황) */}
+      {isMobile && mobileMenuOpen && (
+        <div className="fixed inset-0 bg-black/80 z-50 flex items-end justify-center p-2">
+          <div className="bg-[#181410] border-2 border-[#d4af37] rounded-2xl p-4 w-full max-h-[86dvh] overflow-y-auto space-y-3.5">
+            <div className="flex items-center justify-between border-b border-[#3a2e22] pb-2">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-black text-[#facc15]">☰ 메뉴 · 자원 현황</span>
+                <span className={`text-[10px] px-1.5 py-0.5 rounded border font-black ${officeMeta.badgeColor}`}>{officeMeta.title}</span>
+                {equippedTitleMeta && (
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded border font-black ${equippedTitleMeta.titleColor}`}>🏅 {equippedTitleMeta.title}</span>
+                )}
+              </div>
+              <button onClick={() => setMobileMenuOpen(false)} className="p-1 rounded bg-[#231d17] text-[#c8bba4] cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-2 rounded-lg bg-[#0e0c0a] border border-[#3a2e22] text-[11px] text-[#d4af37] truncate">
+              📢 {activeFeed[0]?.text ?? '중원 혼돈기 v9'}
+            </div>
+
+            <div className="grid grid-cols-2 gap-1.5 text-xs">
+              <Badge icon={<Coins className="w-3.5 h-3.5 text-amber-400" />} label="금화" val={store.resources.gold.toLocaleString()} />
+              <Badge icon={<Trees className="w-3.5 h-3.5 text-lime-400" />} label="목재" val={store.resources.wood.toLocaleString()} />
+              <Badge icon={<Pickaxe className="w-3.5 h-3.5 text-slate-300" />} label="철광" val={store.resources.iron.toLocaleString()} />
+              <Badge icon={<Hammer className="w-3.5 h-3.5 text-sky-400" />} label="강화석" val={store.resources.enhanceStone} />
+              <Badge icon={<Gem className="w-3.5 h-3.5 text-emerald-400" />} label="보옥가루" val={store.resources.gemDust} />
+              <Badge icon={<Sparkles className="w-3.5 h-3.5 text-purple-400" />} label="유물조각" val={store.resources.relicShards} />
+              <Badge icon={<Star className="w-3.5 h-3.5 text-rose-400" />} label="만능" val={store.resources.universalShards} />
+              <Badge icon={<BookOpen className="w-3.5 h-3.5 text-cyan-400" />} label="병법P" val={store.resources.tacticsPoints} />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={() => store.setPlayMode('multi')}
+                className={`py-2 rounded-lg border text-xs font-black cursor-pointer ${!isSoloMode ? 'bg-[#991b1b] border-[#facc15] text-white' : 'bg-[#0e0c0a] border-[#3a2e22] text-[#a89880]'}`}
+              >
+                👥 사내 멀티
+              </button>
+              <button
+                onClick={() => store.setPlayMode('solo')}
+                className={`py-2 rounded-lg border text-xs font-black cursor-pointer ${isSoloMode ? 'bg-pink-700 border-pink-400 text-white' : 'bg-[#0e0c0a] border-[#3a2e22] text-[#a89880]'}`}
+              >
+                🤖 AI 솔로
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 text-xs font-black">
+              <button onClick={() => { setMobileMenuOpen(false); setAchOpen(true); }} className="py-2 rounded-lg bg-purple-950/80 border border-purple-500/70 text-purple-100 cursor-pointer">
+                🏆 업적·칭호 {claimableAchCount > 0 ? `(${claimableAchCount})` : ''}
+              </button>
+              <button onClick={() => { setMobileMenuOpen(false); setResetConfirmStep(false); setSettingsOpen(true); }} className="py-2 rounded-lg bg-sky-950/80 border border-sky-500/70 text-sky-100 cursor-pointer">
+                ⚙️ 설정 · ☁️ 연동
+              </button>
+              <button onClick={() => { setMobileMenuOpen(false); setLoginOpen(true); }} className="py-2 rounded-lg bg-[#231e18] border border-[#d4af37]/50 text-[#f3e5c8] cursor-pointer">
+                🔑 {store.nickname} 로그인
+              </button>
+              <button onClick={() => { setMobileMenuOpen(false); setGuideOpen(true); }} className="py-2 rounded-lg bg-amber-950/70 border border-amber-500/60 text-amber-200 cursor-pointer">
+                ❓ 가이드
+              </button>
+              <button onClick={() => { setMobileMenuOpen(false); store.toggleBossKey(); }} className="col-span-2 py-2 rounded-lg bg-[#231e18] border border-[#4a3b2c] text-[#e8dcc4] cursor-pointer">
+                🕶️ 업무 위장 화면 켜기
+              </button>
+            </div>
+
+            {isSoloMode && (
+              <div className="p-2.5 rounded-xl bg-[#0e0c0a] border border-pink-500/40 space-y-2">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="font-black text-pink-300">📡 AI 실시간 순위 ({activeSoloAiCount}명)</span>
+                  <span className={store.gamePaused ? 'text-sky-300 font-bold' : 'text-emerald-300 font-bold'}>
+                    {store.gamePaused ? '⏸️ 정지됨' : '🟢 성장 중'}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto">
+                  {livePowerRanking.map((row, idx) => (
+                    <button
+                      key={row.id}
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        if (row.isMe) setPowerModalTarget({ nickname: store.nickname, breakdown: powerBreakdown });
+                        else if (row.profile?.powerBreakdown) setPowerModalTarget({ nickname: row.profile.nickname, breakdown: row.profile.powerBreakdown, profile: row.profile });
+                      }}
+                      className={`px-2 py-1 rounded border text-[11px] flex items-center justify-between cursor-pointer ${
+                        row.isMe ? 'bg-amber-950/60 border-[#facc15] text-amber-200 font-black' : 'bg-[#181410] border-[#3a2e22] text-[#e8dcc4]'
+                      }`}
+                    >
+                      <span className="truncate">{idx + 1}. {row.nickname}</span>
+                      <span className="text-emerald-300 font-bold shrink-0">{row.power.toLocaleString()}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* 하단 7탭 내비게이션 (모바일 하단 Safe-Area 및 터치 영역 최적화) */}
+      <nav className="sticky bottom-0 z-30 bg-[#141210]/95 backdrop-blur border-t border-[#3a2e22] px-1 sm:px-1.5 pt-1.5 pb-[calc(0.45rem+env(safe-area-inset-bottom))]">
+        <div className="max-w-5xl mx-auto grid grid-cols-7 gap-0.5 sm:gap-1">
           {navItems.map((item) => (
             <button
               key={item.id}
               onClick={() => store.setActiveTab(item.id)}
-              className={`relative flex flex-col sm:flex-row items-center justify-center gap-1 py-2 rounded-lg text-[10px] sm:text-xs font-bold transition cursor-pointer ${
+              className={`relative flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 min-h-[46px] sm:min-h-0 py-1.5 sm:py-2 rounded-lg text-[10px] sm:text-xs font-bold transition cursor-pointer touch-manipulation ${
                 store.activeTab === item.id
                   ? 'bg-[#991b1b]/30 text-[#facc15] border border-[#d4af37]/60'
                   : 'text-[#a89880] hover:bg-[#1f1a15]'
@@ -3246,9 +3573,9 @@ export default function App() {
 
 function Badge({ icon, label, val }: { icon: React.ReactNode; label: string; val: string | number }) {
   return (
-    <div className="flex items-center gap-1 bg-[#0e0c0a] border border-[#3a2e22] px-2 py-1 rounded-lg">
+    <div className="flex items-center gap-1 bg-[#0e0c0a] border border-[#3a2e22] px-2 py-1 rounded-lg shrink-0">
       {icon}
-      <span className="text-[#a89880] hidden sm:inline">{label}</span>
+      <span className="text-[#a89880]">{label}</span>
       <span className="font-bold text-[#f3e5c8]">{val}</span>
     </div>
   );

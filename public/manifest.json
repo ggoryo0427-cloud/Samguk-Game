@@ -1,0 +1,25 @@
+{
+  "name": "중원 혼돈기 v9 — 삼국지 전략 RPG",
+  "short_name": "중원혼돈기",
+  "description": "8대 권역 땅따먹기 · 장수 육성 · AI 솔로 & 사내 멀티 전략 RPG",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#141210",
+  "background_color": "#0c0d10",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
