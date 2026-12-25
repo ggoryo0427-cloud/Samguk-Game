@@ -24,6 +24,25 @@ export interface PlayerResources {
 }
 
 export const GENERAL_GRADES: GeneralGrade[] = ['N', 'R', 'SR', 'SSR', 'UR', 'LR', 'MR'];
+
+export interface TranscendBranchOption {
+  id: string;
+  name: string;
+  desc: string;
+  effectKey: string;
+}
+
+export const LR_TRANSCEND_BRANCHES: TranscendBranchOption[] = [
+  { id: 'lr_martyr_boom', name: '옥쇄 폭발', desc: '사망 시 적 전체에 공격력 220% 폭발 피해', effectKey: 'lr_martyr_boom' },
+  { id: 'lr_overlord_crit', name: '패왕의 기개', desc: '아군 전체 치명타 피해 +35%', effectKey: 'lr_overlord_crit' },
+  { id: 'lr_indomitable', name: '불굴의 전의', desc: '매 라운드 공격력 +10%(최대 5중첩) · 피해감소 +12%', effectKey: 'lr_indomitable' },
+];
+
+export const MR_TRANSCEND_BRANCHES: TranscendBranchOption[] = [
+  { id: 'mr_heaven_chain', name: '천명 연쇄', desc: '비기 발동 시 아군 전체 분노 +20 · 게이지 +150', effectKey: 'mr_heaven_chain' },
+  { id: 'mr_celestial_aegis', name: '천신의 가호', desc: '전투 시작 시 아군 전체 최대체력 20% 보호막 · 효과저항 +25%', effectKey: 'mr_celestial_aegis' },
+  { id: 'mr_divine_execute', name: '신벌 처형', desc: '체력 45% 이하 적에게 최종 피해 +45% · 방어무시 +20%', effectKey: 'mr_divine_execute' },
+];
 export const ITEM_GRADES: ItemGrade[] = ['COMMON', 'RARE', 'EPIC', 'LEGENDARY', 'MYTHIC', 'ANCIENT', 'CELESTIAL'];
 
 export const GACHA_COST_ONE = 1500;
@@ -89,8 +108,8 @@ export function promoteGeneralGrade(general: UserGeneral, resources: PlayerResou
   if (gradeIdx >= GENERAL_GRADES.length - 1) return { ok: false as const, error: '이미 최고 등급(신화 MR)입니다.' };
   if (general.step < 3) return { ok: false as const, error: '3단계를 먼저 채워야 승급할 수 있습니다.' };
   const nextGrade = GENERAL_GRADES[gradeIdx + 1];
-  if ((nextGrade === 'SR' || nextGrade === 'UR') && !selectedBranchId) {
-    return { ok: false as const, error: `${nextGrade} 승급 특성 분기(2택 1)를 선택하세요.` };
+  if ((nextGrade === 'SR' || nextGrade === 'UR' || nextGrade === 'LR' || nextGrade === 'MR') && !selectedBranchId) {
+    return { ok: false as const, error: `${nextGrade} 승급 특성을 선택하세요.` };
   }
   const cost = GENERAL_PROMOTE_COSTS[gradeIdx];
   const useOwn = Math.min(general.shards, cost.shards);
@@ -111,6 +130,8 @@ export function promoteGeneralGrade(general: UserGeneral, resources: PlayerResou
       shards: general.shards - useOwn,
       srBranchId: nextGrade === 'SR' ? selectedBranchId : general.srBranchId,
       urBranchId: nextGrade === 'UR' ? selectedBranchId : general.urBranchId,
+      lrBranchId: nextGrade === 'LR' ? selectedBranchId : general.lrBranchId,
+      mrBranchId: nextGrade === 'MR' ? selectedBranchId : general.mrBranchId,
     },
     resources: {
       ...resources,
@@ -294,6 +315,35 @@ export function transplantSubstat(params: {
     updatedTarget: { ...targetItem, substats: targetItem.substats.map((s, i) => (i === targetSubstatIndex ? { ...incoming } : s)) },
     consumedDonorUid: donorItem.uid,
     resources: { ...resources, reforgeStone: resources.reforgeStone - 3, gold: resources.gold - 3000 },
+  };
+}
+
+export function rerollItemSubstat(params: {
+  targetItem: UserItem;
+  substatIndex: number;
+  resources: PlayerResources;
+  forgeGoldBonus?: number;
+}) {
+  const { targetItem, substatIndex, resources, forgeGoldBonus = 0 } = params;
+  if (!targetItem.substats[substatIndex]) return { ok: false as const, error: '재련할 부옵션 슬롯 오류' };
+  if (resources.reforgeStone < 2 || resources.gold < 1500) {
+    return { ok: false as const, error: '재련석 2개, 금화 1,500G 필요' };
+  }
+  const gradeIdx = ITEM_GRADES.indexOf(targetItem.grade);
+  const otherStats = targetItem.substats.filter((_, i) => i !== substatIndex).map((s) => s.stat);
+  const rolled = rollSubstat(12 + gradeIdx * 6 + forgeGoldBonus, otherStats);
+  return {
+    ok: true as const,
+    updatedTarget: {
+      ...targetItem,
+      substats: targetItem.substats.map((s, i) => (i === substatIndex ? rolled : s)),
+    },
+    rolled,
+    resources: {
+      ...resources,
+      reforgeStone: resources.reforgeStone - 2,
+      gold: resources.gold - 1500,
+    },
   };
 }
 

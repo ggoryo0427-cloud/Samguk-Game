@@ -16,6 +16,8 @@ import type {
   WorldDifficulty,
 } from '../types/game';
 import { getWorldDifficultyMeta } from './dropSystem';
+import { getExclusiveRelicEffect } from './exclusiveSystem';
+import { LR_TRANSCEND_BRANCHES, MR_TRANSCEND_BRANCHES } from './upgradeSystem';
 import { evaluatePartySynergies, type EvaluatedSynergy } from './progressionSystem';
 
 export type DecreeId =
@@ -72,6 +74,11 @@ export interface BattleUnit {
   tacticDotBonusPct: number;
   hitImmuneCharges: number;
   frostSlowDebuff: boolean;
+  exclusiveLv: number;
+  indomitableStacks: number;
+  damageDealt: number;
+  damageTaken: number;
+  healingDone: number;
 }
 
 export interface BattleLogEntry {
@@ -188,6 +195,9 @@ export interface UnitSetupInput {
   step: StepLevel;
   srBranchId?: string;
   urBranchId?: string;
+  lrBranchId?: string;
+  mrBranchId?: string;
+  exclusiveLv?: number;
   equippedItems?: { instance: UserItem; master: ItemMaster }[];
   isBoss?: boolean;
 }
@@ -304,6 +314,7 @@ export function createBattleState(params: {
   enemyCritDmgBonus?: number;
   enemyEffResBonus?: number;
   enemyPowerRatioToAlly?: number;
+  allyDefenseSupport?: { towerLv: number; hasSteward: boolean };
 }): BattleState {
   const isPowerMatch = typeof params.enemyPowerRatioToAlly === 'number' && params.enemyPowerRatioToAlly > 0;
   const buildUnits = (list: UnitSetupInput[], team: 'ally' | 'enemy'): BattleUnit[] => {
@@ -330,9 +341,26 @@ export function createBattleState(params: {
         const b = input.master.urBranches.find((x) => x.id === input.urBranchId);
         if (b) activeBranchKeys.push(b.effectKey);
       }
+      if (input.lrBranchId) {
+        const b = LR_TRANSCEND_BRANCHES.find((x) => x.id === input.lrBranchId);
+        if (b) activeBranchKeys.push(b.effectKey);
+      }
+      if (input.mrBranchId) {
+        const b = MR_TRANSCEND_BRANCHES.find((x) => x.id === input.mrBranchId);
+        if (b) activeBranchKeys.push(b.effectKey);
+      }
 
       if (activeBranchKeys.includes('start_spd')) stats.spd += 25;
       if (activeBranchKeys.includes('start_crit')) stats.critRate += 25;
+
+      // 장수 전용 신물 역할 보너스 적용
+      const exLv = Math.max(0, Math.min(5, Math.floor(input.exclusiveLv ?? 0)));
+      if (exLv > 0) {
+        const ex = getExclusiveRelicEffect(input.master, exLv);
+        if (ex.roleBonusKey === 'atk_pct') stats.atk = Math.round(stats.atk * (1 + ex.roleBonusVal / 100));
+        if (ex.roleBonusKey === 'crit_dmg') stats.critDmg += ex.roleBonusVal;
+        if (ex.roleBonusKey === 'eff_hit') stats.effHit += ex.roleBonusVal;
+      }
 
       // PvE 던전 · 탑 · 레이드 적군 스탯 스케일 보정 (전력 동기화 PvP/공성전 시에는 아래 동기화 블록 사용)
       if (!isPowerMatch && team === 'enemy' && params.enemyStatScale && params.enemyStatScale !== 1) {
@@ -502,18 +530,29 @@ export function createBattleState(params: {
         tacticDotBonusPct,
         hitImmuneCharges: activeBranchKeys.includes('hit_immune') ? 2 : 0,
         frostSlowDebuff: false,
+        exclusiveLv: exLv,
+        indomitableStacks: 0,
+        damageDealt: 0,
+        damageTaken: 0,
+        healingDone: 0,
       };
     });
 
     const teamAtkBonus =
       (rawUnits.some((u) => hasBranch(u, 'aura_atk')) ? 15 : 0) +
       rawUnits.reduce((s, u) => s + getEffectVal(u, 'team_atk_buff'), 0);
-    const teamEffResBonus = rawUnits.some((u) => hasBranch(u, 'team_eff_res')) ? 25 : 0;
+    const teamEffResBonus =
+      (rawUnits.some((u) => hasBranch(u, 'team_eff_res')) ? 25 : 0) +
+      (rawUnits.some((u) => hasBranch(u, 'mr_celestial_aegis')) ? 25 : 0);
+    const teamCritDmgBonus = rawUnits.some((u) => hasBranch(u, 'lr_overlord_crit')) ? 35 : 0;
+    const hasCelestialAegis = rawUnits.some((u) => hasBranch(u, 'mr_celestial_aegis'));
 
-    if (teamAtkBonus > 0 || teamEffResBonus > 0) {
+    if (teamAtkBonus > 0 || teamEffResBonus > 0 || teamCritDmgBonus > 0 || hasCelestialAegis) {
       for (const u of rawUnits) {
         if (teamAtkBonus > 0) u.stats.atk = Math.round(u.stats.atk * (1 + teamAtkBonus / 100));
         if (teamEffResBonus > 0) u.stats.effRes += teamEffResBonus;
+        if (teamCritDmgBonus > 0) u.stats.critDmg += teamCritDmgBonus;
+        if (hasCelestialAegis) u.shield += Math.round(u.maxHp * 0.2);
       }
     }
 
@@ -594,6 +633,12 @@ export function createBattleState(params: {
         if (gIdx >= 4 && u.master.urBranches.length > 0) {
           autoBranches.push(u.master.urBranches[u.slotIndex % u.master.urBranches.length].effectKey);
         }
+        if (gIdx >= 5) {
+          autoBranches.push(LR_TRANSCEND_BRANCHES[u.slotIndex % LR_TRANSCEND_BRANCHES.length].effectKey);
+        }
+        if (gIdx >= 6) {
+          autoBranches.push(MR_TRANSCEND_BRANCHES[u.slotIndex % MR_TRANSCEND_BRANCHES.length].effectKey);
+        }
         if (autoBranches.length > 0) {
           u.activeBranchKeys = autoBranches;
           grantedBranchCount += autoBranches.length;
@@ -618,11 +663,16 @@ export function createBattleState(params: {
       u.tacticDotBonusPct = Math.round(aDotBonus * clamp(statFactor, 0.75, 1.25));
     }
 
-    // 5) 적군 팀 오라 각성(team_eff_res) 반영
-    if (enemyUnits.some((u) => hasBranch(u, 'team_eff_res'))) {
-      for (const u of enemyUnits) {
-        u.stats.effRes = Math.min(120, u.stats.effRes + 25);
-      }
+    // 5) 적군 팀 오라 각성(team_eff_res / lr_overlord_crit / mr_celestial_aegis) 반영
+    const enemyResAura =
+      (enemyUnits.some((u) => hasBranch(u, 'team_eff_res')) ? 25 : 0) +
+      (enemyUnits.some((u) => hasBranch(u, 'mr_celestial_aegis')) ? 25 : 0);
+    const enemyCdAura = enemyUnits.some((u) => hasBranch(u, 'lr_overlord_crit')) ? 35 : 0;
+    const enemyAegis = enemyUnits.some((u) => hasBranch(u, 'mr_celestial_aegis'));
+    for (const u of enemyUnits) {
+      if (enemyResAura > 0) u.stats.effRes = Math.min(120, u.stats.effRes + enemyResAura);
+      if (enemyCdAura > 0) u.stats.critDmg += enemyCdAura;
+      if (enemyAegis) u.shield += Math.round(u.maxHp * 0.2);
     }
 
     logs.push({
@@ -636,6 +686,33 @@ export function createBattleState(params: {
   // 8대 전장 환경 양 팀 공통 적용
   for (const u of allyUnits) applyRegionEnv(u, params.regionId);
   for (const u of enemyUnits) applyRegionEnv(u, params.regionId);
+
+  // 긴급 영토 방어전: 성벽·화살탑 선제 포격 & 아군 수비 보호막
+  if (params.allyDefenseSupport) {
+    const { towerLv, hasSteward } = params.allyDefenseSupport;
+    const shieldPct = towerLv * 6 + (hasSteward ? 8 : 0);
+    if (shieldPct > 0) {
+      for (const a of allyUnits) {
+        a.shield += Math.round((a.maxHp * shieldPct) / 100);
+      }
+    }
+    const barragePct = towerLv * 6;
+    if (barragePct > 0) {
+      for (const e of enemyUnits) {
+        const dmg = Math.max(1, Math.round((e.maxHp * barragePct) / 100));
+        e.currentHp = Math.max(1, e.currentHp - dmg);
+        e.damageTaken += dmg;
+      }
+    }
+    if (shieldPct > 0 || barragePct > 0) {
+      logs.push({
+        round: 1,
+        actorName: '성채 방어',
+        message: `🏰 [영지 방어 지원] 화살탑 Lv.${towerLv}${hasSteward ? ' + 수비대장' : ''} — 적 전체 선제 포격 -${barragePct}% · 아군 보호막 +${shieldPct}%!`,
+        type: 'gimmick',
+      });
+    }
+  }
 
   return {
     round: 1,
@@ -658,7 +735,7 @@ const getEffectiveSpd = (u: BattleUnit) => {
 };
 const getEffectiveAtk = (u: BattleUnit) => {
   const berserkBonus = (u.activeSets.berserk ?? 0) >= 4 ? ((1 - u.currentHp / u.maxHp) * 0.8) : 0;
-  return Math.round(u.stats.atk * (1 + u.veteranStacks * (0.08 + u.synergyOldTimerPct / 100) + u.critAtkStacks * 0.1 + berserkBonus));
+  return Math.round(u.stats.atk * (1 + u.veteranStacks * (0.08 + u.synergyOldTimerPct / 100) + u.critAtkStacks * 0.1 + u.indomitableStacks * 0.1 + berserkBonus));
 };
 const getEffectiveDef = (u: BattleUnit) =>
   Math.round(u.stats.def * (1 + u.veteranStacks * 0.08) * (u.statuses.some((s) => s.type === 'def_down') ? 0.7 : 1));
@@ -674,10 +751,14 @@ function computeDamage(
   const forceCrit = Boolean(opts?.isFirstTurn && hasBranch(attacker, 'first_turn_crit'));
   const isCrit = forceCrit || Math.random() * 100 < attacker.stats.critRate;
 
-  // 방어 무시 (일도양단 40% / 암습 4세트 치명타·후열 25%)
+  // 방어 무시 (일도양단 40% / 암습 4세트 25% / 신벌 처형 20%)
   let defPen = hasBranch(attacker, 'def_pen') ? 0.4 : 0;
   if ((attacker.activeSets.shadow ?? 0) >= 4 && (isCrit || defender.position === 'back')) {
-    defPen = Math.min(0.7, defPen + 0.25);
+    defPen = Math.min(0.75, defPen + 0.25);
+  }
+  const isExecuteTarget = hasBranch(attacker, 'mr_divine_execute') && defender.currentHp / Math.max(1, defender.maxHp) <= 0.45;
+  if (isExecuteTarget) {
+    defPen = Math.min(0.85, defPen + 0.2);
   }
   const effDef = getEffectiveDef(defender) * (1 - defPen);
   const defK = Math.max(300, Math.round(atk * 0.42));
@@ -710,9 +791,12 @@ function computeDamage(
   if (hasBranch(attacker, 'dmg_vs_debuff') && defender.statuses.length > 0) condMult += 0.35;
   if (hasBranch(attacker, 'dot_bonus_dmg') && defender.statuses.some((s) => s.type === 'burn' || s.type === 'poison')) condMult += 0.5;
   if (defender.position === 'back' && attacker.tacticBackBonusPct > 0) condMult += attacker.tacticBackBonusPct / 100;
+  if (isExecuteTarget) condMult += 0.45;
 
-  const dmgRed = getEffectVal(defender, 'dmg_reduction');
-  const redMult = Math.max(0.5, 1 - dmgRed / 100);
+  const exDefRed = defender.exclusiveLv > 0 && defender.master.role === '수호' ? defender.exclusiveLv * 3 : 0;
+  const indomRed = hasBranch(defender, 'lr_indomitable') ? 12 : 0;
+  const dmgRed = getEffectVal(defender, 'dmg_reduction') + exDefRed + indomRed;
+  const redMult = Math.max(0.45, 1 - dmgRed / 100);
 
   const raw = atk * skillMult * defFactor * critMult * galeMult * fogSkillMult * shieldMult * basicMult * condMult * redMult;
   return { damage: Math.max(1, Math.round(raw)), isCrit };
@@ -742,12 +826,16 @@ function applyDamage(state: BattleState, attacker: BattleUnit | null, target: Ba
     remaining -= absorbed;
   }
   target.currentHp = Math.max(0, target.currentHp - remaining);
+  target.damageTaken += amount;
+  if (attacker) attacker.damageDealt += amount;
   if (attacker?.team === 'ally') state.totalAllyDamage += amount;
 
   if (attacker && attacker.alive) {
     const lsPct = getEffectVal(attacker, 'lifesteal') + (hasBranch(attacker, 'lifesteal') ? 25 : 0) + attacker.synergyLifestealPct;
     if (lsPct > 0) {
-      attacker.currentHp = Math.min(attacker.maxHp, attacker.currentHp + Math.round((amount * lsPct) / 100));
+      const healed = Math.round((amount * lsPct) / 100);
+      attacker.currentHp = Math.min(attacker.maxHp, attacker.currentHp + healed);
+      attacker.healingDone += healed;
     }
   }
 
@@ -759,6 +847,24 @@ function applyDamage(state: BattleState, attacker: BattleUnit | null, target: Ba
     state.logs.push({ round: state.round, actorName: target.name, message: `${target.name} 불사 발동! 체력 ${pct}%로 복귀`, type: 'gimmick' });
   } else if (target.currentHp <= 0) {
     target.alive = false;
+    // LR 초월 각성: 옥쇄 폭발 (사망 시 적 전체에 공격력 220% 폭발 피해)
+    if (hasBranch(target, 'lr_martyr_boom')) {
+      const boomDmg = Math.max(1, Math.round(getEffectiveAtk(target) * 2.2));
+      for (const foe of state.units.filter((u) => u.alive && u.team !== target.team)) {
+        let rem = boomDmg;
+        if (foe.shield > 0) {
+          const abs = Math.min(foe.shield, rem);
+          foe.shield -= abs;
+          rem -= abs;
+        }
+        foe.currentHp = Math.max(0, foe.currentHp - rem);
+        foe.damageTaken += boomDmg;
+        target.damageDealt += boomDmg;
+        if (target.team === 'ally') state.totalAllyDamage += boomDmg;
+        if (foe.currentHp <= 0) foe.alive = false;
+      }
+      state.logs.push({ round: state.round, actorName: target.name, message: `💥 [LR 옥쇄 폭발] ${target.name} 사망 폭발! 적 전체 -${boomDmg}`, type: 'gimmick' });
+    }
   }
 }
 
@@ -825,6 +931,7 @@ export function stepBattleTurn(prev: BattleState): BattleState {
     }
     for (const u of state.units.filter((x) => x.alive)) {
       if ((u.activeSets.veteran ?? 0) >= 4 || u.synergyOldTimerPct > 0) u.veteranStacks = Math.min(10, u.veteranStacks + 1);
+      if (hasBranch(u, 'lr_indomitable')) u.indomitableStacks = Math.min(5, u.indomitableStacks + 1);
       // 남만 독늪: 매 라운드 전체 독 피해 4%
       if (state.regionId === 'nanman_swamp') {
         applyDamage(state, null, u, Math.max(1, Math.round(u.maxHp * 0.04)));
@@ -839,13 +946,17 @@ export function stepBattleTurn(prev: BattleState): BattleState {
   // 성광 4세트: 턴 시작 시 아군 전체 최대 체력 6% 회복
   if ((actor.activeSets.radiance ?? 0) >= 4) {
     for (const ally of state.units.filter((u) => u.alive && u.team === actor.team)) {
-      ally.currentHp = Math.min(ally.maxHp, ally.currentHp + Math.round(ally.maxHp * 0.06));
+      const h = Math.round(ally.maxHp * 0.06);
+      ally.currentHp = Math.min(ally.maxHp, ally.currentHp + h);
+      actor.healingDone += h;
     }
   }
 
   const regenPct = (hasBranch(actor, 'regen_turn') ? 12 : 0) + getEffectVal(actor, 'turn_heal') + actor.synergyRegenPct;
   if (regenPct > 0 && actor.currentHp < actor.maxHp) {
-    actor.currentHp = Math.min(actor.maxHp, actor.currentHp + Math.round((actor.maxHp * regenPct) / 100));
+    const h = Math.round((actor.maxHp * regenPct) / 100);
+    actor.currentHp = Math.min(actor.maxHp, actor.currentHp + h);
+    actor.healingDone += h;
   }
 
   // 턴 시작 도트 피해
@@ -887,20 +998,32 @@ export function stepBattleTurn(prev: BattleState): BattleState {
   const skill = actor.master.skill;
 
   if (useSkill) {
-    actor.fury = getEffectVal(actor, 'skill_cd_down');
+    const exEffect = actor.exclusiveLv > 0 ? getExclusiveRelicEffect(actor.master, actor.exclusiveLv) : null;
+    const exSkillMult = exEffect ? 1 + exEffect.skillMultPct / 100 : 1.0;
+    actor.fury = Math.min(90, getEffectVal(actor, 'skill_cd_down') + (exEffect?.furyRefund ?? 0));
+    // MR 초월 각성: 천명 연쇄 (비기 발동 시 아군 전체 분노 +20 · 게이지 +150)
+    if (hasBranch(actor, 'mr_heaven_chain')) {
+      for (const ally of state.units.filter((u) => u.alive && u.team === actor.team && u.uid !== actor.uid)) {
+        ally.fury = Math.min(100, ally.fury + 20);
+        ally.gauge += 150;
+      }
+    }
     const targets = selectTargets(actor, state.units, skill.target, state.bossGimmick);
     if (skill.target === 'ally_all') {
-      const healBoost = 1 + getEffectVal(actor, 'heal_power') / 100;
+      const exHealRolePct = exEffect && exEffect.roleBonusKey === 'heal_pct' ? exEffect.roleBonusVal : 0;
+      const healBoost = 1 + (getEffectVal(actor, 'heal_power') + exHealRolePct) / 100;
       const envHealMult = state.regionId === 'chibi_heat' ? 0.7 : state.regionId === 'jingzhou_rain' ? 1.3 : 1.0;
       const healAmt = Math.round(
         getEffectiveAtk(actor) *
           skill.multiplier *
+          exSkillMult *
           healBoost *
           envHealMult *
           (actor.team === 'ally' && state.decrees.includes('heal_down') ? 0.4 : 1.0)
       );
       for (const ally of targets) {
         ally.currentHp = Math.min(ally.maxHp, ally.currentHp + healAmt);
+        actor.healingDone += healAmt;
         if (skill.status === 'shield') ally.shield += Math.round(healAmt * 0.6);
         if (skill.status === 'spd_up') ally.statuses.push({ type: 'spd_up', duration: 2, sourceAtk: 0 });
         if (hasBranch(actor, 'cleanse_all')) ally.statuses = ally.statuses.filter((s) => s.type === 'spd_up' || s.type === 'reflect');
@@ -917,9 +1040,10 @@ export function stepBattleTurn(prev: BattleState): BattleState {
       state.logs.push(entry);
       state.lastEvent = entry;
     } else {
-      const flameMult = (actor.activeSets.flame ?? 0) >= 4 ? 1.45 : 1.0;
+      const exDotPct = exEffect && exEffect.roleBonusKey === 'dot_pct' ? exEffect.roleBonusVal : 0;
+      const flameMult = ((actor.activeSets.flame ?? 0) >= 4 ? 1.45 : 1.0) * (1 + exDotPct / 100);
       for (const target of targets) {
-        const { damage, isCrit } = computeDamage(state, actor, target, skill.multiplier, { isFirstTurn: state.round === 1, isSkill: true });
+        const { damage, isCrit } = computeDamage(state, actor, target, skill.multiplier * exSkillMult, { isFirstTurn: state.round === 1, isSkill: true });
         if (isCrit && hasBranch(attackerOr(actor), 'stack_atk_crit')) actor.critAtkStacks = Math.min(5, actor.critAtkStacks + 1);
         if (isCrit && hasBranch(actor, 'crit_gauge')) actor.gauge += 300;
 

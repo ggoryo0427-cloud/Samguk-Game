@@ -13,8 +13,10 @@ import type {
   GemTier,
   GemType,
   GeneralMaster,
+  ItemGrade,
   ItemMaster,
   NodeMaster,
+  PendingInvasion,
   PlayMode,
   PowerBreakdown,
   RegionEnv,
@@ -46,6 +48,7 @@ import {
   mergeGeneralAcquisition,
   promoteGeneralGrade,
   promoteItemGrade,
+  rerollItemSubstat,
   TAVERN_COST,
   transplantSubstat,
   upgradeGeneralStep,
@@ -98,14 +101,27 @@ import {
   getTowerEnemyStatScale,
   INITIAL_SOLO_REGION_OWNERS,
   simulateSoloTerritorySkirmish,
+  getRegionShortKr,
   reconcileSoloRegionOwners,
+  rollPendingPlayerInvasion,
   SOLO_AI_LIVE_INTERVAL_MS,
   SOLO_AI_MAX_COUNT,
   SOLO_AI_MIN_COUNT,
   SOLO_AI_MAX_IDLE_MINUTES,
   stepSoloAiContinuous,
+  TERRITORY_STAT_PCT_PER_REGION,
   type AiRivalOverride,
 } from '../engine/aiLeague';
+import {
+  EXCLUSIVE_RELIC_MAX_LV,
+  getExclusiveRelicName,
+  getExclusiveUpgradeCost,
+} from '../engine/exclusiveSystem';
+import {
+  ACHIEVEMENT_MAP,
+  computeAchievementBuffs,
+  countSoloOwned,
+} from '../engine/achievementSystem';
 import {
   fetchAllColleagueProfiles,
   fetchRaidLeaderboard,
@@ -260,6 +276,13 @@ interface GameStore {
   gamePaused: boolean;
   pausedAt: number | null;
   autoFarm: boolean;
+  autoTower: boolean;
+  clearedDungeonMaxTier: Record<DungeonId, number>;
+  pendingInvasion: PendingInvasion | null;
+  defenseWins: number;
+  soloVsRecord: Record<string, { wins: number; losses: number }>;
+  claimedAchievementIds: string[];
+  equippedTitleId: string | null;
   selectedNodeId: string;
   unlockedNodeIds: string[];
   clearedNodeIds: string[];
@@ -274,7 +297,7 @@ interface GameStore {
   items: UserItem[];
   dispatches: DispatchSlot[];
   activeBattle: BattleState | null;
-  battleMode: 'node' | 'raid' | 'pvp' | 'tower' | 'dungeon' | 'siege';
+  battleMode: 'node' | 'raid' | 'pvp' | 'tower' | 'dungeon' | 'siege' | 'defense';
   activeSiegeRegion: RegionId | null;
   activeDungeon: { id: DungeonId; tier: number } | null;
   lastDrop: BattleDropResult | null;
@@ -340,6 +363,7 @@ interface GameStore {
   toggleBossKey: () => void;
   toggleGamePause: () => void;
   toggleAutoFarm: () => void;
+  toggleAutoTower: () => void;
   setSelectedNode: (nodeId: string) => void;
   setWorldDifficulty: (diff: WorldDifficulty) => void;
   toggleDecree: (decree: DecreeId) => void;
@@ -376,6 +400,7 @@ interface GameStore {
   unassignTerritorySteward: (regionId: RegionId) => void;
   autoAssignStewards: () => void;
   claimAllTerritoryYields: (governorRegionIds: RegionId[]) => void;
+  upgradeRegionDefense: (regionId: RegionId) => void;
 
   // 원클릭 자동 세팅 & 수동 교체
   autoOptimizeParty: () => void;
@@ -391,6 +416,9 @@ interface GameStore {
   startRaidBattle: () => void;
   startPvpBattle: (target: RemotePlayerProfile) => void;
   startSoloSiegeBattle: (regionId: RegionId) => void;
+  startDefenseBattle: () => void;
+  autoResolveInvasion: () => void;
+  sweepDungeon: (dungeonId: DungeonId, tier: number, times?: number) => void;
   setActiveBattle: (b: BattleState | null) => void;
   finishBattle: (finalState: BattleState) => void;
 
@@ -409,13 +437,25 @@ interface GameStore {
   doUpgradeItemStep: (itemUid: string) => void;
   doPromoteItem: (itemUid: string) => void;
   doTransplant: (targetUid: string, donorUid: string, tIdx: number, dIdx: number) => void;
+  doRerollSubstat: (itemUid: string, subIdx: number) => void;
   doDismantleAllCommon: () => void;
+  doDismantleByMaxGrade: (maxGrade: 'COMMON' | 'RARE' | 'EPIC') => void;
+  doUpgradeExclusiveRelic: (generalUid: string) => void;
+  claimAchievement: (achievementId: string) => void;
+  equipTitle: (achievementId: string | null) => void;
   reactFeed: (id: string, kind: 'clap' | 'jealous') => void;
 }
 
 export const useGameStore = create<GameStore>()(
   persist(
     (set, get) => {
+      const getSoloOwnedRegionCount = () => {
+        const s = get();
+        if ((s.playMode ?? 'multi') !== 'solo') return 0;
+        const owners = s.soloRegionOwners ?? INITIAL_SOLO_REGION_OWNERS;
+        return Object.values(owners).filter((v) => v === 'me').length;
+      };
+
       const computeCurrentPower = () => {
         const s = get();
         const terr = computeTerritoryEffects({
@@ -426,7 +466,7 @@ export const useGameStore = create<GameStore>()(
           generals: s.generals,
           generalMap: GENERAL_MAP,
         });
-        return computePowerBreakdown({
+        const base = computePowerBreakdown({
           partyUids: s.partyUids,
           generals: s.generals,
           items: s.items,
@@ -441,6 +481,22 @@ export const useGameStore = create<GameStore>()(
           generalMap: GENERAL_MAP,
           itemMap: ITEM_MAP,
         });
+        const ownedCount = getSoloOwnedRegionCount();
+        const exBonus = s.generals
+          .filter((g) => s.partyUids.includes(g.uid))
+          .reduce((acc, g) => acc + (g.exclusiveLv ?? 0) * 650, 0);
+        const achBuffs = computeAchievementBuffs(s.claimedAchievementIds ?? []);
+        const achPct = (achBuffs.atkPct ?? 0) + (achBuffs.hpPct ?? 0) + (achBuffs.defPct ?? 0);
+        const achPower = Math.round((base.total * achPct) / 220);
+        const conquestBonus = ownedCount > 0 ? Math.round((base.total * ownedCount * TERRITORY_STAT_PCT_PER_REGION) / 100) : 0;
+        if (conquestBonus <= 0 && exBonus <= 0 && achPower <= 0) return base;
+        return {
+          ...base,
+          generals: base.generals + exBonus,
+          territory: base.territory + conquestBonus,
+          officeAndCitadel: base.officeAndCitadel + achPower,
+          total: base.total + conquestBonus + exBonus + achPower,
+        };
       };
 
       const notifyPowerGain = (beforePower: number) => {
@@ -461,7 +517,7 @@ export const useGameStore = create<GameStore>()(
           generals: s.generals,
           generalMap: GENERAL_MAP,
         });
-        return computeAccountBuffs({
+        const buffs = computeAccountBuffs({
           generals: s.generals,
           discoveredItemIds: s.discoveredItemIds,
           equippedGemUids: s.equippedGemUids,
@@ -470,6 +526,17 @@ export const useGameStore = create<GameStore>()(
           officeRank: s.officeRank,
           territoryBuffs: terr.buffs,
         }).buffs;
+        const ownedCount = getSoloOwnedRegionCount();
+        const pct = ownedCount * TERRITORY_STAT_PCT_PER_REGION;
+        const ach = computeAchievementBuffs(s.claimedAchievementIds ?? []);
+        return {
+          ...buffs,
+          atkPct: buffs.atkPct + pct + (ach.atkPct ?? 0),
+          hpPct: buffs.hpPct + pct + (ach.hpPct ?? 0),
+          defPct: buffs.defPct + pct + (ach.defPct ?? 0),
+          flatCritRate: buffs.flatCritRate + (ach.flatCritRate ?? 0),
+          flatCritDmg: buffs.flatCritDmg + (ach.flatCritDmg ?? 0),
+        };
       };
 
       const buildAllyInputs = (): UnitSetupInput[] => {
@@ -489,6 +556,9 @@ export const useGameStore = create<GameStore>()(
               step: g.step,
               srBranchId: g.srBranchId,
               urBranchId: g.urBranchId,
+              lrBranchId: g.lrBranchId,
+              mrBranchId: g.mrBranchId,
+              exclusiveLv: g.exclusiveLv ?? 0,
               equippedItems: eq,
             };
           });
@@ -530,6 +600,13 @@ export const useGameStore = create<GameStore>()(
         gamePaused: false,
         pausedAt: null,
         autoFarm: false,
+        autoTower: false,
+        clearedDungeonMaxTier: { gold_convoy: 0, gem_mine: 0, ancient_ruins: 0, tactics_academy: 0 },
+        pendingInvasion: null,
+        defenseWins: 0,
+        soloVsRecord: {},
+        claimedAchievementIds: [],
+        equippedTitleId: null,
         selectedNodeId: 'chibi_1',
         unlockedNodeIds: ['chibi_1'],
         clearedNodeIds: [],
@@ -645,8 +722,8 @@ export const useGameStore = create<GameStore>()(
           const ov = soloAiOverrides ?? {};
           const myPower = computeCurrentPower().total;
           const { nextOverrides, feedText } = generateSoloAiTickUpdate(tick, ov, count, myPower);
-          const aiAfter = buildSoloAiProfiles(tick + 1, nextOverrides, count);
           const curOwners = reconcileSoloRegionOwners(count, soloRegionOwners ?? INITIAL_SOLO_REGION_OWNERS);
+          const aiAfter = buildSoloAiProfiles(tick + 1, nextOverrides, count, curOwners);
           const skirmish = simulateSoloTerritorySkirmish({
             owners: curOwners,
             aiProfiles: aiAfter,
@@ -674,31 +751,59 @@ export const useGameStore = create<GameStore>()(
           const myPower = computeCurrentPower().total;
           const stepSec = Math.max(1, Math.round(SOLO_AI_LIVE_INTERVAL_MS / 1000));
 
+          const activeOwners = reconcileSoloRegionOwners(count, soloRegionOwners ?? INITIAL_SOLO_REGION_OWNERS);
           const { nextOverrides, feedText } = stepSoloAiContinuous({
             elapsedSec: stepSec,
             myPower,
             overrides: ov,
             aiCount: count,
             allowRandomFeed: true,
+            regionOwners: activeOwners,
           });
 
-          let nextOwners = soloRegionOwners ?? INITIAL_SOLO_REGION_OWNERS;
+          let nextOwners = activeOwners;
           let skirmishFeed: string | undefined;
           let alertToast: string | undefined;
 
-          // 3초 틱당 약 2.2% 확률(평균 2분 내외 랜덤)로 자연스러운 영토 쟁탈전 발생
-          if (Math.random() < 0.022) {
-            const aiAfter = buildSoloAiProfiles(tick, nextOverrides, count);
-            const curOwners = reconcileSoloRegionOwners(count, nextOwners);
-            const skirmish = simulateSoloTerritorySkirmish({
-              owners: curOwners,
-              aiProfiles: aiAfter,
-              myPower,
-              allowAttackPlayer: true,
-            });
-            nextOwners = skirmish.nextOwners;
-            skirmishFeed = skirmish.eventText;
-            alertToast = skirmish.alertToast;
+          // 진행 중인 긴급 침공이 90초 초과되면 자동 판정 처리
+          const curPending = get().pendingInvasion;
+          if (curPending && Date.now() >= curPending.expiresAt) {
+            get().autoResolveInvasion();
+          }
+
+          // 3초 틱당 6.5% 확률(평균 ~46초마다 쟁탈전, 내 땅 무작위 AI 침공 평균 ~2.2분)
+          let spawnedInvasion: PendingInvasion | undefined;
+          if (Math.random() < 0.065) {
+            const aiAfter = buildSoloAiProfiles(tick, nextOverrides, count, activeOwners);
+            if (!get().pendingInvasion) {
+              const inv = rollPendingPlayerInvasion({ owners: activeOwners, aiProfiles: aiAfter });
+              if (inv) {
+                const nowMs = Date.now();
+                spawnedInvasion = {
+                  id: `inv_${nowMs}`,
+                  regionId: inv.regionId,
+                  attackerId: inv.attacker.id,
+                  attackerName: inv.attacker.nickname,
+                  attackerPower: inv.attacker.power,
+                  createdAt: nowMs,
+                  expiresAt: nowMs + 90_000,
+                };
+                const rKr = getRegionShortKr(inv.regionId);
+                skirmishFeed = `🚨 [긴급 침공!] ${inv.attacker.nickname}(${inv.attacker.power.toLocaleString()})님이 내 [${rKr}]을(를) 공격합니다! 90초 내 방어 출진하세요!`;
+                alertToast = skirmishFeed;
+              }
+            }
+            if (!spawnedInvasion) {
+              const skirmish = simulateSoloTerritorySkirmish({
+                owners: activeOwners,
+                aiProfiles: aiAfter,
+                myPower,
+                allowAttackPlayer: false,
+              });
+              nextOwners = skirmish.nextOwners;
+              skirmishFeed = skirmish.eventText;
+              alertToast = skirmish.alertToast;
+            }
           }
 
           const newFeeds: ActivityFeedItem[] = [];
@@ -712,7 +817,8 @@ export const useGameStore = create<GameStore>()(
             soloAiGrowthTick: nextTick,
             soloAiLastTickAt: Date.now(),
             soloAiOverrides: nextOverrides,
-            ...(skirmishFeed ? { soloRegionOwners: nextOwners } : {}),
+            ...(skirmishFeed && !spawnedInvasion ? { soloRegionOwners: nextOwners } : {}),
+            ...(spawnedInvasion ? { pendingInvasion: spawnedInvasion } : {}),
             ...(newFeeds.length > 0 ? { soloFeed: [...newFeeds, ...(soloFeed ?? [])].slice(0, 15) } : {}),
             ...(alertToast ? { toast: alertToast } : {}),
           });
@@ -732,6 +838,7 @@ export const useGameStore = create<GameStore>()(
 
           const myPower = computeCurrentPower().total;
           const count = soloAiCount ?? SOLO_AI_MAX_COUNT;
+          const activeOwners = reconcileSoloRegionOwners(count, get().soloRegionOwners ?? INITIAL_SOLO_REGION_OWNERS);
           const chunks = Math.min(24, Math.max(1, Math.ceil(cappedSec / 1200)));
           const secPerChunk = cappedSec / chunks;
 
@@ -743,6 +850,7 @@ export const useGameStore = create<GameStore>()(
               overrides: curOverrides,
               aiCount: count,
               allowRandomFeed: false,
+              regionOwners: activeOwners,
             });
             curOverrides = res.nextOverrides;
           }
@@ -818,6 +926,7 @@ export const useGameStore = create<GameStore>()(
           }
         },
         toggleAutoFarm: () => set((s) => ({ autoFarm: !s.autoFarm })),
+        toggleAutoTower: () => set((s) => ({ autoTower: !s.autoTower })),
         setSelectedNode: (nodeId) => set({ selectedNodeId: nodeId }),
         setWorldDifficulty: (diff) => {
           const { unlockedWorldDifficulty, clearedNodeIds, unlockedNodeIds, difficultyUnlockedNodes, selectedNodeId } = get();
@@ -1283,6 +1392,29 @@ export const useGameStore = create<GameStore>()(
           void get().syncMyProfileToServer();
         },
 
+        upgradeRegionDefense: (regionId) => {
+          const { territories, resources } = get();
+          const t = territories[regionId];
+          if (!t) return;
+          const curLv = t.defenseLv ?? 0;
+          if (curLv >= 5) return set({ toast: '이미 방어 시설(화살탑) 최고 레벨(Lv.5)입니다.' });
+          const nextLv = curLv + 1;
+          const cost = { gold: 1600 * nextLv, wood: 90 * nextLv, iron: 80 * nextLv };
+          if (resources.gold < cost.gold || resources.wood < cost.wood || resources.iron < cost.iron) {
+            return set({ toast: `자원 부족 (금화 ${cost.gold.toLocaleString()}G · 목재 ${cost.wood} · 철광 ${cost.iron})` });
+          }
+          set({
+            territories: { ...territories, [regionId]: { ...t, defenseLv: nextLv } },
+            resources: {
+              ...resources,
+              gold: resources.gold - cost.gold,
+              wood: resources.wood - cost.wood,
+              iron: resources.iron - cost.iron,
+            },
+            toast: `🏰 화살탑 Lv.${nextLv} 증축 완료! (긴급 방어전 시 적 선제 포격 -${nextLv * 6}% · 아군 보호막 +${nextLv * 6}%)`,
+          });
+        },
+
         claimAllTerritoryYields: (governorRegionIds) => {
           const { territories, clearedNodeIds, generals, lastTerritoryClaimAt, resources } = get();
           const eff = computeTerritoryEffects({
@@ -1721,7 +1853,7 @@ export const useGameStore = create<GameStore>()(
           if (ownerId === 'me') {
             return set({ toast: '이미 내가 점령 중인 권역입니다! (영지 생산량 +30% 적용 중)' });
           }
-          const aiProfiles = buildSoloAiProfiles(soloAiGrowthTick ?? 0, soloAiOverrides ?? {}, soloAiCount ?? SOLO_AI_MAX_COUNT);
+          const aiProfiles = buildSoloAiProfiles(soloAiGrowthTick ?? 0, soloAiOverrides ?? {}, soloAiCount ?? SOLO_AI_MAX_COUNT, owners);
           const defender = aiProfiles.find((p) => p.id === ownerId) ?? aiProfiles[0];
           const enemies: UnitSetupInput[] = defender.deck
             .filter((u) => Boolean(GENERAL_MAP[u.masterId]))
@@ -1734,7 +1866,7 @@ export const useGameStore = create<GameStore>()(
             }));
           const regName = REGIONS.find((r) => r.id === regionId)?.shortName ?? regionId;
           const myPower = Math.max(1, computeCurrentPower().total);
-          const powerRatio = (Math.max(1000, defender.power ?? myPower) / myPower) * 1.05; // 공성 수비(홈) 보너스 +5%
+          const powerRatio = (Math.max(1000, defender.power ?? myPower) / myPower) * 1.25; // 공성 수비(홈) 보너스 +25%
           const battle = createBattleState({
             allies: buildAllyInputs(),
             enemies,
@@ -1757,6 +1889,130 @@ export const useGameStore = create<GameStore>()(
           });
         },
 
+        startDefenseBattle: () => {
+          const { pendingInvasion, territories, citadel, tactics, soloAiCount, soloAiGrowthTick, soloAiOverrides, soloRegionOwners } = get();
+          if (!pendingInvasion) return set({ toast: '현재 진행 중인 긴급 침공이 없습니다.' });
+          const owners = soloRegionOwners ?? INITIAL_SOLO_REGION_OWNERS;
+          const aiProfiles = buildSoloAiProfiles(soloAiGrowthTick ?? 0, soloAiOverrides ?? {}, soloAiCount ?? SOLO_AI_MAX_COUNT, owners);
+          const attacker = aiProfiles.find((p) => p.id === pendingInvasion.attackerId) ?? aiProfiles[0];
+          const enemies: UnitSetupInput[] = attacker.deck
+            .filter((u) => Boolean(GENERAL_MAP[u.masterId]))
+            .slice(0, 5)
+            .map((u, idx) => ({
+              uid: `def_${idx}_${u.masterId}`,
+              master: GENERAL_MAP[u.masterId],
+              grade: u.grade,
+              step: u.step,
+            }));
+          const myPower = Math.max(1, computeCurrentPower().total);
+          const powerRatio = Math.max(1000, attacker.power ?? myPower) / myPower;
+          const regTerr = territories[pendingInvasion.regionId];
+          const towerLv = regTerr?.defenseLv ?? 0;
+          const hasSteward = Boolean(regTerr?.stewardGeneralUid);
+          const regName = getRegionShortKr(pendingInvasion.regionId);
+          const battle = createBattleState({
+            allies: buildAllyInputs(),
+            enemies,
+            regionId: pendingInvasion.regionId,
+            decrees: [],
+            allyCitadel: citadel,
+            allyTactics: tactics,
+            allyAccountBuffs: getMyAccountBuffs(),
+            enemyPowerRatioToAlly: powerRatio,
+            allyDefenseSupport: { towerLv, hasSteward },
+          });
+          set({
+            activeBattle: battle,
+            battleMode: 'defense',
+            activeSiegeRegion: pendingInvasion.regionId,
+            activeDungeon: null,
+            activePvpTarget: attacker,
+            pendingInvasion: null,
+            lastDrop: null,
+            activeTab: 'battle',
+            toast: `🛡️ [긴급 방어전] ${attacker.nickname}님의 [${regName}] 침공을 직접 요격합니다!`,
+          });
+        },
+
+        autoResolveInvasion: () => {
+          const { pendingInvasion, territories, soloRegionOwners, soloFeed, soloVsRecord } = get();
+          if (!pendingInvasion) return;
+          const owners = { ...(soloRegionOwners ?? INITIAL_SOLO_REGION_OWNERS) };
+          const regName = getRegionShortKr(pendingInvasion.regionId);
+          const myPower = computeCurrentPower().total;
+          const regTerr = territories[pendingInvasion.regionId];
+          const defenseBonusMult = 1 + (regTerr?.defenseLv ?? 0) * 0.05 + (regTerr?.stewardGeneralUid ? 0.06 : 0);
+          const aiRoll = pendingInvasion.attackerPower * (0.9 + Math.random() * 0.45);
+          const prevRec = (soloVsRecord ?? {})[pendingInvasion.attackerId] ?? { wins: 0, losses: 0 };
+
+          if (aiRoll > myPower * defenseBonusMult) {
+            owners[pendingInvasion.regionId] = pendingInvasion.attackerId;
+            const msg = `🚨 [자동 방어 실패] ${pendingInvasion.attackerName}님이 내 [${regName}]을(를) 탈환했습니다!`;
+            set({
+              pendingInvasion: null,
+              soloRegionOwners: owners,
+              soloVsRecord: { ...(soloVsRecord ?? {}), [pendingInvasion.attackerId]: { wins: prevRec.wins, losses: prevRec.losses + 1 } },
+              soloFeed: [{ id: `sf_${Date.now()}_invf`, text: msg, clap: 0, jealous: 0 }, ...(soloFeed ?? [])].slice(0, 15),
+              toast: msg,
+            });
+          } else {
+            const msg = `🛡️ [자동 방어 성공] ${pendingInvasion.attackerName}님의 [${regName}] 침공을 성채 수비대가 막아냈습니다!`;
+            set({
+              pendingInvasion: null,
+              soloVsRecord: { ...(soloVsRecord ?? {}), [pendingInvasion.attackerId]: { wins: prevRec.wins + 1, losses: prevRec.losses } },
+              soloFeed: [{ id: `sf_${Date.now()}_invs`, text: msg, clap: 1, jealous: 0 }, ...(soloFeed ?? [])].slice(0, 15),
+              toast: msg,
+            });
+          }
+        },
+
+        sweepDungeon: (dungeonId, tier, times = 5) => {
+          const { clearedDungeonMaxTier, resources, gems } = get();
+          const maxCleared = (clearedDungeonMaxTier ?? {})[dungeonId] ?? 0;
+          if (tier > maxCleared) {
+            return set({ toast: `${tier}단계를 먼저 1회 클리어해야 소탕할 수 있습니다.` });
+          }
+          const safeTimes = Math.max(1, Math.min(10, times));
+          const rm = tier <= 5 ? tier : 5 + (tier - 5) * 2.2;
+          if (dungeonId === 'gold_convoy') {
+            const g = Math.round(2500 * rm * safeTimes);
+            const es = Math.round(12 * rm * safeTimes);
+            const wd = Math.round(80 * rm * safeTimes);
+            const ir = Math.round(60 * rm * safeTimes);
+            set({
+              resources: { ...resources, gold: resources.gold + g, enhanceStone: resources.enhanceStone + es, wood: resources.wood + wd, iron: resources.iron + ir },
+              toast: `⚡ [황금 수송로 ${tier}단계 ×${safeTimes} 소탕!] 금화 +${g.toLocaleString()}G · 목재 +${wd} · 철광 +${ir} · 강화석 +${es}`,
+            });
+          } else if (dungeonId === 'gem_mine') {
+            const dust = Math.round(20 * rm * safeTimes);
+            const gemTier = (tier >= 9 ? 4 : tier >= 6 ? 3 : tier >= 3 ? 2 : 1) as GemTier;
+            const newGems: UserGem[] = Array.from({ length: safeTimes }, (_, idx) => ({
+              uid: `gem_${Date.now().toString(36)}_${idx}_${Math.random().toString(36).slice(2, 5)}`,
+              type: randomGemType(),
+              tier: gemTier,
+            }));
+            set({
+              resources: { ...resources, gemDust: resources.gemDust + dust },
+              gems: [...newGems, ...gems],
+              toast: `⚡ [보옥 광산 ${tier}단계 ×${safeTimes} 소탕!] ${GEM_TIER_NAME[gemTier]} 보옥 ${safeTimes}개 · 보옥가루 +${dust}`,
+            });
+          } else if (dungeonId === 'ancient_ruins') {
+            const rs = Math.round(14 * rm * safeTimes);
+            const ps = Math.round(3 * rm * safeTimes);
+            set({
+              resources: { ...resources, relicShards: resources.relicShards + rs, promoteStone: resources.promoteStone + ps },
+              toast: `⚡ [고대 유적 ${tier}단계 ×${safeTimes} 소탕!] 유물조각 +${rs} · 승급석 +${ps}`,
+            });
+          } else if (dungeonId === 'tactics_academy') {
+            const tp = (tier >= 9 ? 5 : tier >= 7 ? 4 : tier >= 5 ? 3 : tier >= 3 ? 2 : 1) * safeTimes;
+            const us = Math.round(4 * rm * safeTimes);
+            set({
+              resources: { ...resources, tacticsPoints: resources.tacticsPoints + tp, universalShards: resources.universalShards + us },
+              toast: `⚡ [병법 서원 ${tier}단계 ×${safeTimes} 소탕!] 병법P +${tp} · 만능조각 +${us}`,
+            });
+          }
+        },
+
         setActiveBattle: (b) => set({ activeBattle: b }),
 
         finishBattle: (finalState) => {
@@ -1771,11 +2027,14 @@ export const useGameStore = create<GameStore>()(
           } = get();
           const isSolo = (playMode ?? 'multi') === 'solo';
 
-          // 1) 4대 특수 던전 보상 (1~10단계 고배율 보상)
+          // 1) 4대 특수 던전 보상 (1~10단계 고배율 보상 + 소탕 해금 기록)
           if (battleMode === 'dungeon' && activeDungeon) {
             if (finalState.status !== 'victory') return set({ toast: '던전 공략 실패! 내실·보옥·신기를 강화해 재도전하세요.' });
             bumpDaily('win_battles', 1);
             const t = activeDungeon.tier;
+            const prevMaxMap = get().clearedDungeonMaxTier ?? { gold_convoy: 0, gem_mine: 0, ancient_ruins: 0, tactics_academy: 0 };
+            const nextMaxMap = { ...prevMaxMap, [activeDungeon.id]: Math.max(prevMaxMap[activeDungeon.id] ?? 0, t) };
+            set({ clearedDungeonMaxTier: nextMaxMap });
             const rm = t <= 5 ? t : 5 + (t - 5) * 2.2;
             if (activeDungeon.id === 'gold_convoy') {
               const g = Math.round(2500 * rm);
@@ -1804,6 +2063,45 @@ export const useGameStore = create<GameStore>()(
             return;
           }
 
+          // 1.4) 긴급 영토 방어전 (직접 요격)
+          if (battleMode === 'defense' && activeSiegeRegion) {
+            bumpDaily('pvp_duel', 1);
+            const regName = getRegionShortKr(activeSiegeRegion);
+            const attackerId = activePvpTarget?.id ?? '';
+            const attackerName = activePvpTarget?.nickname ?? '침공군';
+            const prevRecMap = get().soloVsRecord ?? {};
+            const prevRec = attackerId ? (prevRecMap[attackerId] ?? { wins: 0, losses: 0 }) : null;
+            if (finalState.status === 'victory') {
+              const msg = `🛡️ [긴급 방어 성공!] ${nickname}님이 ${attackerName}님의 [${regName}] 침공을 직접 격퇴했습니다!`;
+              set({
+                defenseWins: (get().defenseWins ?? 0) + 1,
+                ...(attackerId && prevRec ? { soloVsRecord: { ...prevRecMap, [attackerId]: { wins: prevRec.wins + 1, losses: prevRec.losses } } } : {}),
+                resources: {
+                  ...resources,
+                  gold: resources.gold + 2400,
+                  wood: resources.wood + 100,
+                  iron: resources.iron + 80,
+                  promoteStone: resources.promoteStone + 4,
+                },
+                soloFeed: [{ id: `sf_${Date.now()}_defw`, text: msg, clap: 1, jealous: 0 }, ...(soloFeed ?? [])].slice(0, 15),
+                toast: `[${regName} 방어 성공!] 금화 +2,400G · 목재 +100 · 철광 +80 · 승급석 +4`,
+              });
+            } else {
+              const nextOwners: Record<RegionId, string> = {
+                ...(soloRegionOwners ?? INITIAL_SOLO_REGION_OWNERS),
+                ...(attackerId ? { [activeSiegeRegion]: attackerId } : {}),
+              };
+              const msg = `🚨 [방어전 패배] ${attackerName}님에게 [${regName}] 영토를 빼앗겼습니다!`;
+              set({
+                soloRegionOwners: nextOwners,
+                ...(attackerId && prevRec ? { soloVsRecord: { ...prevRecMap, [attackerId]: { wins: prevRec.wins, losses: prevRec.losses + 1 } } } : {}),
+                soloFeed: [{ id: `sf_${Date.now()}_defl`, text: msg, clap: 0, jealous: 0 }, ...(soloFeed ?? [])].slice(0, 15),
+                toast: msg,
+              });
+            }
+            return;
+          }
+
           // 1.5) AI 솔로 8대 권역 직접 공성전 (땅따먹기)
           if (battleMode === 'siege' && activeSiegeRegion) {
             bumpDaily('pvp_duel', 1);
@@ -1823,8 +2121,12 @@ export const useGameStore = create<GameStore>()(
                 ownedCount >= 8
                   ? `👑 ${nickname}님이 ${targetName}님의 [${regName}]까지 함락해 8대 권역 천하통일(8/8)을 달성했습니다!`
                   : `${nickname}님이 ${targetName}님의 [${regName}]을(를) 함락하고 새 태수에 올랐습니다! (${ownedCount}/8)`;
+              const vsId = activePvpTarget?.id;
+              const prevVsMap = get().soloVsRecord ?? {};
+              const prevVs = vsId ? (prevVsMap[vsId] ?? { wins: 0, losses: 0 }) : null;
               set({
                 soloRegionOwners: nextOwners,
+                ...(vsId && prevVs ? { soloVsRecord: { ...prevVsMap, [vsId]: { wins: prevVs.wins + 1, losses: prevVs.losses } } } : {}),
                 soloAiGrowthTick: tick + 1,
                 soloAiOverrides: nextOverrides,
                 resources: {
@@ -1840,10 +2142,14 @@ export const useGameStore = create<GameStore>()(
                   { id: `sf_${Date.now()}_ai`, text: feedText, clap: 0, jealous: 0 },
                   ...(soloFeed ?? []),
                 ].slice(0, 15),
-                toast: `[${regName} 함락 성공!] 태수 등극(영지 생산 +30%) · 금화 +3,200G · 목재 +120 · 철광 +90`,
+                toast: `[${regName} 함락 성공!] 태수 등극(영지 생산 +30% · 공/체/방 +${TERRITORY_STAT_PCT_PER_REGION}%) · 금화 +3,200G · 목재 +120 · 철광 +90`,
               });
             } else {
+              const vsId = activePvpTarget?.id;
+              const prevVsMap = get().soloVsRecord ?? {};
+              const prevVs = vsId ? (prevVsMap[vsId] ?? { wins: 0, losses: 0 }) : null;
               set({
+                ...(vsId && prevVs ? { soloVsRecord: { ...prevVsMap, [vsId]: { wins: prevVs.wins, losses: prevVs.losses + 1 } } } : {}),
                 soloAiGrowthTick: tick + 1,
                 soloAiOverrides: nextOverrides,
                 toast: `${targetName}님의 [${regName}] 수비선을 뚫지 못했습니다. 전투력을 더 키워 재도전하세요!`,
@@ -1872,13 +2178,17 @@ export const useGameStore = create<GameStore>()(
                   const prevT = nextOverrides[activePvpTarget.id] ?? { pvpPointsDelta: 0, raidDamage: 0 };
                   nextOverrides[activePvpTarget.id] = { ...prevT, pvpPointsDelta: prevT.pvpPointsDelta - 12 };
                 }
-                const aiAfter = buildSoloAiProfiles(tick + 1, nextOverrides, soloAiCount ?? SOLO_AI_MAX_COUNT);
+                const aiAfter = buildSoloAiProfiles(tick + 1, nextOverrides, soloAiCount ?? SOLO_AI_MAX_COUNT, soloRegionOwners ?? INITIAL_SOLO_REGION_OWNERS);
                 const topAi = [...aiAfter].sort((a, b) => b.pvpPoints - a.pvpPoints)[0];
                 const isNewFirst = !topAi || nextPts > topAi.pvpPoints;
                 const msg = isNewFirst
                   ? `👑 ${nickname}님이 ${targetName}님을 꺾고 AI 리그 비무 1위(${nextPts}점)에 올랐습니다!`
                   : `${nickname}님이 AI 비무에서 ${targetName}님을 격파했습니다! (+${gainPts}점)`;
+                const vsId = activePvpTarget?.id;
+                const prevVsMap = get().soloVsRecord ?? {};
+                const prevVs = vsId ? (prevVsMap[vsId] ?? { wins: 0, losses: 0 }) : null;
                 set({
+                  ...(vsId && prevVs ? { soloVsRecord: { ...prevVsMap, [vsId]: { wins: prevVs.wins + 1, losses: prevVs.losses } } } : {}),
                   soloPvpPoints: nextPts,
                   soloPvpWins: curWins + 1,
                   soloAiGrowthTick: tick + 1,
@@ -1892,7 +2202,11 @@ export const useGameStore = create<GameStore>()(
                   toast: `AI 비무 승리! +${gainPts}점 (금화 +1,800, 만능 +3, 유물조각 +5)`,
                 });
               } else {
+                const vsId = activePvpTarget?.id;
+                const prevVsMap = get().soloVsRecord ?? {};
+                const prevVs = vsId ? (prevVsMap[vsId] ?? { wins: 0, losses: 0 }) : null;
                 set({
+                  ...(vsId && prevVs ? { soloVsRecord: { ...prevVsMap, [vsId]: { wins: prevVs.wins, losses: prevVs.losses + 1 } } } : {}),
                   soloPvpPoints: Math.max(800, curPts - 10),
                   soloPvpLosses: curLosses + 1,
                   soloAiGrowthTick: tick + 1,
@@ -2270,6 +2584,111 @@ export const useGameStore = create<GameStore>()(
             toast: '옵션 이식 완료!',
           });
           notifyPowerGain(before);
+        },
+
+        doRerollSubstat: (itemUid, subIdx) => {
+          const { items, resources, citadel } = get();
+          const targetItem = items.find((i) => i.uid === itemUid);
+          if (!targetItem) return;
+          const before = computeCurrentPower().total;
+          const res = rerollItemSubstat({ targetItem, substatIndex: subIdx, resources, forgeGoldBonus: citadel.forgeLv * 3 });
+          if (!res.ok) return set({ toast: res.error });
+          set({
+            items: items.map((i) => (i.uid === itemUid ? res.updatedTarget : i)),
+            resources: res.resources,
+            toast: `🎲 부옵션 재련 완료! (${res.rolled.tier === 'gold' ? '★황금 ' : ''}${res.rolled.stat} +${res.rolled.value})`,
+          });
+          notifyPowerGain(before);
+        },
+
+        doDismantleByMaxGrade: (maxGrade) => {
+          const { items, resources } = get();
+          const allowed: ItemGrade[] =
+            maxGrade === 'COMMON' ? ['COMMON'] :
+            maxGrade === 'RARE' ? ['COMMON', 'RARE'] :
+            ['COMMON', 'RARE', 'EPIC'];
+          const label = maxGrade === 'COMMON' ? '일반' : maxGrade === 'RARE' ? '희귀 이하' : '영웅 이하';
+          const targets = items.filter((i) => allowed.includes(i.grade) && !i.equippedGeneralUid && !i.isLocked && !i.substats.some((s) => s.tier === 'gold'));
+          if (targets.length === 0) return set({ toast: `분해할 미장착 ${label} 장비(황금옵션 제외)가 없습니다.` });
+          const res = dismantleItems(targets);
+          const dustGain = res.dismantledUids.length * 8;
+          set({
+            items: items.filter((i) => !res.dismantledUids.includes(i.uid)),
+            resources: {
+              ...resources,
+              enhanceStone: resources.enhanceStone + res.enhanceStoneGained,
+              reforgeStone: resources.reforgeStone + res.reforgeStoneGained,
+              gemDust: resources.gemDust + dustGain,
+            },
+            toast: `${label} ${res.dismantledUids.length}개 분해 (+강화석 ${res.enhanceStoneGained}, 재련석 +${res.reforgeStoneGained}, 보옥가루 +${dustGain})`,
+          });
+        },
+
+        doUpgradeExclusiveRelic: (generalUid) => {
+          const { generals, resources } = get();
+          const target = generals.find((g) => g.uid === generalUid);
+          if (!target) return;
+          const curLv = target.exclusiveLv ?? 0;
+          if (curLv >= EXCLUSIVE_RELIC_MAX_LV) return set({ toast: '이미 전용 신물 최고 단계(Lv.5)입니다.' });
+          const cost = getExclusiveUpgradeCost(curLv);
+          if (resources.gold < cost.gold || resources.wood < cost.wood || resources.iron < cost.iron) {
+            return set({ toast: `재료 부족 (금화 ${cost.gold.toLocaleString()}G · 목재 ${cost.wood} · 철광 ${cost.iron})` });
+          }
+          const before = computeCurrentPower().total;
+          const nextLv = curLv + 1;
+          const m = GENERAL_MAP[target.masterId];
+          const relicName = m ? getExclusiveRelicName(m) : '전용 신물';
+          set({
+            generals: generals.map((g) => (g.uid === generalUid ? { ...g, exclusiveLv: nextLv } : g)),
+            resources: {
+              ...resources,
+              gold: resources.gold - cost.gold,
+              wood: resources.wood - cost.wood,
+              iron: resources.iron - cost.iron,
+            },
+            toast: `✨ ${m?.name ?? ''} 전용 신물 [${relicName}] Lv.${nextLv} ${curLv === 0 ? '제작' : '강화'} 완료!`,
+          });
+          notifyPowerGain(before);
+          void get().syncMyProfileToServer();
+        },
+
+        claimAchievement: (achievementId) => {
+          const s = get();
+          const claimed = s.claimedAchievementIds ?? [];
+          if (claimed.includes(achievementId)) return;
+          const def = ACHIEVEMENT_MAP[achievementId];
+          if (!def) return;
+          const ctx = {
+            generals: s.generals,
+            towerFloor: s.towerFloor,
+            soloOwnedCount: countSoloOwned(s.soloRegionOwners),
+            totalPvpWins: (s.pvpWins ?? 0) + (s.soloPvpWins ?? 0),
+            defenseWins: s.defenseWins ?? 0,
+          };
+          if (!def.check(ctx)) return set({ toast: '아직 업적 달성 조건을 만족하지 못했습니다.' });
+          const before = computeCurrentPower().total;
+          set({
+            claimedAchievementIds: [...claimed, achievementId],
+            equippedTitleId: s.equippedTitleId ?? achievementId,
+            resources: {
+              ...s.resources,
+              gold: s.resources.gold + def.reward.gold,
+              promoteStone: s.resources.promoteStone + def.reward.promoteStone,
+              universalShards: s.resources.universalShards + def.reward.universalShards,
+            },
+            toast: `🏆 업적 [${def.name}] 달성! 칭호 <${def.title}> 해금 · ${def.buffDesc} 영구 적용!`,
+          });
+          notifyPowerGain(before);
+        },
+
+        equipTitle: (achievementId) => {
+          const claimed = get().claimedAchievementIds ?? [];
+          if (achievementId && !claimed.includes(achievementId)) return;
+          const name = achievementId ? ACHIEVEMENT_MAP[achievementId]?.title : null;
+          set({
+            equippedTitleId: achievementId,
+            toast: name ? `칭호 [${name}] 장착 완료!` : '칭호를 해제했습니다.',
+          });
         },
 
         doDismantleAllCommon: () => {

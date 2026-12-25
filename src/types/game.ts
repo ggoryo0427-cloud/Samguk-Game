@@ -124,6 +124,9 @@ export interface UserGeneral {
   shards: number;
   srBranchId?: string;
   urBranchId?: string;
+  lrBranchId?: string;
+  mrBranchId?: string;
+  exclusiveLv?: number;
   dispatchedNodeId?: string;
   equippedItems: Partial<Record<ItemSlot, string>>;
 }
@@ -195,6 +198,8 @@ export interface RemoteDeckUnit {
   step: StepLevel;
   srBranchId?: string;
   urBranchId?: string;
+  lrBranchId?: string;
+  mrBranchId?: string;
 }
 
 // ── v8 5대 전투력 파이프라인 타입
@@ -229,6 +234,17 @@ export interface RegionTerritoryState {
   slots: (TerritorySlot | null)[];
   specialtyLv: number;
   stewardGeneralUid?: string;
+  defenseLv?: number; // 성벽·화살탑 방어 시설 Lv.0~5
+}
+
+export interface PendingInvasion {
+  id: string;
+  regionId: RegionId;
+  attackerId: string;
+  attackerName: string;
+  attackerPower: number;
+  createdAt: number;
+  expiresAt: number;
 }
 
 export type TerritoriesMap = Record<RegionId, RegionTerritoryState>;

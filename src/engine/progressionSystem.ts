@@ -230,10 +230,17 @@ export function computeBestPartyAndPositions(params: {
   const basePower = (g: UserGeneral) => {
     const m = generalMap[g.masterId];
     const mult = GRADE_SCORE[g.grade] * STEP_SCORE[g.step];
-    return (m.baseStats.hp * 0.25 + m.baseStats.atk * 3.2 + m.baseStats.def * 2.2 + m.baseStats.spd * 1.8) * mult;
+    const exMult = 1 + (g.exclusiveLv ?? 0) * 0.04;
+    const brCount =
+      (g.srBranchId ? 1 : 0) +
+      (g.urBranchId ? 1 : 0) +
+      (g.lrBranchId ? 1 : 0) +
+      (g.mrBranchId ? 1 : 0);
+    const brMult = 1 + brCount * 0.03;
+    return (m.baseStats.hp * 0.25 + m.baseStats.atk * 3.2 + m.baseStats.def * 2.2 + m.baseStats.spd * 1.8) * mult * exMult * brMult;
   };
 
-  // 상위 후보 14명을 추린 뒤, 태그 시너지 + 역할 밸런스(수호/지원)까지 합산해 최강 5인 조합 탐색
+  // 상위 후보 14명을 추린 뒤, 비율(%) 기반 태그 시너지 + 역할 밸런스(수호/지원/딜러)까지 반영해 최강 5인 조합 탐색
   const pool = [...available].sort((a, b) => basePower(b) - basePower(a)).slice(0, 14);
   const scoreMap = new Map(pool.map((g) => [g.uid, basePower(g)]));
 
@@ -247,7 +254,7 @@ export function computeBestPartyAndPositions(params: {
         for (let d = c + 1; d < n - 1; d++) {
           for (let e = d + 1; e < n; e++) {
             const combo = [pool[a], pool[b], pool[c], pool[d], pool[e]];
-            let sc =
+            const rawSum =
               (scoreMap.get(combo[0].uid) ?? 0) +
               (scoreMap.get(combo[1].uid) ?? 0) +
               (scoreMap.get(combo[2].uid) ?? 0) +
@@ -256,14 +263,20 @@ export function computeBestPartyAndPositions(params: {
 
             const masters = combo.map((g) => generalMap[g.masterId]);
             const syns = evaluatePartySynergies(masters);
+            let synergyBonusPct = 0;
             for (const s of syns) {
-              if (s.tier === 3) sc += 520;
-              else if (s.tier === 2) sc += 220;
+              if (s.tier === 3) synergyBonusPct += 0.16;
+              else if (s.tier === 2) synergyBonusPct += 0.07;
             }
             const hasTank = masters.some((m) => m.role === '수호');
             const hasSupport = masters.some((m) => m.role === '지원');
-            if (hasTank) sc += 260;
-            if (hasSupport) sc += 180;
+            const dpsCount = masters.filter((m) => m.role === '맹장' || m.role === '기습' || m.role === '책사').length;
+            let roleBonusPct = 0;
+            if (hasTank) roleBonusPct += 0.08;
+            if (hasSupport) roleBonusPct += 0.06;
+            if (dpsCount >= 2) roleBonusPct += 0.04;
+
+            const sc = rawSum * (1 + synergyBonusPct + roleBonusPct);
 
             if (sc > bestScore) {
               bestScore = sc;

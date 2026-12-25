@@ -26,9 +26,21 @@ import {
   GENERAL_PROMOTE_COSTS,
   ITEM_GRADES,
   ITEM_PROMOTE_COSTS,
+  LR_TRANSCEND_BRANCHES,
+  MR_TRANSCEND_BRANCHES,
   STEP_COSTS,
   TAVERN_COST,
 } from './engine/upgradeSystem';
+import {
+  EXCLUSIVE_RELIC_MAX_LV,
+  getExclusiveRelicEffect,
+  getExclusiveUpgradeCost,
+} from './engine/exclusiveSystem';
+import {
+  ACHIEVEMENT_MAP,
+  ACHIEVEMENTS,
+  countSoloOwned,
+} from './engine/achievementSystem';
 import {
   CITADEL_MAX_LV,
   CITADEL_META,
@@ -69,7 +81,7 @@ import {
   TERRITORY_SPECIALTY_MAX_LV,
 } from './engine/territorySystem';
 import { computeTodoSummary } from './engine/todoSystem';
-import { buildSoloAiProfiles, buildSoloAiRaidEntries, getDungeonEnemyStatScale, getTowerEnemyStatScale, INITIAL_SOLO_REGION_OWNERS, reconcileSoloRegionOwners, SOLO_AI_LIVE_INTERVAL_MS, SOLO_AI_MAX_COUNT, SOLO_AI_MIN_COUNT } from './engine/aiLeague';
+import { buildSoloAiProfiles, buildSoloAiRaidEntries, getDungeonEnemyStatScale, getRegionShortKr, getTowerEnemyStatScale, INITIAL_SOLO_REGION_OWNERS, reconcileSoloRegionOwners, SOLO_AI_LIVE_INTERVAL_MS, SOLO_AI_MAX_COUNT, SOLO_AI_MIN_COUNT, TERRITORY_STAT_PCT_PER_REGION } from './engine/aiLeague';
 import { loginWithNicknamePin, subscribeActivityFeed } from './lib/multiplayer';
 import { GeneralPortrait } from './components/GeneralPortrait';
 import { ItemIcon } from './components/ItemIcon';
@@ -125,10 +137,12 @@ export default function App() {
   const [swapSlotIdx, setSwapSlotIdx] = useState<number | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
   const [todoOpen, setTodoOpen] = useState(false);
+  const [achOpen, setAchOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [resetConfirmStep, setResetConfirmStep] = useState(false);
   const [aiMonitorOpen, setAiMonitorOpen] = useState(true);
-  const [powerModalTarget, setPowerModalTarget] = useState<{ nickname: string; breakdown: PowerBreakdown } | null>(null);
+  const [invasionTick, setInvasionTick] = useState(() => Date.now());
+  const [powerModalTarget, setPowerModalTarget] = useState<{ nickname: string; breakdown: PowerBreakdown; profile?: RemotePlayerProfile } | null>(null);
 
   const [mapSubView, setMapSubView] = useState<'world' | 'territory' | 'dungeons'>('world');
   const [selectedTerritoryRegion, setSelectedTerritoryRegion] = useState<RegionId>('chibi_heat');
@@ -202,7 +216,22 @@ export default function App() {
       const retryTimer = setTimeout(() => store.startNodeBattle(), 1500);
       return () => clearTimeout(retryTimer);
     }
-  }, [store.activeTab, store.activeBattle, autoPlay, speedMs, store.autoFarm, store.battleMode, store.gamePaused, store.bossKeyMode]);
+    if (store.activeBattle.status === 'victory' && store.battleMode === 'tower' && store.autoTower) {
+      const nextFloorTimer = setTimeout(() => store.startTowerBattle(), 1100);
+      return () => clearTimeout(nextFloorTimer);
+    }
+  }, [store.activeTab, store.activeBattle, autoPlay, speedMs, store.autoFarm, store.autoTower, store.battleMode, store.gamePaused, store.bossKeyMode]);
+
+  useEffect(() => {
+    if (!store.pendingInvasion || store.gamePaused) return;
+    const t = setInterval(() => {
+      setInvasionTick(Date.now());
+      if (store.pendingInvasion && Date.now() >= store.pendingInvasion.expiresAt) {
+        store.autoResolveInvasion();
+      }
+    }, 1000);
+    return () => clearInterval(t);
+  }, [store.pendingInvasion, store.gamePaused]);
 
   const handleLoginSubmit = async () => {
     const res = await loginWithNicknamePin(loginName, loginPin);
@@ -232,6 +261,21 @@ export default function App() {
 
   const powerBreakdown = store.getPowerBreakdown();
   const officeMeta = getOfficeMeta(store.officeRank);
+  const achievementCtx = useMemo(
+    () => ({
+      generals: store.generals,
+      towerFloor: store.towerFloor,
+      soloOwnedCount: countSoloOwned(store.soloRegionOwners),
+      totalPvpWins: (store.pvpWins ?? 0) + (store.soloPvpWins ?? 0),
+      defenseWins: store.defenseWins ?? 0,
+    }),
+    [store.generals, store.towerFloor, store.soloRegionOwners, store.pvpWins, store.soloPvpWins, store.defenseWins]
+  );
+  const claimableAchCount = useMemo(
+    () => ACHIEVEMENTS.filter((a) => !(store.claimedAchievementIds ?? []).includes(a.id) && a.check(achievementCtx)).length,
+    [store.claimedAchievementIds, achievementCtx]
+  );
+  const equippedTitleMeta = store.equippedTitleId ? ACHIEVEMENT_MAP[store.equippedTitleId] : undefined;
   const nextOfficeMeta = store.officeRank < OFFICE_RANKS.length - 1 ? OFFICE_RANKS[store.officeRank + 1] : null;
   const pendingMint = getPendingMintGold(store.citadel);
 
@@ -270,19 +314,19 @@ export default function App() {
 
   const activeSoloAiCount = Math.max(SOLO_AI_MIN_COUNT, Math.min(SOLO_AI_MAX_COUNT, store.soloAiCount ?? SOLO_AI_MAX_COUNT));
 
+  const soloOwners = useMemo(
+    () => reconcileSoloRegionOwners(activeSoloAiCount, store.soloRegionOwners ?? INITIAL_SOLO_REGION_OWNERS),
+    [activeSoloAiCount, store.soloRegionOwners]
+  );
+
   const soloAiProfiles = useMemo(
-    () => buildSoloAiProfiles(store.soloAiGrowthTick ?? 0, store.soloAiOverrides ?? {}, activeSoloAiCount),
-    [store.soloAiGrowthTick, store.soloAiOverrides, activeSoloAiCount]
+    () => buildSoloAiProfiles(store.soloAiGrowthTick ?? 0, store.soloAiOverrides ?? {}, activeSoloAiCount, soloOwners),
+    [store.soloAiGrowthTick, store.soloAiOverrides, activeSoloAiCount, soloOwners]
   );
 
   const soloAiRaidEntries = useMemo(
     () => buildSoloAiRaidEntries(store.soloAiGrowthTick ?? 0, store.soloAiOverrides ?? {}, activeSoloAiCount),
     [store.soloAiGrowthTick, store.soloAiOverrides, activeSoloAiCount]
-  );
-
-  const soloOwners = useMemo(
-    () => reconcileSoloRegionOwners(activeSoloAiCount, store.soloRegionOwners ?? INITIAL_SOLO_REGION_OWNERS),
-    [activeSoloAiCount, store.soloRegionOwners]
   );
 
 
@@ -584,6 +628,18 @@ export default function App() {
             )}
           </button>
           <button
+            onClick={() => setAchOpen(true)}
+            className="flex items-center gap-1 px-2.5 py-0.5 rounded bg-purple-950/80 border border-purple-500/70 text-purple-100 hover:bg-purple-900 cursor-pointer font-black"
+          >
+            <Award className="w-3.5 h-3.5 text-yellow-300" />
+            <span>업적·칭호</span>
+            {claimableAchCount > 0 && (
+              <span className="min-w-[18px] h-[16px] px-1 rounded-full bg-amber-500 text-black text-[10px] font-black inline-flex items-center justify-center">
+                {claimableAchCount}
+              </span>
+            )}
+          </button>
+          <button
             onClick={() => setGuideOpen(true)}
             className="flex items-center gap-1 px-2.5 py-0.5 rounded bg-amber-950/70 border border-amber-500/60 text-amber-200 hover:bg-amber-900 cursor-pointer font-bold"
           >
@@ -624,6 +680,36 @@ export default function App() {
         </div>
       </div>
 
+      {/* 긴급 영토 침공 방어전 배너 */}
+      {isSoloMode && store.pendingInvasion && (
+        <div className="bg-gradient-to-r from-rose-950 via-red-950 to-amber-950 border-b-2 border-rose-500 px-4 py-2.5 text-xs shadow-lg">
+          <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-rose-100 font-black">
+              <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0 animate-pulse" />
+              <span>
+                🚨 [긴급 영토 피습!] <strong className="text-amber-300">{store.pendingInvasion.attackerName}</strong>({store.pendingInvasion.attackerPower.toLocaleString()})님이 내{' '}
+                <strong className="text-yellow-300">[{getRegionShortKr(store.pendingInvasion.regionId)}]</strong>을(를) 침공했습니다! (남은 시간{' '}
+                {Math.max(0, Math.ceil((store.pendingInvasion.expiresAt - invasionTick) / 1000))}초)
+              </span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                onClick={store.startDefenseBattle}
+                className="px-3.5 py-1.5 rounded-md bg-rose-600 hover:bg-rose-500 border border-amber-300 text-white text-xs font-black flex items-center gap-1 cursor-pointer"
+              >
+                <Swords className="w-3.5 h-3.5" /> 긴급 방어 출진
+              </button>
+              <button
+                onClick={store.autoResolveInvasion}
+                className="px-2.5 py-1.5 rounded-md bg-[#231d17] hover:bg-[#32291f] border border-[#4a3b2c] text-[#e8dcc4] text-xs font-bold cursor-pointer"
+              >
+                자동 방어
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* 일시정지 상태 배너 */}
       {store.gamePaused && (
         <div className="bg-sky-950/90 border-b border-sky-400/70 px-4 py-2 text-xs">
@@ -655,6 +741,14 @@ export default function App() {
                 <span className={`text-[11px] px-2 py-0.5 rounded border font-black ${officeMeta.badgeColor}`}>
                   {officeMeta.title}
                 </span>
+                {equippedTitleMeta && (
+                  <button
+                    onClick={() => setAchOpen(true)}
+                    className={`text-[11px] px-2 py-0.5 rounded border font-black cursor-pointer ${equippedTitleMeta.titleColor}`}
+                  >
+                    🏅 {equippedTitleMeta.title}
+                  </button>
+                )}
                 <button
                   onClick={() => setPowerModalTarget({ nickname: store.nickname, breakdown: powerBreakdown })}
                   className="text-xs px-2.5 py-0.5 rounded bg-[#2a1f16] hover:bg-[#3a2a1c] border border-[#facc15]/80 text-amber-300 font-black flex items-center gap-1 cursor-pointer"
@@ -733,7 +827,7 @@ export default function App() {
                       if (row.isMe) {
                         setPowerModalTarget({ nickname: store.nickname, breakdown: powerBreakdown });
                       } else if (row.profile?.powerBreakdown) {
-                        setPowerModalTarget({ nickname: row.profile.nickname, breakdown: row.profile.powerBreakdown });
+                        setPowerModalTarget({ nickname: row.profile.nickname, breakdown: row.profile.powerBreakdown, profile: row.profile });
                       }
                     }}
                     className={`shrink-0 px-2 py-1 rounded-md border text-[11px] flex items-center gap-1.5 cursor-pointer transition ${
@@ -1024,8 +1118,8 @@ export default function App() {
                         })}
                       </div>
 
-                      {/* 지역 특화 건물 & 영지 내정관 */}
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {/* 지역 특화 건물 & 영지 방어 시설(화살탑) & 영지 내정관 */}
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                         <div className={`p-3.5 rounded-xl border space-y-2 ${unlocked.specialtyUnlocked ? 'bg-purple-950/20 border-purple-500/60' : 'bg-black/40 border-stone-800 opacity-70'}`}>
                           <div className="flex items-center justify-between">
                             <span className="text-sm font-black text-purple-300">★ 지역 특화: {spMeta.name}</span>
@@ -1043,6 +1137,35 @@ export default function App() {
                               ? '최대 레벨'
                               : `특화 증축 (${spCost.gold.toLocaleString()}G · 목${spCost.wood} · 철${spCost.iron})`}
                           </button>
+                        </div>
+
+                        <div className="p-3.5 rounded-xl bg-rose-950/20 border border-rose-500/50 space-y-2">
+                          {(() => {
+                            const defLv = t.defenseLv ?? 0;
+                            const nextDefLv = defLv + 1;
+                            const defCost = { gold: 1600 * nextDefLv, wood: 90 * nextDefLv, iron: 80 * nextDefLv };
+                            return (
+                              <>
+                                <div className="flex items-center justify-between">
+                                  <span className="text-sm font-black text-rose-300">🏰 방어 시설 · 화살탑</span>
+                                  <span className="text-xs font-bold text-rose-200">Lv.{defLv}/5</span>
+                                </div>
+                                <p className="text-xs text-[#e8dcc4]">
+                                  긴급 방어전 시 적 전체 선제 포격 <strong className="text-amber-300">-{defLv * 6}%</strong> · 아군 보호막 <strong className="text-sky-300">+{defLv * 6}%</strong>
+                                  {stewardInfo.generalName ? ' (+수비대장 보호막 +8%)' : ' (내정관 임명 시 수비대장 +8%)'}
+                                </p>
+                                <button
+                                  disabled={defLv >= 5}
+                                  onClick={() => store.upgradeRegionDefense(r.id)}
+                                  className="w-full py-2 rounded-lg bg-rose-800 hover:bg-rose-700 disabled:bg-stone-800 disabled:text-stone-500 text-white text-xs font-black cursor-pointer"
+                                >
+                                  {defLv >= 5
+                                    ? '화살탑 최대 레벨 (Lv.5)'
+                                    : `화살탑 Lv.${nextDefLv} 증축 (${defCost.gold.toLocaleString()}G · 목${defCost.wood} · 철${defCost.iron})`}
+                                </button>
+                              </>
+                            );
+                          })()}
                         </div>
 
                         <div className="p-3.5 rounded-xl bg-[#0e0c0a] border border-[#3a2e22] space-y-2">
@@ -1129,12 +1252,22 @@ export default function App() {
                             보상: {d.rewardLabel} (×{dungeonTier})
                           </div>
                         </div>
-                        <button
-                          onClick={() => store.startDungeonBattle(d.id, dungeonTier)}
-                          className="w-full py-2 rounded-lg bg-[#991b1b] hover:bg-rose-700 text-white text-xs font-black cursor-pointer border border-[#d4af37]/60"
-                        >
-                          {dungeonTier}단계 입장하기
-                        </button>
+                        <div className="flex gap-1.5">
+                          <button
+                            onClick={() => store.startDungeonBattle(d.id, dungeonTier)}
+                            className="flex-1 py-2 rounded-lg bg-[#991b1b] hover:bg-rose-700 text-white text-xs font-black cursor-pointer border border-[#d4af37]/60"
+                          >
+                            {dungeonTier}단계 입장
+                          </button>
+                          <button
+                            disabled={dungeonTier > ((store.clearedDungeonMaxTier ?? {})[d.id] ?? 0)}
+                            onClick={() => store.sweepDungeon(d.id, dungeonTier, 5)}
+                            className="px-2.5 py-2 rounded-lg bg-amber-700 hover:bg-amber-600 disabled:bg-stone-800 disabled:text-stone-500 text-white text-[11px] font-black cursor-pointer"
+                            title="1회 클리어 시 5회 즉시 소탕 해금"
+                          >
+                            ⚡ 5회 소탕
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -1151,12 +1284,25 @@ export default function App() {
                       돌파 보상: 금화 +{(2200 + store.towerFloor * 380).toLocaleString()}G · 유물 조각 +{8 + store.towerFloor * 2} · 만능조각 +{store.towerFloor % 5 === 0 ? 15 : 5} · 병법P +{store.towerFloor % 2 === 1 ? 1 : 2}
                     </p>
                   </div>
-                  <button
-                    onClick={store.startTowerBattle}
-                    className="px-6 py-3 rounded-xl bg-purple-700 hover:bg-purple-600 text-white font-black text-sm cursor-pointer border border-purple-400"
-                  >
-                    {store.towerFloor}층 도전하기
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={store.toggleAutoTower}
+                      className={`px-3.5 py-3 rounded-xl border text-xs font-black cursor-pointer ${
+                        store.autoTower
+                          ? 'bg-emerald-800 border-emerald-400 text-white'
+                          : 'bg-[#1a1612] border-purple-500/50 text-purple-200'
+                      }`}
+                    >
+                      <Repeat className="w-3.5 h-3.5 inline mr-1" />
+                      자동 연속 등반 {store.autoTower ? 'ON' : 'OFF'}
+                    </button>
+                    <button
+                      onClick={store.startTowerBattle}
+                      className="px-6 py-3 rounded-xl bg-purple-700 hover:bg-purple-600 text-white font-black text-sm cursor-pointer border border-purple-400"
+                    >
+                      {store.towerFloor}층 도전하기
+                    </button>
+                  </div>
                 </div>
               </div>
             ) : (
@@ -1474,6 +1620,16 @@ export default function App() {
                         <RefreshCw className="w-3.5 h-3.5" /> 공성 재도전
                       </button>
                     )}
+                    {store.battleMode === 'tower' && (
+                      <button
+                        onClick={store.toggleAutoTower}
+                        className={`px-3 py-1 rounded text-xs font-bold cursor-pointer border ${
+                          store.autoTower ? 'bg-emerald-800 border-emerald-400 text-white' : 'bg-[#231d17] border-[#4a3b2c] text-[#e8dcc4]'
+                        }`}
+                      >
+                        연속 등반 {store.autoTower ? 'ON' : 'OFF'}
+                      </button>
+                    )}
                     {store.activeBattle.status === 'victory' && store.battleMode === 'tower' && (
                       <button onClick={store.startTowerBattle} className="px-3 py-1 rounded bg-purple-700 text-white text-xs font-bold cursor-pointer">
                         다음 {store.towerFloor}층 도전
@@ -1540,6 +1696,66 @@ export default function App() {
                     </div>
                   ))}
                 </div>
+
+                {/* 전투 결과 리포트 (딜량 · 탱킹 · 힐량 그래프 + MVP) */}
+                {store.activeBattle.status !== 'ongoing' && (() => {
+                  const allyList = store.activeBattle!.units.filter((u) => u.team === 'ally');
+                  const maxDmg = Math.max(1, ...allyList.map((u) => u.damageDealt ?? 0));
+                  const maxTaken = Math.max(1, ...allyList.map((u) => u.damageTaken ?? 0));
+                  const maxHeal = Math.max(1, ...allyList.map((u) => u.healingDone ?? 0));
+                  const mvpUnit = [...allyList].sort(
+                    (a, b) =>
+                      ((b.damageDealt ?? 0) + (b.healingDone ?? 0) * 1.15 + (b.damageTaken ?? 0) * 0.45) -
+                      ((a.damageDealt ?? 0) + (a.healingDone ?? 0) * 1.15 + (a.damageTaken ?? 0) * 0.45)
+                  )[0];
+                  return (
+                    <div className="bg-[#141210] border border-[#4a3b2c] rounded-xl p-4 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-sm font-black text-[#facc15] flex items-center gap-1.5">
+                          <BarChart3 className="w-4 h-4" /> 전투 결과 리포트 (딜량 · 탱킹 · 힐량)
+                        </h3>
+                        {mvpUnit && (
+                          <span className="text-xs px-2 py-0.5 rounded bg-amber-950 border border-amber-400 text-amber-300 font-black">
+                            👑 MVP: {mvpUnit.name}
+                          </span>
+                        )}
+                      </div>
+                      <div className="space-y-2">
+                        {allyList.map((u) => {
+                          const dd = u.damageDealt ?? 0;
+                          const dt = u.damageTaken ?? 0;
+                          const hd = u.healingDone ?? 0;
+                          const isMvp = mvpUnit?.uid === u.uid;
+                          return (
+                            <div key={u.uid} className={`p-2 rounded-lg border text-xs ${isMvp ? 'bg-amber-950/25 border-amber-500/60' : 'bg-[#0e0c0a] border-[#2f261e]'}`}>
+                              <div className="flex items-center justify-between mb-1">
+                                <span className="font-black text-[#f3e5c8]">
+                                  {isMvp ? '👑 ' : ''}{u.name} <span className="text-[10px] text-[#a89880]">({u.master.role})</span>
+                                </span>
+                                <div className="flex gap-3 text-[11px] font-bold">
+                                  <span className="text-rose-300">⚔️ 딜 {dd.toLocaleString()}</span>
+                                  <span className="text-sky-300">🛡️ 탱 {dt.toLocaleString()}</span>
+                                  <span className="text-emerald-300">💚 힐 {hd.toLocaleString()}</span>
+                                </div>
+                              </div>
+                              <div className="grid grid-cols-3 gap-2">
+                                <div className="h-1.5 bg-stone-800 rounded-full overflow-hidden">
+                                  <div className="h-full bg-rose-500" style={{ width: `${Math.round((dd / maxDmg) * 100)}%` }} />
+                                </div>
+                                <div className="h-1.5 bg-stone-800 rounded-full overflow-hidden">
+                                  <div className="h-full bg-sky-500" style={{ width: `${Math.round((dt / maxTaken) * 100)}%` }} />
+                                </div>
+                                <div className="h-1.5 bg-stone-800 rounded-full overflow-hidden">
+                                  <div className="h-full bg-emerald-500" style={{ width: `${Math.round((hd / maxHeal) * 100)}%` }} />
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {store.lastDrop && (
                   <div className="bg-[#1b1610] border-2 border-[#d4af37] rounded-xl p-4 space-y-2.5">
@@ -2124,6 +2340,20 @@ export default function App() {
                                 <span className={`text-[11px] px-2 py-0.5 rounded border font-bold ${GRADE_STYLE[selectedGen.grade]}`}>{GENERAL_GRADE_LABEL[selectedGen.grade] ?? selectedGen.grade} · {selectedGen.step}단계</span>
                                 <h2 className="text-lg font-black mt-0.5">{m.name} <span className="text-xs text-[#a89880]">({m.role})</span></h2>
                                 <p className="text-xs text-[#d4af37]">비기: {m.skill.name}</p>
+                                {(selectedGen.lrBranchId || selectedGen.mrBranchId) && (
+                                  <div className="flex flex-wrap gap-1 mt-1">
+                                    {selectedGen.lrBranchId && (
+                                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-400/70 text-cyan-200 font-bold">
+                                        LR: {LR_TRANSCEND_BRANCHES.find((b) => b.id === selectedGen.lrBranchId)?.name ?? selectedGen.lrBranchId}
+                                      </span>
+                                    )}
+                                    {selectedGen.mrBranchId && (
+                                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 border border-yellow-300/80 text-yellow-200 font-bold">
+                                        MR: {MR_TRANSCEND_BRANCHES.find((b) => b.id === selectedGen.mrBranchId)?.name ?? selectedGen.mrBranchId}
+                                      </span>
+                                    )}
+                                  </div>
+                                )}
                               </div>
                             </div>
                             <div className="flex gap-2">
@@ -2137,7 +2367,7 @@ export default function App() {
                               ) : promCost ? (
                                 <button
                                   onClick={() => {
-                                    if (nextGrade === 'SR' || nextGrade === 'UR') setBranchModalUid(selectedGen.uid);
+                                    if (nextGrade === 'SR' || nextGrade === 'UR' || nextGrade === 'LR' || nextGrade === 'MR') setBranchModalUid(selectedGen.uid);
                                     else store.doPromoteGeneral(selectedGen.uid);
                                   }}
                                   className="flex-1 py-2 rounded bg-[#991b1b] text-white text-xs font-bold cursor-pointer"
@@ -2152,6 +2382,34 @@ export default function App() {
                                 <span className="flex-1 py-2 text-center text-xs text-yellow-300 font-black">신화(MR) 완성</span>
                               )}
                             </div>
+                            {/* 장수 전용 신물 제작 · 강화 */}
+                            {(() => {
+                              const exLv = selectedGen.exclusiveLv ?? 0;
+                              const exMeta = getExclusiveRelicEffect(m, Math.max(1, exLv));
+                              const exCost = getExclusiveUpgradeCost(exLv);
+                              return (
+                                <div className="p-2.5 rounded-lg bg-amber-950/20 border border-amber-500/50 space-y-1.5 text-xs">
+                                  <div className="flex items-center justify-between">
+                                    <span className="font-black text-amber-300">✨ 전용 신물 · {exMeta.name}</span>
+                                    <span className="text-[11px] font-bold text-amber-200">{exLv > 0 ? `Lv.${exLv}/${EXCLUSIVE_RELIC_MAX_LV}` : '미제작'}</span>
+                                  </div>
+                                  <p className="text-[11px] text-[#e8dcc4]">
+                                    {exLv > 0
+                                      ? `비기 배율 +${exMeta.skillMultPct}% · 비기 후 분노 +${exMeta.furyRefund} · ${exMeta.roleBonusLabel}`
+                                      : `제작 시 비기 배율 +12% · 분노 환급 +5 · ${exMeta.roleBonusLabel}`}
+                                  </p>
+                                  <button
+                                    disabled={exLv >= EXCLUSIVE_RELIC_MAX_LV}
+                                    onClick={() => store.doUpgradeExclusiveRelic(selectedGen.uid)}
+                                    className="w-full py-1.5 rounded bg-amber-700 hover:bg-amber-600 disabled:bg-stone-800 disabled:text-stone-500 text-white text-[11px] font-black cursor-pointer"
+                                  >
+                                    {exLv >= EXCLUSIVE_RELIC_MAX_LV
+                                      ? '전용 신물 최고 단계 완성 (Lv.5)'
+                                      : `${exLv === 0 ? '신물 제작' : `Lv.${exLv + 1} 강화`} (${exCost.gold.toLocaleString()}G · 목${exCost.wood} · 철${exCost.iron})`}
+                                  </button>
+                                </div>
+                              );
+                            })()}
                             <div className="grid grid-cols-2 gap-2 text-xs">
                               {(['weapon', 'armor', 'horse', 'treasure'] as const).map((slot) => {
                                 const iUid = selectedGen.equippedItems[slot];
@@ -2202,7 +2460,9 @@ export default function App() {
                   </div>
                   <div className="flex gap-1.5">
                     <button onClick={store.autoEquipParty} className="px-3 py-1 rounded bg-amber-700 text-white text-xs font-bold cursor-pointer">⚡ 최적 장비 자동 장착</button>
-                    <button onClick={store.doDismantleAllCommon} className="px-3 py-1 rounded bg-[#231d17] border border-[#4a3b2c] text-xs font-bold cursor-pointer">분해 (+보옥가루)</button>
+                    <button onClick={() => store.doDismantleByMaxGrade('COMMON')} className="px-2 py-1 rounded bg-[#231d17] border border-[#4a3b2c] text-[11px] font-bold cursor-pointer">일반 분해</button>
+                    <button onClick={() => store.doDismantleByMaxGrade('RARE')} className="px-2 py-1 rounded bg-[#231d17] border border-sky-700/70 text-sky-200 text-[11px] font-bold cursor-pointer">희귀↓ 분해</button>
+                    <button onClick={() => store.doDismantleByMaxGrade('EPIC')} className="px-2 py-1 rounded bg-[#231d17] border border-purple-700/70 text-purple-200 text-[11px] font-bold cursor-pointer">영웅↓ 분해</button>
                   </div>
                 </div>
 
@@ -2280,6 +2540,26 @@ export default function App() {
                                 );
                               })}
                             </div>
+                            {selectedItem.substats.length > 0 && (
+                              <div className="p-2.5 rounded-lg bg-[#0e0c0a] border border-[#2f261e] space-y-1.5">
+                                <p className="text-xs font-bold text-amber-300">🎲 부옵션 재련 · 리롤 (재련석 2 + 1,500G)</p>
+                                <div className="space-y-1">
+                                  {selectedItem.substats.map((sub, sIdx) => (
+                                    <div key={sIdx} className="flex items-center justify-between gap-2 px-2 py-1 rounded bg-[#181410] border border-[#2f261e] text-xs">
+                                      <span className={sub.tier === 'gold' ? 'text-amber-300 font-black' : 'text-[#e8dcc4]'}>
+                                        {sub.tier === 'gold' ? '★황금 ' : ''}{STAT_KR[sub.stat]} +{sub.value}
+                                      </span>
+                                      <button
+                                        onClick={() => store.doRerollSubstat(selectedItem.uid, sIdx)}
+                                        className="px-2 py-0.5 rounded bg-amber-800 hover:bg-amber-700 text-white text-[10px] font-black cursor-pointer"
+                                      >
+                                        재련
+                                      </button>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
                             {selectedItem.substats.length > 0 && (
                               <div className="p-2.5 rounded-lg bg-[#0e0c0a] border border-[#2f261e] space-y-2">
                                 <p className="text-xs font-bold text-emerald-400">옵션 이식 (재련석 3 + 3,000G)</p>
@@ -2390,7 +2670,7 @@ export default function App() {
                     <h3 className="text-sm font-black text-[#d4af37] flex items-center gap-1.5">
                       <ArrowLeftRight className="w-4 h-4" />
                       {isSoloMode
-                        ? `8대 권역 직접 땅따먹기 (내 영토 ${myGovernorRegionIds.length}/8 · 점령 시 영지 생산 +30%)`
+                        ? `8대 권역 직접 땅따먹기 (내 영토 ${myGovernorRegionIds.length}/8 · 권역당 공/체/방 +${TERRITORY_STAT_PCT_PER_REGION}% · 영지 생산 +30% · AI는 성장속도 +12%)`
                         : '8대 권역 태수(점령자) 쟁탈전'}
                     </h3>
                     {isSoloMode && (
@@ -2511,6 +2791,65 @@ export default function App() {
               </div>
               <button onClick={() => setPowerModalTarget(null)} className="text-xs px-2.5 py-1 rounded bg-[#231d17] cursor-pointer">닫기</button>
             </div>
+            {powerModalTarget.profile && (() => {
+              const prof = powerModalTarget.profile!;
+              const vs = (store.soloVsRecord ?? {})[prof.id] ?? { wins: 0, losses: 0 };
+              const totalGames = vs.wins + vs.losses;
+              const winPct = totalGames > 0 ? Math.round((vs.wins / totalGames) * 100) : 0;
+              const ownedRegs = isSoloMode ? REGIONS.filter((r) => soloOwners[r.id] === prof.id) : [];
+              return (
+                <div className="p-3 rounded-xl bg-[#0e0c0a] border border-pink-500/40 space-y-2.5 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span className="font-black text-pink-300">상대 전적: </span>
+                      <span className="font-bold text-white">{vs.wins}승 {vs.losses}패{totalGames > 0 ? ` (승률 ${winPct}%)` : ''}</span>
+                    </div>
+                    <button
+                      onClick={() => {
+                        setPowerModalTarget(null);
+                        store.startPvpBattle(prof);
+                      }}
+                      className="px-3 py-1 rounded bg-[#991b1b] hover:bg-rose-700 text-white text-[11px] font-black cursor-pointer"
+                    >
+                      ⚔️ 바로 비무 도전
+                    </button>
+                  </div>
+                  {ownedRegs.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] text-[#a89880]">점령 영토:</span>
+                      {ownedRegs.map((reg) => (
+                        <button
+                          key={reg.id}
+                          onClick={() => {
+                            setPowerModalTarget(null);
+                            store.startSoloSiegeBattle(reg.id);
+                          }}
+                          className="px-2 py-0.5 rounded bg-pink-950/70 border border-pink-500/60 text-pink-200 text-[10px] font-bold hover:bg-pink-900 cursor-pointer"
+                        >
+                          👑 {reg.shortName} (공성)
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <div className="space-y-1">
+                    <div className="text-[11px] text-[#a89880] font-bold">5인 방어 덱 미리보기</div>
+                    <div className="grid grid-cols-5 gap-1.5">
+                      {prof.deck.slice(0, 5).map((u, idx) => {
+                        const gm = GENERAL_MAP[u.masterId];
+                        if (!gm) return null;
+                        return (
+                          <div key={idx} className="p-1 rounded bg-[#181410] border border-[#2f261e] flex flex-col items-center text-center gap-0.5">
+                            <GeneralPortrait src={gm.image} name={gm.name} hanja={gm.hanja} grade={u.grade} role={gm.role} className="w-10 h-10" />
+                            <div className="text-[10px] font-bold truncate w-full">{gm.name}</div>
+                            <div className="text-[9px] text-amber-300">{u.grade} · {u.step}단</div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
             <div className="space-y-2.5">
               {([
                 { label: '1. 주력 5인 장수', val: powerModalTarget.breakdown.generals, myVal: powerBreakdown.generals, tab: 'roster' as GameTab, color: 'bg-sky-500' },
@@ -2790,23 +3129,92 @@ export default function App() {
         </div>
       )}
 
-      {/* SR/UR 분기 모달 */}
-      {branchGen && (
-        <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
-          <div className="bg-[#181410] border-2 border-[#d4af37] rounded-xl p-5 max-w-md w-full space-y-3">
-            <h3 className="text-base font-black text-[#facc15]">승급 특성 분기 선택 (2택 1)</h3>
-            <div className="space-y-2">
-              {(branchGen.grade === 'R' ? GENERAL_MAP[branchGen.masterId].srBranches : GENERAL_MAP[branchGen.masterId].urBranches).map((br) => (
-                <button key={br.id} onClick={() => { store.doPromoteGeneral(branchGen.uid, br.id); setBranchModalUid(null); }} className="w-full text-left p-3 rounded-lg bg-[#0e0c0a] hover:bg-[#2a2118] border border-[#4a3b2c] cursor-pointer">
-                  <div className="text-sm font-bold text-[#f3e5c8]">{br.name}</div>
-                  <div className="text-xs text-[#a89880] mt-0.5">{br.desc}</div>
-                </button>
-              ))}
+      {/* 천하 업적 & 칭호 모달 */}
+      {achOpen && (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
+          <div className="bg-[#181410] border-2 border-purple-500 rounded-2xl p-5 max-w-2xl w-full max-h-[85vh] overflow-y-auto space-y-3.5">
+            <div className="flex items-center justify-between border-b border-[#3a2e22] pb-2">
+              <div>
+                <h3 className="text-base font-black text-purple-200">🏆 천하 업적 & 장착 칭호 ({(store.claimedAchievementIds ?? []).length}/{ACHIEVEMENTS.length})</h3>
+                <p className="text-xs text-[#a89880]">업적을 수령하면 영구 스탯 버프가 누적되고 칭호를 헤더에 장착할 수 있습니다.</p>
+              </div>
+              <button onClick={() => setAchOpen(false)} className="text-xs px-2.5 py-1 rounded bg-[#231d17] cursor-pointer">닫기</button>
             </div>
-            <button onClick={() => setBranchModalUid(null)} className="w-full py-1.5 text-xs text-[#a89880] cursor-pointer">취소</button>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {ACHIEVEMENTS.map((a) => {
+                const claimed = (store.claimedAchievementIds ?? []).includes(a.id);
+                const ready = !claimed && a.check(achievementCtx);
+                const equipped = store.equippedTitleId === a.id;
+                return (
+                  <div key={a.id} className={`p-3 rounded-xl border space-y-1.5 ${claimed ? 'bg-purple-950/20 border-purple-500/60' : ready ? 'bg-amber-950/30 border-amber-400' : 'bg-[#0e0c0a] border-[#2f261e] opacity-80'}`}>
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-xs font-black text-[#f3e5c8]">{a.name}</span>
+                      <span className={`text-[10px] px-1.5 py-0.5 rounded border font-black ${a.titleColor}`}>🏅 {a.title}</span>
+                    </div>
+                    <p className="text-[11px] text-[#c8bba4]">{a.desc}</p>
+                    <p className="text-[11px] text-emerald-300 font-bold">영구 버프: {a.buffDesc}</p>
+                    <p className="text-[10px] text-amber-300">보상: {a.reward.gold.toLocaleString()}G · 승급석 +{a.reward.promoteStone} · 만능 +{a.reward.universalShards}</p>
+                    {claimed ? (
+                      <button
+                        onClick={() => store.equipTitle(equipped ? null : a.id)}
+                        className={`w-full py-1.5 rounded text-[11px] font-black cursor-pointer ${
+                          equipped ? 'bg-emerald-800 text-white' : 'bg-[#231d17] border border-[#4a3b2c] text-[#e8dcc4]'
+                        }`}
+                      >
+                        {equipped ? '✓ 장착 중 (클릭 시 해제)' : '칭호 장착하기'}
+                      </button>
+                    ) : ready ? (
+                      <button
+                        onClick={() => store.claimAchievement(a.id)}
+                        className="w-full py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-black text-[11px] font-black cursor-pointer"
+                      >
+                        🎁 업적 보상 & 칭호 수령
+                      </button>
+                    ) : (
+                      <div className="text-center py-1 text-[10px] text-stone-500 font-bold">진행 중</div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}
+
+      {/* SR / UR / LR / MR 특성 · 초월 각성 모달 */}
+      {branchGen && (() => {
+        const isLR = branchGen.grade === 'UR';
+        const isMR = branchGen.grade === 'LR';
+        const options =
+          branchGen.grade === 'R'
+            ? GENERAL_MAP[branchGen.masterId].srBranches
+            : branchGen.grade === 'SSR'
+            ? GENERAL_MAP[branchGen.masterId].urBranches
+            : isLR
+            ? LR_TRANSCEND_BRANCHES
+            : MR_TRANSCEND_BRANCHES;
+        const modalTitle = isMR
+          ? '신화(MR) 초월 각성 선택 (3택 1)'
+          : isLR
+          ? 'LR 초월 각성 선택 (3택 1)'
+          : '승급 특성 분기 선택 (2택 1)';
+        return (
+          <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
+            <div className="bg-[#181410] border-2 border-[#d4af37] rounded-xl p-5 max-w-md w-full space-y-3">
+              <h3 className="text-base font-black text-[#facc15]">{modalTitle}</h3>
+              <div className="space-y-2">
+                {options.map((br) => (
+                  <button key={br.id} onClick={() => { store.doPromoteGeneral(branchGen.uid, br.id); setBranchModalUid(null); }} className="w-full text-left p-3 rounded-lg bg-[#0e0c0a] hover:bg-[#2a2118] border border-[#4a3b2c] cursor-pointer">
+                    <div className="text-sm font-bold text-[#f3e5c8]">{br.name}</div>
+                    <div className="text-xs text-[#a89880] mt-0.5">{br.desc}</div>
+                  </button>
+                ))}
+              </div>
+              <button onClick={() => setBranchModalUid(null)} className="w-full py-1.5 text-xs text-[#a89880] cursor-pointer">취소</button>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* 하단 7탭 내비게이션 */}
       <nav className="sticky bottom-0 bg-[#141210] border-t border-[#3a2e22] px-1.5 py-2">

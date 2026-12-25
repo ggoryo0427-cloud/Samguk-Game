@@ -312,6 +312,18 @@ function buildPowerBreakdown(total: number): PowerBreakdown {
 export const SOLO_AI_MAX_IDLE_MINUTES = 480; // 최대 8시간 방치 누적 (유저 영지·주조소와 동일)
 export const SOLO_AI_IDLE_MIN_PER_TICK = 30; // 호환용 상수
 export const SOLO_AI_LIVE_INTERVAL_MS = 3000; // 3초마다 서서히 실시간 연속 성장 (쿨타임 없음)
+export const TERRITORY_STAT_PCT_PER_REGION = 4; // 점령 권역 1곳당 공·체·방 +4% (유저·AI 공통)
+export const AI_GROWTH_SPEED_PER_REGION = 0.12; // AI 점령 권역 1곳당 성장 속도 +12%
+
+export function countOwnedRegionsById(owners?: Partial<Record<RegionId, string>>): Record<string, number> {
+  const counts: Record<string, number> = {};
+  if (!owners) return counts;
+  for (const ownerId of Object.values(owners)) {
+    if (!ownerId) continue;
+    counts[ownerId] = (counts[ownerId] ?? 0) + 1;
+  }
+  return counts;
+}
 
 /** AI 현재 전투력에 맞춰 장수 등급(N~MR)·단계·관직·시련의 탑을 자연스럽게 승급 */
 export function deriveAiProgression(power: number): {
@@ -369,13 +381,18 @@ export function getAiEnemyStatScale(officeRank: number, growthTick = 0): number 
 export function buildSoloAiProfiles(
   growthTick = 0,
   overrides: Record<string, AiRivalOverride> = {},
-  aiCount = SOLO_AI_MAX_COUNT
+  aiCount = SOLO_AI_MAX_COUNT,
+  regionOwners?: Partial<Record<RegionId, string>>
 ): RemotePlayerProfile[] {
   const activeSeeds = getActiveIdolSeeds(aiCount);
+  const ownedCounts = countOwnedRegionsById(regionOwners);
 
   return activeSeeds.map((seed) => {
     const ov = overrides[seed.id];
-    const power = Math.max(seed.basePower, Math.round(seed.basePower + (ov?.powerDelta ?? 0)));
+    const rawPower = Math.max(seed.basePower, Math.round(seed.basePower + (ov?.powerDelta ?? 0)));
+    const ownedCount = ownedCounts[seed.id] ?? 0;
+    const territoryPowerMult = 1 + (ownedCount * TERRITORY_STAT_PCT_PER_REGION) / 100;
+    const power = Math.round(rawPower * territoryPowerMult);
     const prog = deriveAiProgression(power);
     const pvpPoints = Math.max(850, Math.round(seed.basePvpPoints + (ov?.pvpPointsDelta ?? 0)));
     const deck: RemoteDeckUnit[] = seed.deckIds.map((masterId) => ({
@@ -442,12 +459,14 @@ export function stepSoloAiContinuous(params: {
   overrides: Record<string, AiRivalOverride>;
   aiCount?: number;
   allowRandomFeed?: boolean;
+  regionOwners?: Partial<Record<RegionId, string>>;
 }): {
   nextOverrides: Record<string, AiRivalOverride>;
   feedText?: string;
 } {
-  const { elapsedSec, myPower, overrides, aiCount = SOLO_AI_MAX_COUNT, allowRandomFeed = false } = params;
+  const { elapsedSec, myPower, overrides, aiCount = SOLO_AI_MAX_COUNT, allowRandomFeed = false, regionOwners } = params;
   const activeSeeds = getActiveIdolSeeds(aiCount);
+  const ownedCounts = countOwnedRegionsById(regionOwners);
   const nextOverrides: Record<string, AiRivalOverride> = { ...overrides };
   const safeMyPower = Math.max(12000, myPower);
   const dtMin = Math.max(0.01, elapsedSec / 60);
@@ -476,7 +495,8 @@ export function stepSoloAiContinuous(params: {
     const isBreakthrough = elapsedSec <= 10 && Math.random() < 0.025;
     const spike = isBreakthrough ? 3.2 : 1.0;
 
-    const gain = Math.max(1, Math.round(basePerMin * dtMin * seed.pace * catchup * jitter * spike));
+    const regionGrowthMult = 1 + (ownedCounts[seed.id] ?? 0) * AI_GROWTH_SPEED_PER_REGION;
+    const gain = Math.max(1, Math.round(basePerMin * dtMin * seed.pace * catchup * regionGrowthMult * jitter * spike));
     const nextPower = curPower + gain;
 
     // 비무 점수와 레이드 데미지도 서서히 자연스럽게 변동
@@ -593,15 +613,15 @@ export function simulateSoloTerritorySkirmish(params: {
   const aiRegions = allRegions.filter((r) => owners[r] !== 'me');
   const nextOwners: Record<RegionId, string> = { ...owners };
 
-  // 1) 플레이어 영토 재침공 (접속 중일 때만, 22% 확률)
-  if (allowAttackPlayer && myRegions.length > 0 && Math.random() < 0.22) {
+  // 1) 플레이어 영토 재침공 (자동 판정 경로 — 방치/수동 턴 진행 시 사용)
+  if (allowAttackPlayer && myRegions.length > 0 && Math.random() < 0.35) {
     const targetRegion = myRegions[Math.floor(Math.random() * myRegions.length)];
     const challenger = aiProfiles[Math.floor(Math.random() * aiProfiles.length)];
     const regName = REGION_SHORT_KR[targetRegion];
-    const aiRoll = challenger.power * (0.85 + Math.random() * 0.35);
+    const aiRoll = challenger.power * (0.9 + Math.random() * 0.45);
     if (aiRoll > myPower) {
       nextOwners[targetRegion] = challenger.id;
-      const msg = `🚨 [영토 피습!] ${challenger.nickname}님이 내 [${regName}] 영토를 탈환했습니다! 다시 빼앗으세요!`;
+      const msg = `🚨 [영토 피습!] ${challenger.nickname}님이 내 [${regName}] 영토를 탈환했습니다! (AI 점령 버프 상승 · 다시 빼앗으세요!)`;
       return { nextOwners, eventText: msg, alertToast: msg };
     } else {
       const msg = `🛡️ [영토 방어] ${challenger.nickname}님이 내 [${regName}]을(를) 노렸으나 수비에 성공했습니다!`;
@@ -629,4 +649,24 @@ export function simulateSoloTerritorySkirmish(params: {
   }
 
   return { nextOwners };
+}
+
+/** 접속 중 플레이어 영토에 무작위 AI가 침공을 걸어오는 긴급 방어전 이벤트 생성 */
+export function rollPendingPlayerInvasion(params: {
+  owners: Record<RegionId, string>;
+  aiProfiles: RemotePlayerProfile[];
+}): { regionId: RegionId; attacker: RemotePlayerProfile } | null {
+  const { owners, aiProfiles } = params;
+  if (aiProfiles.length === 0) return null;
+  const allRegions = Object.keys(REGION_SHORT_KR) as RegionId[];
+  const myRegions = allRegions.filter((r) => owners[r] === 'me');
+  if (myRegions.length === 0) return null;
+  if (Math.random() >= 0.35) return null;
+  const regionId = myRegions[Math.floor(Math.random() * myRegions.length)];
+  const attacker = aiProfiles[Math.floor(Math.random() * aiProfiles.length)];
+  return { regionId, attacker };
+}
+
+export function getRegionShortKr(regionId: RegionId): string {
+  return REGION_SHORT_KR[regionId] ?? regionId;
 }
