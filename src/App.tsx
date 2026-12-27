@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Coins, Gem, Hammer, Map, Shield, Sparkles, Swords, Trophy, Users,
+  Coins, Gem, Hammer, Map, Sparkles, Swords, Trophy, Users,
   EyeOff, FastForward, Pause, Play, RefreshCw, Beer, Compass, Repeat, LogIn,
   Search, BookOpen, Star, Flame, Castle, Crown, HelpCircle, Wand2,
-  CheckCircle2, ArrowLeftRight, RotateCcw, Mountain, Award, BarChart3, Layers, Trees, Pickaxe, Trash2, Bell, Settings, AlertTriangle, Menu, X
+  CheckCircle2, ArrowLeft, ArrowLeftRight, RotateCcw, Mountain, Award, BarChart3, Layers, Trees, Pickaxe, Trash2, Bell, Settings, AlertTriangle, Menu, X
 } from 'lucide-react';
 import {
   GENERALS,
@@ -1646,8 +1646,39 @@ export default function App() {
             ) : (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-2 bg-[#141210] border border-[#3a2e22] rounded-xl px-4 py-2.5">
-                  <div className="text-sm font-bold">
-                    라운드 {store.activeBattle.round} · 누적 딜량 <span className="text-amber-400">{store.activeBattle.totalAllyDamage.toLocaleString()}</span>
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      onClick={() => {
+                        if (store.battleMode === 'dungeon' || store.battleMode === 'tower') {
+                          setMapSubView('dungeons');
+                          store.setActiveTab('map');
+                        } else if (store.battleMode === 'node') {
+                          setMapSubView('world');
+                          store.setActiveTab('map');
+                        } else {
+                          store.setActiveTab('social');
+                        }
+                      }}
+                      className={`px-2.5 py-1 rounded-lg border text-xs font-black flex items-center gap-1 cursor-pointer transition ${
+                        store.activeBattle.status !== 'ongoing'
+                          ? 'bg-emerald-800 hover:bg-emerald-700 border-emerald-400 text-white'
+                          : 'bg-[#231d17] hover:bg-[#32291f] border-[#4a3b2c] text-[#f3e5c8]'
+                      }`}
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5" />
+                      {store.battleMode === 'dungeon'
+                        ? '던전으로'
+                        : store.battleMode === 'tower'
+                        ? '탑·던전으로'
+                        : store.battleMode === 'node'
+                        ? '전략도로'
+                        : isSoloMode
+                        ? 'AI 리그로'
+                        : '랭킹으로'}
+                    </button>
+                    <div className="text-sm font-bold">
+                      라운드 {store.activeBattle.round} · 누적 딜량 <span className="text-amber-400">{store.activeBattle.totalAllyDamage.toLocaleString()}</span>
+                    </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {store.battleMode === 'node' && (
