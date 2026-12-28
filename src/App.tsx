@@ -2392,9 +2392,14 @@ export default function App() {
                 <div className="bg-[#141210] border-2 border-[#4a3b2c] rounded-xl p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-sm font-black text-[#facc15]">출전 진형 (전열 2 · 후열 3) — 자리 클릭 시 수동 교체</h2>
-                    <button onClick={store.autoOptimizeParty} className="px-3 py-1 rounded-lg bg-[#231d17] border border-[#d4af37]/70 text-xs font-bold text-[#facc15] cursor-pointer">
-                      ⚡ 최강 5인·위치 자동 배치
-                    </button>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button onClick={store.autoOptimizeParty} className="px-3 py-1 rounded-lg bg-[#231d17] hover:bg-[#32291f] border border-[#d4af37]/70 text-xs font-bold text-[#facc15] cursor-pointer">
+                        ⚡ 최강 5인·위치 자동 배치
+                      </button>
+                      <button onClick={store.doFullAutoGeneralUpgrade} className="px-3 py-1 rounded-lg bg-gradient-to-r from-rose-700 to-amber-700 hover:brightness-110 border border-[#facc15]/80 text-white text-xs font-black cursor-pointer">
+                        🔥 주력 5인 풀오토 강화·승급
+                      </button>
+                    </div>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                     {partyGenerals.map((g, idx) => {

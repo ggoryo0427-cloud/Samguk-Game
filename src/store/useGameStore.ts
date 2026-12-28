@@ -45,6 +45,7 @@ import {
   GACHA_COST_ONE,
   GACHA_COST_TEN,
   GACHA_PITY_LIMIT,
+  GENERAL_GRADES,
   ITEM_GRADES,
   mergeGeneralAcquisition,
   promoteGeneralGrade,
@@ -436,6 +437,7 @@ interface GameStore {
   doUpgradeGeneralStep: (uid: string) => void;
   doPromoteGeneral: (uid: string, branchId?: string) => void;
   doConvertOverflowShards: (uid: string) => void;
+  doFullAutoGeneralUpgrade: () => void;
   togglePartyMember: (uid: string) => void;
   doEquipItem: (generalUid: string, itemUid: string) => void;
   doUpgradeItemStep: (itemUid: string) => void;
@@ -2668,6 +2670,119 @@ export const useGameStore = create<GameStore>()(
             toast: `초과 조각 ${res.converted}개를 만능 조각으로 전환했습니다!`,
           });
         },
+
+        doFullAutoGeneralUpgrade: () => {
+          const { generals, resources, partyUids } = get();
+          const partySet = new Set(partyUids);
+          const before = computeCurrentPower().total;
+
+          let curGens = [...generals];
+          let curRes = { ...resources };
+          let stepUpgrades = 0;
+          let promotions = 0;
+          let convertedShards = 0;
+          let highestPromotedIdx = -1;
+
+          const convertAllMrOverflow = () => {
+            let changed = false;
+            for (const g of curGens) {
+              if (g.grade === 'MR' && g.shards > 0) {
+                const conv = convertOverflowShardsToUniversal(g, curRes);
+                if (conv.ok) {
+                  curGens = curGens.map((x) => (x.uid === g.uid ? conv.general : x));
+                  curRes = conv.resources;
+                  convertedShards += conv.converted;
+                  changed = true;
+                }
+              }
+            }
+            return changed;
+          };
+
+          const pickAutoBranch = (g: UserGeneral, nextGrade: GeneralGrade): string | undefined => {
+            const m = GENERAL_MAP[g.masterId];
+            if (!m) return undefined;
+            if (nextGrade === 'SR') return m.srBranches[0]?.id;
+            if (nextGrade === 'UR') return m.urBranches[0]?.id;
+            if (nextGrade === 'LR') {
+              const partyHasCritAura = curGens.some((x) => partySet.has(x.uid) && x.lrBranchId === 'lr_overlord_crit');
+              if (m.role === '수호' || m.role === '지원') return 'lr_indomitable';
+              return partyHasCritAura ? 'lr_indomitable' : 'lr_overlord_crit';
+            }
+            if (nextGrade === 'MR') {
+              const partyHasAegis = curGens.some((x) => partySet.has(x.uid) && x.mrBranchId === 'mr_celestial_aegis');
+              if ((m.role === '수호' || m.role === '지원') && !partyHasAegis) return 'mr_celestial_aegis';
+              if (m.role === '책사' || m.role === '지원' || m.role === '변칙') return 'mr_heaven_chain';
+              return 'mr_divine_execute';
+            }
+            return undefined;
+          };
+
+          convertAllMrOverflow();
+
+          for (let guard = 0; guard < 120; guard++) {
+            let progressed = false;
+
+            const partySorted = curGens
+              .filter((g) => partySet.has(g.uid))
+              .sort((a, b) => GENERAL_GRADES.indexOf(b.grade) - GENERAL_GRADES.indexOf(a.grade) || b.step - a.step);
+
+            // 1) 단계 강화 (1→2→3단계)
+            for (const pg of partySorted) {
+              const latest = curGens.find((g) => g.uid === pg.uid);
+              if (!latest || latest.step >= 3) continue;
+              const up = upgradeGeneralStep(latest, curRes);
+              if (up.ok) {
+                curGens = curGens.map((g) => (g.uid === latest.uid ? up.general : g));
+                curRes = up.resources;
+                stepUpgrades += 1;
+                progressed = true;
+              }
+            }
+
+            // 2) 등급 승급 (N→R→SR→SSR→UR→LR→MR, 역할별 최적 각성 자동 선택)
+            for (const pg of partySorted) {
+              const latest = curGens.find((g) => g.uid === pg.uid);
+              if (!latest || latest.step < 3) continue;
+              const gIdx = GENERAL_GRADES.indexOf(latest.grade);
+              if (gIdx >= GENERAL_GRADES.length - 1) continue;
+              const nextGrade = GENERAL_GRADES[gIdx + 1];
+              const branchId = pickAutoBranch(latest, nextGrade);
+              const pr = promoteGeneralGrade(latest, curRes, branchId);
+              if (pr.ok) {
+                curGens = curGens.map((g) => (g.uid === latest.uid ? pr.general : g));
+                curRes = pr.resources;
+                promotions += 1;
+                if (gIdx + 1 > highestPromotedIdx) highestPromotedIdx = gIdx + 1;
+                progressed = true;
+              }
+            }
+
+            if (convertAllMrOverflow()) progressed = true;
+            if (!progressed) break;
+          }
+
+          if (stepUpgrades === 0 && promotions === 0 && convertedShards === 0) {
+            return set({ toast: '출전 5인 중 현재 강화·승급 가능한 장수가 없습니다. (강화석·승급석·조각·금화를 더 모아보세요)' });
+          }
+
+          const parts: string[] = [];
+          if (stepUpgrades > 0) parts.push(`강화 +${stepUpgrades}회`);
+          if (promotions > 0) {
+            const topLabel = highestPromotedIdx >= 0 ? ` (최고 ${GENERAL_GRADES[highestPromotedIdx]})` : '';
+            parts.push(`승급 +${promotions}회${topLabel}`);
+          }
+          if (convertedShards > 0) parts.push(`초과조각→만능 +${convertedShards}`);
+
+          set({
+            generals: curGens,
+            resources: curRes,
+            toast: `🔥 주력 5인 풀오토 완료! ${parts.join(' · ')}`,
+          });
+          notifyPowerGain(before);
+          void get().syncMyProfileToServer();
+        },
+
 
         togglePartyMember: (uid) => {
           const { partyUids, dispatches } = get();
