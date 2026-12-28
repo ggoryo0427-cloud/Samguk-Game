@@ -2154,11 +2154,24 @@ export default function App() {
                   <p className="text-[11px] text-[#a89880]">장비 분해·보옥 광산에서 얻은 가루로 보옥을 세공하고, 같은 보옥 3개를 합쳐 상위 등급(최대 5급 신화)으로 올리세요.</p>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  <button onClick={store.craftGem} className="px-3 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
-                    보옥 세공 (가루 {GEM_CRAFT_DUST_COST})
+                  <button onClick={store.craftGem} className="px-2.5 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
+                    1회 세공 ({GEM_CRAFT_DUST_COST})
                   </button>
-                  <button onClick={store.autoEquipGems} className="px-3 py-1.5 rounded-lg bg-amber-700 hover:bg-amber-600 text-white text-xs font-black cursor-pointer">
-                    ⚡ 최상급 보옥 자동 각인
+                  <button
+                    disabled={store.resources.gemDust < GEM_CRAFT_DUST_COST}
+                    onClick={store.craftAllGems}
+                    className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:bg-stone-800 disabled:text-stone-500 text-white text-xs font-black cursor-pointer"
+                  >
+                    💎 일괄 세공 ({Math.floor(store.resources.gemDust / GEM_CRAFT_DUST_COST)}회)
+                  </button>
+                  <button
+                    onClick={store.fullAutoGems}
+                    className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-rose-700 to-amber-700 hover:brightness-110 border border-[#facc15]/80 text-white text-xs font-black cursor-pointer"
+                  >
+                    🔥 일괄 세공·합성·각인
+                  </button>
+                  <button onClick={store.autoEquipGems} className="px-2.5 py-1.5 rounded-lg bg-amber-700 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer">
+                    ⚡ 자동 각인
                   </button>
                 </div>
               </div>
@@ -2167,6 +2180,12 @@ export default function App() {
               {synthesizableGemGroups.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5 p-2.5 rounded-lg bg-purple-950/30 border border-purple-500/60">
                   <span className="text-xs font-black text-purple-300 mr-1">합성 가능 (3→1):</span>
+                  <button
+                    onClick={store.synthesizeAllGems}
+                    className="px-2.5 py-1 rounded bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:brightness-110 border border-purple-300/70 text-white text-xs font-black cursor-pointer"
+                  >
+                    ⚡ 전부 일괄 합성
+                  </button>
                   {synthesizableGemGroups.map((g) => (
                     <button
                       key={`${g.type}_${g.tier}`}

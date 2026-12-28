@@ -381,7 +381,10 @@ interface GameStore {
   // v8 파이프라인 액션 (도감 인연 · 보옥 · 신기 · 관직 · 4대 던전 · 내정 · 병법)
   claimAllBondRewards: () => void;
   craftGem: () => void;
+  craftAllGems: () => void;
   synthesizeGems: (type: GemType, tier: GemTier) => void;
+  synthesizeAllGems: () => void;
+  fullAutoGems: () => void;
   toggleEquipGem: (uid: string) => void;
   autoEquipGems: () => void;
   upgradeRelic: (id: RelicId) => void;
@@ -1044,6 +1047,171 @@ export const useGameStore = create<GameStore>()(
             toast: `[보옥 세공] ${GEM_TIER_NAME[tier]} ${GEM_TYPE_META[type].name} 획득!`,
           });
         },
+
+        craftAllGems: () => {
+          const { resources, gems } = get();
+          const count = Math.floor(resources.gemDust / GEM_CRAFT_DUST_COST);
+          if (count <= 0) {
+            return set({ toast: `보옥 가루가 부족합니다 (${GEM_CRAFT_DUST_COST}개 필요 · 장비 분해나 보옥 광산에서 획득).` });
+          }
+          const created: UserGem[] = [];
+          let tier2Count = 0;
+          const nowStr = Date.now().toString(36);
+          for (let i = 0; i < count; i++) {
+            const type = randomGemType();
+            const tier: GemTier = Math.random() < 0.2 ? 2 : 1;
+            if (tier === 2) tier2Count += 1;
+            created.push({
+              uid: `gem_${nowStr}_${i}_${Math.random().toString(36).slice(2, 6)}`,
+              type,
+              tier,
+            });
+          }
+          set({
+            resources: { ...resources, gemDust: resources.gemDust - count * GEM_CRAFT_DUST_COST },
+            gems: [...created, ...gems],
+            toast: `[보옥 일괄 세공] ${count}개 세공 완료! (2급 ${tier2Count}개 · 1급 ${count - tier2Count}개)`,
+          });
+        },
+
+        synthesizeAllGems: () => {
+          const { gems, officeRank } = get();
+          const before = computeCurrentPower().total;
+          let curGems = [...gems];
+          let synthCount = 0;
+          let maxCreatedTier: GemTier = 1;
+          const nowStr = Date.now().toString(36);
+
+          for (let guard = 0; guard < 500; guard++) {
+            let progressed = false;
+            for (const tier of [1, 2, 3, 4] as GemTier[]) {
+              const byType = new Map<GemType, UserGem[]>();
+              for (const g of curGems) {
+                if (g.tier !== tier) continue;
+                const list = byType.get(g.type) ?? [];
+                list.push(g);
+                byType.set(g.type, list);
+              }
+              for (const [type, list] of byType.entries()) {
+                if (list.length < 3) continue;
+                const pairs = Math.floor(list.length / 3);
+                const consumeUids = new Set(list.slice(0, pairs * 3).map((g) => g.uid));
+                const nextTier = (tier + 1) as GemTier;
+                if (nextTier > maxCreatedTier) maxCreatedTier = nextTier;
+                const added: UserGem[] = [];
+                for (let p = 0; p < pairs; p++) {
+                  added.push({
+                    uid: `gem_${nowStr}_s${synthCount + p}_${Math.random().toString(36).slice(2, 6)}`,
+                    type,
+                    tier: nextTier,
+                  });
+                }
+                curGems = [...added, ...curGems.filter((g) => !consumeUids.has(g.uid))];
+                synthCount += pairs;
+                progressed = true;
+              }
+            }
+            if (!progressed) break;
+          }
+
+          if (synthCount === 0) {
+            return set({ toast: '합성할 수 있는 보옥(같은 종류·등급 3개)이 없습니다.' });
+          }
+
+          const maxSlots = getOfficeMeta(officeRank).gemSlotsUnlocked;
+          const sorted = [...curGems].sort((a, b) => getGemPowerScore(b) - getGemPowerScore(a));
+          const picked = sorted.slice(0, maxSlots).map((g) => g.uid);
+
+          set({
+            gems: curGems,
+            equippedGemUids: picked,
+            toast: `[보옥 일괄 합성] 총 ${synthCount}회 합성 완료 (최고 ${GEM_TIER_NAME[maxCreatedTier]}) · 최상급 ${picked.length}개 자동 각인!`,
+          });
+          notifyPowerGain(before);
+          void get().syncMyProfileToServer();
+        },
+
+        fullAutoGems: () => {
+          const { resources, gems, officeRank } = get();
+          const before = computeCurrentPower().total;
+          const craftCount = Math.floor(resources.gemDust / GEM_CRAFT_DUST_COST);
+          const nowStr = Date.now().toString(36);
+
+          let curGems = [...gems];
+          let nextDust = resources.gemDust;
+
+          if (craftCount > 0) {
+            const created: UserGem[] = [];
+            for (let i = 0; i < craftCount; i++) {
+              const type = randomGemType();
+              const tier: GemTier = Math.random() < 0.2 ? 2 : 1;
+              created.push({
+                uid: `gem_${nowStr}_a${i}_${Math.random().toString(36).slice(2, 6)}`,
+                type,
+                tier,
+              });
+            }
+            curGems = [...created, ...curGems];
+            nextDust -= craftCount * GEM_CRAFT_DUST_COST;
+          }
+
+          let synthCount = 0;
+          let maxCreatedTier: GemTier = 1;
+          for (let guard = 0; guard < 500; guard++) {
+            let progressed = false;
+            for (const tier of [1, 2, 3, 4] as GemTier[]) {
+              const byType = new Map<GemType, UserGem[]>();
+              for (const g of curGems) {
+                if (g.tier !== tier) continue;
+                const list = byType.get(g.type) ?? [];
+                list.push(g);
+                byType.set(g.type, list);
+              }
+              for (const [type, list] of byType.entries()) {
+                if (list.length < 3) continue;
+                const pairs = Math.floor(list.length / 3);
+                const consumeUids = new Set(list.slice(0, pairs * 3).map((g) => g.uid));
+                const nextTier = (tier + 1) as GemTier;
+                if (nextTier > maxCreatedTier) maxCreatedTier = nextTier;
+                const added: UserGem[] = [];
+                for (let p = 0; p < pairs; p++) {
+                  added.push({
+                    uid: `gem_${nowStr}_f${synthCount + p}_${Math.random().toString(36).slice(2, 6)}`,
+                    type,
+                    tier: nextTier,
+                  });
+                }
+                curGems = [...added, ...curGems.filter((g) => !consumeUids.has(g.uid))];
+                synthCount += pairs;
+                progressed = true;
+              }
+            }
+            if (!progressed) break;
+          }
+
+          if (craftCount === 0 && synthCount === 0) {
+            return set({ toast: `세공할 가루(${GEM_CRAFT_DUST_COST}개 필요)나 합성할 보옥(3개)이 부족합니다.` });
+          }
+
+          const maxSlots = getOfficeMeta(officeRank).gemSlotsUnlocked;
+          const sorted = [...curGems].sort((a, b) => getGemPowerScore(b) - getGemPowerScore(a));
+          const picked = sorted.slice(0, maxSlots).map((g) => g.uid);
+
+          const summary: string[] = [];
+          if (craftCount > 0) summary.push(`세공 ${craftCount}개`);
+          if (synthCount > 0) summary.push(`합성 ${synthCount}회(${GEM_TIER_NAME[maxCreatedTier]})`);
+          summary.push(`최상급 ${picked.length}개 각인`);
+
+          set({
+            resources: { ...resources, gemDust: nextDust },
+            gems: curGems,
+            equippedGemUids: picked,
+            toast: `🔥 보옥 풀오토 완료! ${summary.join(' · ')}`,
+          });
+          notifyPowerGain(before);
+          void get().syncMyProfileToServer();
+        },
+
 
         synthesizeGems: (type, tier) => {
           if (tier >= 5) return set({ toast: '이미 최고 등급(5급 신화) 보옥입니다.' });
