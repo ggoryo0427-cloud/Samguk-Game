@@ -2046,7 +2046,7 @@ export const useGameStore = create<GameStore>()(
             }));
           const regName = REGIONS.find((r) => r.id === regionId)?.shortName ?? regionId;
           const myPower = Math.max(1, computeCurrentPower().total);
-          const powerRatio = (Math.max(1000, defender.power ?? myPower) / myPower) * 1.06; // 공성 수비(홈) 보너스 +6%
+          const powerRatio = (Math.max(1000, defender.power ?? myPower) / myPower) * 1.12; // 공성 수비(홈) 보너스 +12%
           const battle = createBattleState({
             allies: buildAllyInputs(),
             enemies,

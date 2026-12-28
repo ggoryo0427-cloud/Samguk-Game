@@ -480,42 +480,51 @@ export function stepSoloAiContinuous(params: {
   let spotlightSeed: IdolAiSeed | null = null;
   let spotlightPower = 0;
 
+  const minEff = safeMyPower * 1.0;
+  const maxEff = safeMyPower * 1.05;
+
   for (const seed of activeSeeds) {
     const prev = nextOverrides[seed.id] ?? { pvpPointsDelta: 0, raidDamage: 0, powerDelta: 0 };
     const curPower = Math.max(seed.basePower, seed.basePower + (prev.powerDelta ?? 0));
+    const ownedCount = ownedCounts[seed.id] ?? 0;
+    const territoryPowerMult = 1 + (ownedCount * TERRITORY_STAT_PCT_PER_REGION) / 100;
+    const curEffectivePower = curPower * territoryPowerMult;
 
-    // 기본 분당 성장치: 초반(1.5만) ~485/분, 중반(5만) ~870/분, 후반(15만) ~1,970/분
-    const basePerMin = Math.max(260, curPower * 0.011 + 320);
+    // 전체 인원 고정 순위 없이 매 틱 플레이어 전투력의 100% ~ 105% 사이로 랜덤 배치
+    const randomTargetEff = safeMyPower * (1.0 + Math.random() * 0.05);
+    let nextEff = curEffectivePower;
+    let isBreakthrough = false;
 
-    // 은근한 추격 보정 (내가 앞서면 AI가 조금 더 분발, AI가 앞서면 살짝 완만)
-    const ratio = curPower / safeMyPower;
-    let catchup = 1.0;
-    if (ratio < 0.72) catchup = 1.65;
-    else if (ratio < 0.92) catchup = 1.2 + (0.92 - ratio) * 2.25;
-    else if (ratio <= 1.12) catchup = 1.0;
-    else if (ratio <= 1.40) catchup = 1.0 - (ratio - 1.12) * 0.95;
-    else catchup = 0.68;
+    if (curEffectivePower < minEff) {
+      const catchRate = elapsedSec <= 10 ? 0.28 + Math.random() * 0.24 : 1.0;
+      nextEff = curEffectivePower + (randomTargetEff - curEffectivePower) * catchRate;
+      if (elapsedSec <= 10 && minEff - curEffectivePower > safeMyPower * 0.06 && Math.random() < 0.08) {
+        isBreakthrough = true;
+      }
+    } else if (curEffectivePower > maxEff) {
+      const pullRate = elapsedSec <= 10 ? 0.35 + Math.random() * 0.2 : 1.0;
+      nextEff = curEffectivePower + (randomTargetEff - curEffectivePower) * pullRate;
+    } else {
+      const shuffleRate = elapsedSec <= 10 ? 0.2 + Math.random() * 0.2 : 0.75;
+      nextEff = curEffectivePower + (randomTargetEff - curEffectivePower) * shuffleRate;
+      nextEff = Math.max(minEff, Math.min(maxEff, nextEff));
+    }
 
-    const jitter = 0.72 + Math.random() * 0.58;
-    // 실시간 틱에서 2.5% 확률로 미니 돌파(강화/승급 스파이크)
-    const isBreakthrough = elapsedSec <= 10 && Math.random() < 0.025;
-    const spike = isBreakthrough ? 3.2 : 1.0;
-
-    const regionGrowthMult = 1 + (ownedCounts[seed.id] ?? 0) * AI_GROWTH_SPEED_PER_REGION;
-    const gain = Math.max(1, Math.round(basePerMin * dtMin * seed.pace * catchup * regionGrowthMult * jitter * spike));
-    const nextPower = curPower + gain;
+    const nextRawPower = Math.max(seed.basePower, Math.round(nextEff / territoryPowerMult));
+    const gain = nextRawPower - curPower;
+    const nextPower = nextRawPower;
 
     // 비무 점수와 레이드 데미지도 서서히 자연스럽게 변동
     const pvpShift =
       elapsedSec <= 10
         ? (Math.random() < 0.08 ? (Math.random() < 0.62 ? 2 : -1) : 0)
         : Math.round((Math.random() * 1.4 - 0.3) * dtMin);
-    const raidAdd = Math.round(gain * (0.28 + Math.random() * 0.14));
+    const raidAdd = Math.max(0, Math.round(Math.max(0, gain) * (0.28 + Math.random() * 0.14)));
 
     nextOverrides[seed.id] = {
       pvpPointsDelta: prev.pvpPointsDelta + pvpShift,
       raidDamage: prev.raidDamage + raidAdd,
-      powerDelta: (prev.powerDelta ?? 0) + gain,
+      powerDelta: nextRawPower - seed.basePower,
     };
 
     if (isBreakthrough && !spotlightSeed) {

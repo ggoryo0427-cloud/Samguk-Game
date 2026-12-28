@@ -572,7 +572,7 @@ export function createBattleState(params: {
   // PvP · 공성전 실전 전투력 완전 동기화 (가상 4세트 · 장비 고유 옵션 · SR/UR 각성 분기 · 강화된 보정 지수 반영)
   if (isPowerMatch && allyUnits.length > 0 && enemyUnits.length > 0) {
     const pRatio = clamp(params.enemyPowerRatioToAlly!, 0.25, 25);
-    const statFactor = clamp(Math.pow(pRatio, 0.62), 0.4, 18);
+    const statFactor = clamp(Math.pow(pRatio, 0.70), 0.4, 20);
     const avg = (arr: BattleUnit[], pick: (u: BattleUnit) => number) =>
       arr.reduce((s, u) => s + pick(u), 0) / arr.length;
 
@@ -607,7 +607,7 @@ export function createBattleState(params: {
     let totalEnemyExLv = 0;
 
     for (const u of enemyUnits) {
-      // 1) 역할별 원본 비율을 유지하면서 총체급을 표기 전력비(pRatio^0.78)로 동기화
+      // 1) 역할별 원본 비율을 유지하면서 총체급을 표기 전력비(pRatio^0.70)로 동기화
       u.stats.hp = Math.max(1, Math.round((u.maxHp / eHp) * aHp * statFactor));
       u.maxHp = u.stats.hp;
       u.currentHp = u.stats.hp;
@@ -680,7 +680,7 @@ export function createBattleState(params: {
       u.fury = Math.min(100, Math.max(u.fury, Math.round(aFury * clamp(statFactor, 0.75, 1.25))));
       u.gauge = Math.max(
         u.gauge,
-        Math.round(aGauge * clamp(statFactor, 0.85, 1.12)) + (virtualSetPieces >= 4 && roleSet === 'gale' ? 120 : 0) + Math.round(virtualGaugeBonus * 0.5)
+        Math.round(aGauge * clamp(statFactor, 0.85, 1.15)) + (virtualSetPieces >= 4 && roleSet === 'gale' ? 160 : 0) + Math.round(virtualGaugeBonus * 0.65)
       );
       u.tacticBackBonusPct = Math.round(aBackBonus * clamp(statFactor, 0.75, 1.25));
       u.tacticReflectPct = Math.round(aReflect * clamp(statFactor, 0.75, 1.25));
