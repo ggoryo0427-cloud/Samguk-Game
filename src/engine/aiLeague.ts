@@ -358,15 +358,21 @@ export function deriveAiProgression(power: number): {
   }
 
   const officeRank =
-    power >= 115000 ? 9 :
-    power >= 85000 ? 8 :
-    power >= 62000 ? 7 :
-    power >= 46000 ? 6 :
-    power >= 34000 ? 5 :
-    power >= 25000 ? 4 :
-    power >= 18000 ? 3 :
-    power >= 15500 ? 2 :
-    power >= 13500 ? 1 : 0;
+    power >= 1350000 ? 15 :
+    power >= 920000 ? 14 :
+    power >= 650000 ? 13 :
+    power >= 460000 ? 12 :
+    power >= 330000 ? 11 :
+    power >= 240000 ? 10 :
+    power >= 175000 ? 9 :
+    power >= 130000 ? 8 :
+    power >= 95000 ? 7 :
+    power >= 70000 ? 6 :
+    power >= 50000 ? 5 :
+    power >= 36000 ? 4 :
+    power >= 26000 ? 3 :
+    power >= 19000 ? 2 :
+    power >= 14000 ? 1 : 0;
 
   const towerFloor = Math.max(1, Math.floor(power / 2400));
   return { grade, step, officeRank, towerFloor };
@@ -563,10 +569,16 @@ export function generateSoloAiTickUpdate(
   };
 }
 
-export const DUNGEON_MAX_TIER = 10;
+export const DUNGEON_MAX_TIER = 25;
 
 export function getDungeonEnemyStatScale(tier: number): number {
-  const table = [1.0, 1.8, 2.8, 4.5, 6.8, 9.2, 11.5, 11.5, 14.5, 16.5];
+  const table = [
+    1.0, 1.8, 2.8, 4.5, 6.8,
+    9.5, 13.0, 17.5, 23.0, 30.0,
+    40.0, 52.0, 68.0, 88.0, 112.0,
+    142.0, 178.0, 222.0, 275.0, 340.0,
+    420.0, 520.0, 640.0, 790.0, 980.0,
+  ];
   const idx = Math.max(0, Math.min(table.length - 1, Math.round(tier) - 1));
   return table[idx];
 }

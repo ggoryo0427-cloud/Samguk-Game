@@ -1,132 +1,309 @@
-import type { GeneralGrade, GeneralMaster, ItemGrade, ItemMaster, NodeMaster, StatKey, Substat, UserItem, WorldDifficulty } from '../types/game';
+import type {
+  GeneralGrade,
+  GeneralMaster,
+  ItemGrade,
+  ItemMaster,
+  NodeMaster,
+  StatKey,
+  Substat,
+  UserItem,
+  WorldDifficulty,
+} from '../types/game';
 import type { DecreeId } from './battleEngine';
 
+export interface DecreeMeta {
+  id: DecreeId;
+  label: string;
+  desc: string;
+  risk: number;
+}
+
+export const DECREE_META: DecreeMeta[] = [
+  { id: 'enemy_atk_up', label: '적군 광폭화', desc: '적 공격력 +25%', risk: 2 },
+  { id: 'enemy_res_up', label: '적군 철의 의지', desc: '적 효과저항 +50', risk: 1 },
+  { id: 'front_def_down', label: '전열 갑옷 파손', desc: '아군 전열 방어력 -35%', risk: 2 },
+  { id: 'heal_down', label: '군량 차단', desc: '아군 회복량 -60%', risk: 2 },
+  { id: 'crit_dmg_half', label: '무딘 칼날', desc: '아군 치명타 피해 절반', risk: 2 },
+  { id: 'turn_limit_10', label: '속전속결 (10R)', desc: '10라운드 초과 시 패배', risk: 1 },
+];
+
+export function calculateRiskLevel(decrees: DecreeId[]): number {
+  return decrees.reduce((sum, id) => {
+    const found = DECREE_META.find((d) => d.id === id);
+    return sum + (found?.risk ?? 0);
+  }, 0);
+}
 
 export interface WorldDifficultyMeta {
   level: WorldDifficulty;
   badge: string;
   name: string;
   desc: string;
+  color: string;
   statMult: number;
   spdBonus: number;
   critBonus: number;
   critDmgBonus: number;
   effResBonus: number;
-  gradeShift: number;
   rewardMult: number;
-  dropBonus: number;
   mythicChance: number;
-  color: string;
+  ancientChance: number;
+  celestialChance: number;
 }
+
+export const WORLD_DIFFICULTY_MAX: WorldDifficulty = 10;
 
 export const WORLD_DIFFICULTY_META: WorldDifficultyMeta[] = [
-  { level: 1, badge: 'I',   name: '일반', desc: '기본 중원 정벌 난이도',                         statMult: 1.0,  spdBonus: 0,  critBonus: 0,  critDmgBonus: 0,   effResBonus: 0,  gradeShift: 0, rewardMult: 1.0, dropBonus: 0, mythicChance: 0, color: '#d4af37' },
-  { level: 2, badge: 'II',  name: '어려움', desc: '적 등급 +1 · 전투력 ×2.8 · 치명 강화',         statMult: 2.8,  spdBonus: 14, critBonus: 15, critDmgBonus: 30,  effResBonus: 12, gradeShift: 1, rewardMult: 1.6, dropBonus: 1, mythicChance: 0, color: '#38bdf8' },
-  { level: 3, badge: 'III', name: '극한', desc: '적 등급 +2 · 전투력 ×8.5 · 실전 정예',           statMult: 8.5,  spdBonus: 28, critBonus: 35, critDmgBonus: 80,  effResBonus: 25, gradeShift: 2, rewardMult: 2.5, dropBonus: 2, mythicChance: 0, color: '#a855f7' },
-  { level: 4, badge: 'IV',  name: '지옥', desc: '적 등급 +3 · 전투력 ×11.5 · 신화 1%',           statMult: 11.5, spdBonus: 42, critBonus: 50, critDmgBonus: 115, effResBonus: 38, gradeShift: 3, rewardMult: 4.0, dropBonus: 3, mythicChance: 1, color: '#f97316' },
-  { level: 5, badge: 'V',   name: '신화', desc: 'LR·신화(MR) · 전투력 ×15.0 · 신화·태고 드랍',   statMult: 15.0, spdBonus: 56, critBonus: 62, critDmgBonus: 155, effResBonus: 50, gradeShift: 4, rewardMult: 6.5, dropBonus: 4, mythicChance: 3, color: '#f43f5e' },
+  {
+    level: 1,
+    badge: 'Ⅰ',
+    name: '일반',
+    desc: '표준 중원 정복 (적 스탯 ×1.0)',
+    color: '#e8dcc4',
+    statMult: 1.0,
+    spdBonus: 0,
+    critBonus: 0,
+    critDmgBonus: 0,
+    effResBonus: 0,
+    rewardMult: 1.0,
+    mythicChance: 0,
+    ancientChance: 0,
+    celestialChance: 0,
+  },
+  {
+    level: 2,
+    badge: 'Ⅱ',
+    name: '정예',
+    desc: '정예 군단 출몰 (적 스탯 ×2.0)',
+    color: '#38bdf8',
+    statMult: 2.0,
+    spdBonus: 8,
+    critBonus: 8,
+    critDmgBonus: 18,
+    effResBonus: 8,
+    rewardMult: 1.8,
+    mythicChance: 2,
+    ancientChance: 0,
+    celestialChance: 0,
+  },
+  {
+    level: 3,
+    badge: 'Ⅲ',
+    name: '영웅',
+    desc: '영웅급 강적 (적 스탯 ×4.0)',
+    color: '#c084fc',
+    statMult: 4.0,
+    spdBonus: 15,
+    critBonus: 15,
+    critDmgBonus: 34,
+    effResBonus: 16,
+    rewardMult: 3.0,
+    mythicChance: 6,
+    ancientChance: 0,
+    celestialChance: 0,
+  },
+  {
+    level: 4,
+    badge: 'Ⅳ',
+    name: '전설',
+    desc: '전설급 군웅 (적 스탯 ×8.5)',
+    color: '#fbbf24',
+    statMult: 8.5,
+    spdBonus: 22,
+    critBonus: 22,
+    critDmgBonus: 50,
+    effResBonus: 24,
+    rewardMult: 5.0,
+    mythicChance: 14,
+    ancientChance: 0,
+    celestialChance: 0,
+  },
+  {
+    level: 5,
+    badge: 'Ⅴ',
+    name: '신화',
+    desc: '신화급 결전 (적 스탯 ×18.0)',
+    color: '#fb7185',
+    statMult: 18.0,
+    spdBonus: 28,
+    critBonus: 28,
+    critDmgBonus: 65,
+    effResBonus: 30,
+    rewardMult: 8.5,
+    mythicChance: 28,
+    ancientChance: 0,
+    celestialChance: 0,
+  },
+  {
+    level: 6,
+    badge: 'Ⅵ',
+    name: '태고',
+    desc: '태고의 패권 (적 스탯 ×38.0 · LR 적군)',
+    color: '#22d3ee',
+    statMult: 38.0,
+    spdBonus: 36,
+    critBonus: 34,
+    critDmgBonus: 85,
+    effResBonus: 38,
+    rewardMult: 14.0,
+    mythicChance: 45,
+    ancientChance: 12,
+    celestialChance: 0,
+  },
+  {
+    level: 7,
+    badge: 'Ⅶ',
+    name: '천신',
+    desc: '천신 강림 전장 (적 스탯 ×78.0 · LR~MR 적군)',
+    color: '#facc15',
+    statMult: 78.0,
+    spdBonus: 46,
+    critBonus: 42,
+    critDmgBonus: 110,
+    effResBonus: 46,
+    rewardMult: 24.0,
+    mythicChance: 62,
+    ancientChance: 24,
+    celestialChance: 5,
+  },
+  {
+    level: 8,
+    badge: 'Ⅷ',
+    name: '혼돈',
+    desc: '혼돈의 천하 (적 스탯 ×160.0 · MR 적군)',
+    color: '#f472b6',
+    statMult: 160.0,
+    spdBonus: 58,
+    critBonus: 50,
+    critDmgBonus: 140,
+    effResBonus: 56,
+    rewardMult: 40.0,
+    mythicChance: 78,
+    ancientChance: 38,
+    celestialChance: 12,
+  },
+  {
+    level: 9,
+    badge: 'Ⅸ',
+    name: '심연',
+    desc: '심연의 극한 전장 (적 스탯 ×330.0 · MR 극한)',
+    color: '#a855f7',
+    statMult: 330.0,
+    spdBonus: 72,
+    critBonus: 58,
+    critDmgBonus: 175,
+    effResBonus: 66,
+    rewardMult: 68.0,
+    mythicChance: 90,
+    ancientChance: 52,
+    celestialChance: 22,
+  },
+  {
+    level: 10,
+    badge: 'Ⅹ',
+    name: '창세',
+    desc: '창세 최후의 성전 (적 스탯 ×680.0 · 천신 장비 대량 드롭)',
+    color: '#fde047',
+    statMult: 680.0,
+    spdBonus: 88,
+    critBonus: 66,
+    critDmgBonus: 215,
+    effResBonus: 78,
+    rewardMult: 115.0,
+    mythicChance: 100,
+    ancientChance: 68,
+    celestialChance: 36,
+  },
 ];
 
-export function getWorldDifficultyMeta(level: WorldDifficulty = 1): WorldDifficultyMeta {
-  return WORLD_DIFFICULTY_META.find((d) => d.level === level) ?? WORLD_DIFFICULTY_META[0];
+export function getWorldDifficultyMeta(diff: WorldDifficulty | number): WorldDifficultyMeta {
+  const safe = Math.max(1, Math.min(WORLD_DIFFICULTY_META.length, Math.round(diff || 1)));
+  return WORLD_DIFFICULTY_META[safe - 1];
 }
 
-const GRADE_ORDER: GeneralGrade[] = ['N', 'R', 'SR', 'SSR', 'UR', 'LR', 'MR'];
-
-export function getNodeEnemyGrade(nodeTier: number, difficulty: WorldDifficulty = 1): GeneralGrade {
-  const baseIdx = nodeTier >= 6 ? 3 : nodeTier >= 4 ? 2 : nodeTier >= 2 ? 1 : 0;
-  const shift = getWorldDifficultyMeta(difficulty).gradeShift;
-  return GRADE_ORDER[Math.min(GRADE_ORDER.length - 1, baseIdx + shift)];
-}
-
-export const DECREE_META: { id: DecreeId; label: string; desc: string; risk: number }[] = [
-  { id: 'enemy_atk_up', label: '적군 사기 진작', desc: '적 전체 공격력 +25%', risk: 1 },
-  { id: 'heal_down', label: '군량 보급 차단', desc: '아군 회복 효과 -60%', risk: 1 },
-  { id: 'turn_limit_10', label: '속전속결 군령', desc: '10라운드 이내 미격파 시 패배', risk: 2 },
-  { id: 'enemy_res_up', label: '적군 강철 의지', desc: '적 효과저항 +50%', risk: 2 },
-  { id: 'front_def_down', label: '배수진 강행', desc: '아군 전열 방어력 -35%', risk: 2 },
-  { id: 'crit_dmg_half', label: '둔기 제한령', desc: '아군 치명타 피해 절반 감소', risk: 3 },
-];
-
-export const SUBSTAT_SLOTS_BY_GRADE: Record<ItemGrade, number> = {
-  COMMON: 0, RARE: 1, EPIC: 2, LEGENDARY: 3, MYTHIC: 4, ANCIENT: 5, CELESTIAL: 6,
-};
-
-export function calculateRiskLevel(decrees: DecreeId[]): number {
-  return Math.min(10, decrees.reduce((sum, id) => sum + (DECREE_META.find((d) => d.id === id)?.risk ?? 0), 0));
+export function getNodeEnemyGrade(tier: number, diff: WorldDifficulty = 1): GeneralGrade {
+  if (diff >= 8) return 'MR';
+  if (diff === 7) return tier >= 6 ? 'MR' : 'LR';
+  if (diff === 6) return tier >= 4 ? 'LR' : 'UR';
+  if (diff === 5) return tier >= 5 ? 'UR' : 'SSR';
+  if (diff === 4) return tier >= 6 ? 'UR' : tier >= 3 ? 'SSR' : 'SR';
+  if (diff === 3) return tier >= 5 ? 'SSR' : tier >= 2 ? 'SR' : 'R';
+  if (diff === 2) return tier >= 6 ? 'SR' : tier >= 3 ? 'R' : 'N';
+  if (tier >= 7) return 'SR';
+  if (tier >= 4) return 'R';
+  return 'N';
 }
 
 const SUBSTAT_POOL: { stat: StatKey; common: [number, number]; high: [number, number]; gold: [number, number] }[] = [
-  { stat: 'hp', common: [60, 110], high: [120, 180], gold: [200, 280] },
-  { stat: 'atk', common: [8, 15], high: [16, 25], gold: [28, 40] },
-  { stat: 'def', common: [7, 13], high: [14, 22], gold: [25, 36] },
-  { stat: 'spd', common: [3, 5], high: [6, 9], gold: [10, 14] },
-  { stat: 'critRate', common: [3, 5], high: [6, 9], gold: [10, 14] },
-  { stat: 'critDmg', common: [6, 11], high: [12, 18], gold: [20, 28] },
-  { stat: 'effHit', common: [4, 8], high: [9, 14], gold: [16, 24] },
-  { stat: 'effRes', common: [4, 8], high: [9, 14], gold: [16, 24] },
+  { stat: 'atk', common: [12, 24], high: [25, 42], gold: [45, 72] },
+  { stat: 'hp', common: [80, 150], high: [160, 260], gold: [280, 440] },
+  { stat: 'def', common: [10, 20], high: [22, 36], gold: [38, 60] },
+  { stat: 'spd', common: [3, 6], high: [7, 11], gold: [12, 18] },
+  { stat: 'critRate', common: [2, 4], high: [5, 8], gold: [9, 14] },
+  { stat: 'critDmg', common: [6, 12], high: [13, 21], gold: [22, 35] },
+  { stat: 'effHit', common: [4, 8], high: [9, 14], gold: [15, 24] },
+  { stat: 'effRes', common: [4, 8], high: [9, 14], gold: [15, 24] },
 ];
 
-const randInt = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
-const genUid = (p: string) => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+function randInt(min: number, max: number): number {
+  return min + Math.floor(Math.random() * (max - min + 1));
+}
 
-/** 전체 장수 뽑기용 독립 등급 확률 (N 66% / R 24% / SR 8.5% / SSR 1.5%) */
+export function rollSubstat(goldChancePct = 10, excludeStats: StatKey[] = []): Substat {
+  const candidates = SUBSTAT_POOL.filter((p) => !excludeStats.includes(p.stat));
+  const pool = candidates.length > 0 ? candidates : SUBSTAT_POOL;
+  const picked = pool[Math.floor(Math.random() * pool.length)];
+  const roll = Math.random() * 100;
+  if (roll < Math.min(60, goldChancePct)) {
+    return { stat: picked.stat, value: randInt(picked.gold[0], picked.gold[1]), tier: 'gold' };
+  }
+  if (roll < Math.min(85, goldChancePct + 30)) {
+    return { stat: picked.stat, value: randInt(picked.high[0], picked.high[1]), tier: 'high' };
+  }
+  return { stat: picked.stat, value: randInt(picked.common[0], picked.common[1]), tier: 'common' };
+}
+
+const INITIAL_SUBSTAT_COUNT: Record<ItemGrade, number> = {
+  COMMON: 1,
+  RARE: 1,
+  EPIC: 2,
+  LEGENDARY: 2,
+  MYTHIC: 3,
+  ANCIENT: 3,
+  CELESTIAL: 4,
+};
+
+export function createItemInstance(master: ItemMaster, grade: ItemGrade, goldChancePct = 10): UserItem {
+  const count = INITIAL_SUBSTAT_COUNT[grade] ?? 1;
+  const substats: Substat[] = [];
+  for (let i = 0; i < count; i++) {
+    substats.push(rollSubstat(goldChancePct, substats.map((s) => s.stat)));
+  }
+  return {
+    uid: `item_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
+    masterId: master.id,
+    grade,
+    step: 1,
+    substats,
+    isLocked: false,
+  };
+}
+
 export function rollGachaGrade(guaranteeRPlus = false, forceSSR = false): GeneralGrade {
   if (forceSSR) return 'SSR';
   const r = Math.random() * 100;
   if (r < 1.5) return 'SSR';
-  if (r < 10) return 'SR';
-  if (r < 34) return 'R';
-  return guaranteeRPlus ? 'R' : 'N';
-}
-
-/** 객잔 영입용 등급 확률 (N 68% / R 26% / SR 6%) */
-export function rollTavernGrade(): GeneralGrade {
-  const r = Math.random() * 100;
-  if (r < 6) return 'SR';
-  if (r < 32) return 'R';
+  if (r < 10.0) return 'SR';
+  if (r < 34.0 || guaranteeRPlus) return 'R';
   return 'N';
 }
 
-/** 거점 티어+난이도 기반 포획 등급 (고난도 보스·후반 거점에서만 극소 확률 SSR) */
-export function rollCaptureGrade(nodeTier: number): GeneralGrade {
+export function rollTavernGrade(): GeneralGrade {
   const r = Math.random() * 100;
-  if (nodeTier >= 8) {
-    if (r < 4) return 'SSR';
-    if (r < 28) return 'SR';
-    return 'R';
-  }
-  if (nodeTier >= 6) {
-    if (r < 1.5) return 'SSR';
-    if (r < 20) return 'SR';
-    return 'R';
-  }
-  if (nodeTier >= 4) {
-    if (r < 10) return 'SR';
-    if (r < 55) return 'R';
-    return 'N';
-  }
-  return r < 18 ? 'R' : 'N';
-}
-
-export function rollSubstat(goldChancePercent: number, excludeStats: StatKey[] = []): Substat {
-  const cands = SUBSTAT_POOL.filter((e) => !excludeStats.includes(e.stat));
-  const picked = (cands.length > 0 ? cands : SUBSTAT_POOL)[randInt(0, (cands.length > 0 ? cands : SUBSTAT_POOL).length - 1)];
-  const r = Math.random() * 100;
-  const tier: Substat['tier'] = r < goldChancePercent ? 'gold' : r < goldChancePercent + 28 ? 'high' : 'common';
-  const [min, max] = picked[tier];
-  return { stat: picked.stat, value: randInt(min, max), tier };
-}
-
-export function createItemInstance(master: ItemMaster, grade: ItemGrade, goldChancePercent: number): UserItem {
-  const substats: Substat[] = [];
-  const used: StatKey[] = [];
-  for (let i = 0; i < SUBSTAT_SLOTS_BY_GRADE[grade]; i++) {
-    const s = rollSubstat(goldChancePercent, used);
-    substats.push(s);
-    used.push(s.stat);
-  }
-  return { uid: genUid('item'), masterId: master.id, grade, step: 1, substats, isLocked: false };
+  if (r < 2.5) return 'SSR';
+  if (r < 14.0) return 'SR';
+  if (r < 45.0) return 'R';
+  return 'N';
 }
 
 export interface BattleDropResult {
@@ -139,10 +316,26 @@ export interface BattleDropResult {
     masterId: string;
     name: string;
     grade: GeneralGrade;
-    outcome: 'new' | 'grade_up' | 'shards' | 'universal_shards';
+    outcome?: 'new' | 'grade_up' | 'shards' | 'universal_shards';
     previousGrade?: GeneralGrade;
-    shardsGained: number;
+    shardsGained?: number;
   };
+}
+
+function rollDroppedItemGrade(tier: number, risk: number, diffMeta: WorldDifficultyMeta): ItemGrade {
+  const r = Math.random() * 100;
+  const riskBonus = risk * 1.5 + tier * 0.8;
+
+  if (diffMeta.celestialChance > 0 && r < diffMeta.celestialChance + risk * 0.8) return 'CELESTIAL';
+  if (diffMeta.ancientChance > 0 && r < diffMeta.ancientChance + risk * 1.2) return 'ANCIENT';
+  if (diffMeta.mythicChance > 0 && r < diffMeta.mythicChance + risk * 1.5) return 'MYTHIC';
+
+  const legThreshold = Math.min(55, 4 + (diffMeta.level - 1) * 9 + riskBonus * 0.6);
+  if (r < legThreshold) return 'LEGENDARY';
+  const epicThreshold = Math.min(80, 18 + (diffMeta.level - 1) * 12 + riskBonus);
+  if (r < epicThreshold) return 'EPIC';
+  if (r < 55 + tier * 4 || diffMeta.level >= 3) return 'RARE';
+  return 'COMMON';
 }
 
 export function rollBattleRewards(params: {
@@ -155,69 +348,70 @@ export function rollBattleRewards(params: {
   forgeGoldBonus?: number;
   worldDifficulty?: WorldDifficulty;
 }): BattleDropResult {
-  const risk = calculateRiskLevel(params.decrees);
-  const rates =
-    risk >= 10 ? { common: 15, rare: 40, epic: 35, legendary: 10, goldOption: 22 } :
-    risk >= 7  ? { common: 25, rare: 45, epic: 24, legendary: 6, goldOption: 14 } :
-    risk >= 3  ? { common: 45, rare: 38, epic: 15, legendary: 2, goldOption: 6 } :
-    risk >= 1  ? { common: 60, rare: 32, epic: 7.5, legendary: 0.5, goldOption: 4 } :
-                 { common: 72, rare: 24, epic: 4, legendary: 0, goldOption: 2 };
+  const {
+    node,
+    decrees,
+    allItems,
+    allGenerals,
+    isBountifulRegion = false,
+    warRoomBonusPct = 0,
+    forgeGoldBonus = 0,
+    worldDifficulty = 1,
+  } = params;
 
-  const diffMeta = getWorldDifficultyMeta(params.worldDifficulty ?? 1);
-  const rewardMult =
-    (1 + 0.25 * params.node.tier) *
-    (1 + 0.18 * risk) *
-    (1 + (params.warRoomBonusPct ?? 0) / 100) *
-    diffMeta.rewardMult;
-  const bossBonus = params.node.type === 'boss' ? 1.5 : 1.0;
+  const diffMeta = getWorldDifficultyMeta(worldDifficulty);
+  const risk = calculateRiskLevel(decrees);
+  const riskMult = 1 + risk * 0.18;
+  const warMult = 1 + warRoomBonusPct / 100;
+  const bossMult = node.type === 'boss' ? 1.8 : 1.0;
+  const regionMult = isBountifulRegion ? 1.15 : 1.0;
+  const totalMult = diffMeta.rewardMult * riskMult * warMult * bossMult * regionMult;
 
-  const gold = Math.round(520 * rewardMult * bossBonus);
-  const enhanceStone = Math.max(2, Math.round(4 * rewardMult * bossBonus));
-  const promoteStone = Math.round(
-    (params.node.type === 'boss' ? 3 : 1) *
-    (1 + risk * 0.2) *
-    (params.isBountifulRegion ? 2 : 1) *
-    (1 + diffMeta.dropBonus * 0.5)
+  const gold = Math.round((420 + node.tier * 165) * totalMult);
+  const enhanceStone = Math.max(1, Math.round((2 + Math.floor(node.tier * 0.8)) * diffMeta.rewardMult * riskMult * bossMult));
+  const promoteStone = Math.max(
+    node.type === 'boss' || diffMeta.level >= 3 ? 1 : 0,
+    Math.round((node.type === 'boss' ? 2.5 : 0.7) * diffMeta.rewardMult * (1 + risk * 0.12))
   );
-  const reforgeStone = Math.random() < 0.35 + risk * 0.05 + diffMeta.dropBonus * 0.1 ? randInt(1, 2 + diffMeta.dropBonus) : 0;
+  const reforgeStone = Math.max(
+    node.type === 'boss' || diffMeta.level >= 4 ? 1 : 0,
+    Math.round((node.type === 'boss' ? 1.8 : 0.4) * diffMeta.rewardMult * (1 + risk * 0.1))
+  );
 
-  let dropCount = params.node.type === 'boss' ? 2 : 1;
-  if (risk >= 5 && Math.random() < 0.5) dropCount += 1;
-  if (params.isBountifulRegion && Math.random() < 0.3) dropCount += 1;
-  if (diffMeta.level >= 3 && Math.random() < 0.35 * (diffMeta.level - 2)) dropCount += 1;
-
-  const legChance = Math.min(22, rates.legendary + diffMeta.dropBonus * 3);
-  const epicChance = Math.min(35, rates.epic + diffMeta.dropBonus * 4);
-  const ancientChance = diffMeta.level >= 5 ? 0.5 : 0;
-  const mythicChance = diffMeta.mythicChance;
-
+  const dropCount = node.type === 'boss' ? (diffMeta.level >= 6 ? 3 : 2) : (diffMeta.level >= 7 || Math.random() < 0.35 + risk * 0.05 ? 2 : 1);
+  const goldSubChance = 8 + diffMeta.level * 3 + risk * 1.5 + forgeGoldBonus;
   const droppedItems: UserItem[] = [];
   for (let i = 0; i < dropCount; i++) {
-    const master = params.allItems[randInt(0, params.allItems.length - 1)];
-    const r = Math.random() * 100;
-    const grade: ItemGrade =
-      r < ancientChance ? 'ANCIENT' :
-      r < ancientChance + mythicChance ? 'MYTHIC' :
-      r < ancientChance + mythicChance + legChance ? 'LEGENDARY' :
-      r < ancientChance + mythicChance + legChance + epicChance ? 'EPIC' :
-      r < ancientChance + mythicChance + legChance + epicChance + rates.rare ? 'RARE' : 'COMMON';
-    droppedItems.push(createItemInstance(master, grade, rates.goldOption + diffMeta.dropBonus * 4 + (params.forgeGoldBonus ?? 0)));
+    const pickedMaster = allItems[Math.floor(Math.random() * allItems.length)];
+    if (!pickedMaster) continue;
+    const itemGrade = rollDroppedItemGrade(node.tier, risk, diffMeta);
+    droppedItems.push(createItemInstance(pickedMaster, itemGrade, goldSubChance));
   }
 
   let capturedGeneral: BattleDropResult['capturedGeneral'];
-  if (params.node.enemies.length > 0 && Math.random() * 100 < 16 + risk * 1.5 + diffMeta.dropBonus * 2) {
-    const pickedId = params.node.enemies[randInt(0, params.node.enemies.length - 1)];
-    const genMaster = params.allGenerals.find((g) => g.id === pickedId);
-    if (genMaster) {
+  const captureChance = (node.type === 'boss' ? 0.32 : 0.14) + risk * 0.02 + (diffMeta.level >= 6 ? 0.08 : 0);
+  if (Math.random() < captureChance && node.enemies.length > 0) {
+    const enemyId = node.enemies[Math.floor(Math.random() * node.enemies.length)];
+    const gm = allGenerals.find((g) => g.id === enemyId);
+    if (gm) {
+      const capGrade: GeneralGrade =
+        diffMeta.level >= 8 && Math.random() < 0.25 ? 'SSR' :
+        diffMeta.level >= 5 && Math.random() < 0.35 ? 'SR' :
+        diffMeta.level >= 3 && Math.random() < 0.5 ? 'R' : 'N';
       capturedGeneral = {
-        masterId: genMaster.id,
-        name: genMaster.name,
-        grade: rollCaptureGrade(params.node.tier + diffMeta.gradeShift),
-        outcome: 'new',
-        shardsGained: 0,
+        masterId: gm.id,
+        name: gm.name,
+        grade: capGrade,
       };
     }
   }
 
-  return { gold, enhanceStone, promoteStone, reforgeStone, droppedItems, capturedGeneral };
+  return {
+    gold,
+    enhanceStone,
+    promoteStone,
+    reforgeStone,
+    droppedItems,
+    capturedGeneral,
+  };
 }

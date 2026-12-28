@@ -38,7 +38,7 @@ import type {
   WorldDifficulty,
 } from '../types/game';
 import { createBattleState, type BattleState, type DecreeId, type UnitSetupInput } from '../engine/battleEngine';
-import { calculateRiskLevel, createItemInstance, getNodeEnemyGrade, getWorldDifficultyMeta, rollBattleRewards, rollGachaGrade, rollTavernGrade, type BattleDropResult } from '../engine/dropSystem';
+import { calculateRiskLevel, createItemInstance, getNodeEnemyGrade, getWorldDifficultyMeta, rollBattleRewards, WORLD_DIFFICULTY_MAX, rollGachaGrade, rollTavernGrade, type BattleDropResult } from '../engine/dropSystem';
 import {
   convertOverflowShardsToUniversal,
   dismantleItems,
@@ -99,6 +99,7 @@ import {
   buildSoloAiProfiles,
   buildSoloAiRaidEntries,
   generateSoloAiTickUpdate,
+  DUNGEON_MAX_TIER,
   getDungeonEnemyStatScale,
   getTowerEnemyStatScale,
   INITIAL_SOLO_REGION_OWNERS,
@@ -619,8 +620,8 @@ export const useGameStore = create<GameStore>()(
         clearedNodeIds: [],
         worldDifficulty: 1,
         unlockedWorldDifficulty: 1,
-        difficultyUnlockedNodes: { 1: ['chibi_1'], 2: ['chibi_1'], 3: ['chibi_1'], 4: ['chibi_1'], 5: ['chibi_1'] },
-        difficultyClearedNodes: { 1: [], 2: [], 3: [], 4: [], 5: [] },
+        difficultyUnlockedNodes: { 1: ['chibi_1'], 2: ['chibi_1'], 3: ['chibi_1'], 4: ['chibi_1'], 5: ['chibi_1'], 6: ['chibi_1'], 7: ['chibi_1'], 8: ['chibi_1'], 9: ['chibi_1'], 10: ['chibi_1'] },
+        difficultyClearedNodes: { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: [], 8: [], 9: [], 10: [] },
         selectedDecrees: [],
         resources: {
           gold: 20000,
@@ -936,8 +937,13 @@ export const useGameStore = create<GameStore>()(
         toggleAutoTower: () => set((s) => ({ autoTower: !s.autoTower })),
         setSelectedNode: (nodeId) => set({ selectedNodeId: nodeId }),
         setWorldDifficulty: (diff) => {
-          const { unlockedWorldDifficulty, clearedNodeIds, unlockedNodeIds, difficultyUnlockedNodes, selectedNodeId } = get();
-          const effectiveMax = Math.max(unlockedWorldDifficulty ?? 1, clearedNodeIds.length >= NODES.length ? 2 : 1);
+          const { unlockedWorldDifficulty, clearedNodeIds, unlockedNodeIds, difficultyClearedNodes, difficultyUnlockedNodes, selectedNodeId } = get();
+          let computedMax = Math.max(unlockedWorldDifficulty ?? 1, clearedNodeIds.length >= NODES.length ? 2 : 1);
+          for (let lv = 2; lv < WORLD_DIFFICULTY_MAX; lv++) {
+            const c = difficultyClearedNodes?.[lv as WorldDifficulty] ?? [];
+            if (c.length >= NODES.length && lv + 1 > computedMax) computedMax = lv + 1;
+          }
+          const effectiveMax = Math.min(WORLD_DIFFICULTY_MAX, computedMax);
           if (diff > effectiveMax) {
             const prevMeta = getWorldDifficultyMeta((diff - 1) as WorldDifficulty);
             return set({ toast: `[${prevMeta.name}] 난이도 80개 거점을 모두 정복하면 해금됩니다!` });
@@ -1086,7 +1092,7 @@ export const useGameStore = create<GameStore>()(
 
           for (let guard = 0; guard < 500; guard++) {
             let progressed = false;
-            for (const tier of [1, 2, 3, 4] as GemTier[]) {
+            for (const tier of [1, 2, 3, 4, 5, 6, 7] as GemTier[]) {
               const byType = new Map<GemType, UserGem[]>();
               for (const g of curGems) {
                 if (g.tier !== tier) continue;
@@ -1161,7 +1167,7 @@ export const useGameStore = create<GameStore>()(
           let maxCreatedTier: GemTier = 1;
           for (let guard = 0; guard < 500; guard++) {
             let progressed = false;
-            for (const tier of [1, 2, 3, 4] as GemTier[]) {
+            for (const tier of [1, 2, 3, 4, 5, 6, 7] as GemTier[]) {
               const byType = new Map<GemType, UserGem[]>();
               for (const g of curGems) {
                 if (g.tier !== tier) continue;
@@ -1216,7 +1222,7 @@ export const useGameStore = create<GameStore>()(
 
 
         synthesizeGems: (type, tier) => {
-          if (tier >= 5) return set({ toast: '이미 최고 등급(5급 신화) 보옥입니다.' });
+          if (tier >= 8) return set({ toast: '이미 최고 등급(8급 창세) 보옥입니다.' });
           const { gems, equippedGemUids } = get();
           const before = computeCurrentPower().total;
           const matches = gems.filter((g) => g.type === type && g.tier === tier);
@@ -1299,7 +1305,7 @@ export const useGameStore = create<GameStore>()(
         // ── 4) 관직 승급전 (마일스톤)
         promoteOfficeRank: () => {
           const { officeRank, towerFloor, generals, resources, nickname, userId, feed } = get();
-          if (officeRank >= OFFICE_RANKS.length - 1) return set({ toast: '이미 최고 관직(천하패왕)입니다!' });
+          if (officeRank >= OFFICE_RANKS.length - 1) return set({ toast: `이미 최고 관직(${OFFICE_RANKS[OFFICE_RANKS.length - 1].title})입니다!` });
           const next = OFFICE_RANKS[officeRank + 1];
           const myPower = computeCurrentPower().total;
 
@@ -1877,10 +1883,12 @@ export const useGameStore = create<GameStore>()(
           const { citadel, tactics } = get();
           const meta = SPECIAL_DUNGEONS.find((d) => d.id === dungeonId);
           if (!meta) return;
-          const safeTier = Math.max(1, Math.min(10, tier));
+          const safeTier = Math.max(1, Math.min(DUNGEON_MAX_TIER, tier));
           const gradeByTier = safeTier >= 10 ? 'MR' : safeTier >= 8 ? 'LR' : safeTier >= 5 ? 'UR' : safeTier >= 4 ? 'SSR' : safeTier >= 3 ? 'SR' : safeTier >= 2 ? 'R' : 'N';
           const enemyScale = getDungeonEnemyStatScale(safeTier);
           const gimmick =
+            safeTier >= 16 ? 'blood_reflect' :
+            safeTier >= 11 ? 'speed_frenzy' :
             safeTier >= 8 ? 'blood_reflect' :
             safeTier >= 6 ? 'speed_frenzy' :
             safeTier >= 3 ? 'iron_shield' : undefined;
@@ -1901,9 +1909,9 @@ export const useGameStore = create<GameStore>()(
             allyTactics: tactics,
             allyAccountBuffs: getMyAccountBuffs(),
             enemyStatScale: enemyScale,
-            enemyCritBonus: (safeTier - 1) * 7,
-            enemyCritDmgBonus: (safeTier - 1) * 18,
-            enemyEffResBonus: (safeTier - 1) * 6,
+            enemyCritBonus: Math.min(85, (safeTier - 1) * 6),
+            enemyCritDmgBonus: (safeTier - 1) * 20,
+            enemyEffResBonus: Math.min(95, (safeTier - 1) * 5),
           });
           set({
             activeBattle: battle,
@@ -2145,7 +2153,7 @@ export const useGameStore = create<GameStore>()(
             return set({ toast: `${tier}단계를 먼저 1회 클리어해야 소탕할 수 있습니다.` });
           }
           const safeTimes = Math.max(1, Math.min(10, times));
-          const rm = tier <= 5 ? tier : 5 + (tier - 5) * 2.2;
+          const rm = tier <= 5 ? tier : tier <= 10 ? 5 + (tier - 5) * 2.5 : 17.5 + (tier - 10) * 5.0;
           if (dungeonId === 'gold_convoy') {
             const g = Math.round(2500 * rm * safeTimes);
             const es = Math.round(12 * rm * safeTimes);
@@ -2157,7 +2165,7 @@ export const useGameStore = create<GameStore>()(
             });
           } else if (dungeonId === 'gem_mine') {
             const dust = Math.round(20 * rm * safeTimes);
-            const gemTier = (tier >= 9 ? 4 : tier >= 6 ? 3 : tier >= 3 ? 2 : 1) as GemTier;
+            const gemTier = (tier >= 22 ? 7 : tier >= 17 ? 6 : tier >= 13 ? 5 : tier >= 9 ? 4 : tier >= 6 ? 3 : tier >= 3 ? 2 : 1) as GemTier;
             const newGems: UserGem[] = Array.from({ length: safeTimes }, (_, idx) => ({
               uid: `gem_${Date.now().toString(36)}_${idx}_${Math.random().toString(36).slice(2, 5)}`,
               type: randomGemType(),
@@ -2176,7 +2184,7 @@ export const useGameStore = create<GameStore>()(
               toast: `⚡ [고대 유적 ${tier}단계 ×${safeTimes} 소탕!] 유물조각 +${rs} · 승급석 +${ps}`,
             });
           } else if (dungeonId === 'tactics_academy') {
-            const tp = (tier >= 9 ? 5 : tier >= 7 ? 4 : tier >= 5 ? 3 : tier >= 3 ? 2 : 1) * safeTimes;
+            const tp = (tier >= 22 ? 12 : tier >= 18 ? 10 : tier >= 14 ? 8 : tier >= 11 ? 6 : tier >= 9 ? 5 : tier >= 7 ? 4 : tier >= 5 ? 3 : tier >= 3 ? 2 : 1) * safeTimes;
             const us = Math.round(4 * rm * safeTimes);
             set({
               resources: { ...resources, tacticsPoints: resources.tacticsPoints + tp, universalShards: resources.universalShards + us },
@@ -2207,7 +2215,7 @@ export const useGameStore = create<GameStore>()(
             const prevMaxMap = get().clearedDungeonMaxTier ?? { gold_convoy: 0, gem_mine: 0, ancient_ruins: 0, tactics_academy: 0 };
             const nextMaxMap = { ...prevMaxMap, [activeDungeon.id]: Math.max(prevMaxMap[activeDungeon.id] ?? 0, t) };
             set({ clearedDungeonMaxTier: nextMaxMap });
-            const rm = t <= 5 ? t : 5 + (t - 5) * 2.2;
+            const rm = t <= 5 ? t : t <= 10 ? 5 + (t - 5) * 2.5 : 17.5 + (t - 10) * 5.0;
             if (activeDungeon.id === 'gold_convoy') {
               const g = Math.round(2500 * rm);
               const es = Math.round(12 * rm);
@@ -2216,7 +2224,7 @@ export const useGameStore = create<GameStore>()(
               set({ resources: { ...resources, gold: resources.gold + g, enhanceStone: resources.enhanceStone + es, wood: resources.wood + wd, iron: resources.iron + ir }, toast: `[황금 수송로 ${t}단계 클리어!] 금화 +${g.toLocaleString()}G, 목재 +${wd}, 철광 +${ir}, 강화석 +${es}` });
             } else if (activeDungeon.id === 'gem_mine') {
               const dust = Math.round(20 * rm);
-              const gemTier = (t >= 9 ? 4 : t >= 6 ? 3 : t >= 3 ? 2 : 1) as GemTier;
+              const gemTier = (t >= 22 ? 7 : t >= 17 ? 6 : t >= 13 ? 5 : t >= 9 ? 4 : t >= 6 ? 3 : t >= 3 ? 2 : 1) as GemTier;
               const newGem: UserGem = { uid: `gem_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`, type: randomGemType(), tier: gemTier };
               set({
                 resources: { ...resources, gemDust: resources.gemDust + dust },
@@ -2228,7 +2236,7 @@ export const useGameStore = create<GameStore>()(
               const ps = Math.round(3 * rm);
               set({ resources: { ...resources, relicShards: resources.relicShards + rs, promoteStone: resources.promoteStone + ps }, toast: `[고대 유적 ${t}단계 클리어!] 유물 조각 +${rs}, 승급석 +${ps}` });
             } else if (activeDungeon.id === 'tactics_academy') {
-              const tp = t >= 9 ? 5 : t >= 7 ? 4 : t >= 5 ? 3 : t >= 3 ? 2 : 1;
+              const tp = t >= 22 ? 12 : t >= 18 ? 10 : t >= 14 ? 8 : t >= 11 ? 6 : t >= 9 ? 5 : t >= 7 ? 4 : t >= 5 ? 3 : t >= 3 ? 2 : 1;
               const us = Math.round(4 * rm);
               set({ resources: { ...resources, tacticsPoints: resources.tacticsPoints + tp, universalShards: resources.universalShards + us }, toast: `[병법 서원 ${t}단계 클리어!] 병법P +${tp}, 만능조각 +${us}` });
             }
@@ -2504,7 +2512,7 @@ export const useGameStore = create<GameStore>()(
           const before = computeCurrentPower().total;
           const node = NODE_MAP[selectedNodeId];
           const diff: WorldDifficulty = worldDifficulty ?? 1;
-          const diffMatMult = 1 + (diff - 1) * 0.45;
+          const diffMatMult = diff <= 5 ? 1 + (diff - 1) * 0.45 : 2.8 + (diff - 5) * 1.4;
           const risk = calculateRiskLevel(selectedDecrees);
           const drop = rollBattleRewards({
             node,
@@ -2585,6 +2593,11 @@ export const useGameStore = create<GameStore>()(
             3: difficultyClearedNodes?.[3] ?? [],
             4: difficultyClearedNodes?.[4] ?? [],
             5: difficultyClearedNodes?.[5] ?? [],
+            6: difficultyClearedNodes?.[6] ?? [],
+            7: difficultyClearedNodes?.[7] ?? [],
+            8: difficultyClearedNodes?.[8] ?? [],
+            9: difficultyClearedNodes?.[9] ?? [],
+            10: difficultyClearedNodes?.[10] ?? [],
           };
           const baseDiffUnlockedMap: Record<WorldDifficulty, string[]> = {
             1: difficultyUnlockedNodes?.[1] ?? unlockedNodeIds,
@@ -2592,13 +2605,18 @@ export const useGameStore = create<GameStore>()(
             3: difficultyUnlockedNodes?.[3] ?? ['chibi_1'],
             4: difficultyUnlockedNodes?.[4] ?? ['chibi_1'],
             5: difficultyUnlockedNodes?.[5] ?? ['chibi_1'],
+            6: difficultyUnlockedNodes?.[6] ?? ['chibi_1'],
+            7: difficultyUnlockedNodes?.[7] ?? ['chibi_1'],
+            8: difficultyUnlockedNodes?.[8] ?? ['chibi_1'],
+            9: difficultyUnlockedNodes?.[9] ?? ['chibi_1'],
+            10: difficultyUnlockedNodes?.[10] ?? ['chibi_1'],
           };
           baseDiffClearedMap[diff] = nextDiffCleared;
           baseDiffUnlockedMap[diff] = nextDiffUnlocked;
 
           let nextUnlockedDiff: WorldDifficulty = Math.max(unlockedWorldDifficulty ?? 1, diff) as WorldDifficulty;
           let unlockToast: string | undefined;
-          if (nextDiffCleared.length >= NODES.length && diff < 5) {
+          if (nextDiffCleared.length >= NODES.length && diff < WORLD_DIFFICULTY_MAX) {
             const candidate = (diff + 1) as WorldDifficulty;
             if (candidate > nextUnlockedDiff) {
               nextUnlockedDiff = candidate;

@@ -81,7 +81,7 @@ import {
   TERRITORY_SPECIALTY_MAX_LV,
 } from './engine/territorySystem';
 import { computeTodoSummary } from './engine/todoSystem';
-import { buildSoloAiProfiles, buildSoloAiRaidEntries, getDungeonEnemyStatScale, getRegionShortKr, getTowerEnemyStatScale, INITIAL_SOLO_REGION_OWNERS, reconcileSoloRegionOwners, SOLO_AI_LIVE_INTERVAL_MS, SOLO_AI_MAX_COUNT, SOLO_AI_MIN_COUNT, TERRITORY_STAT_PCT_PER_REGION } from './engine/aiLeague';
+import { buildSoloAiProfiles, buildSoloAiRaidEntries, DUNGEON_MAX_TIER, getDungeonEnemyStatScale, getRegionShortKr, getTowerEnemyStatScale, INITIAL_SOLO_REGION_OWNERS, reconcileSoloRegionOwners, SOLO_AI_LIVE_INTERVAL_MS, SOLO_AI_MAX_COUNT, SOLO_AI_MIN_COUNT, TERRITORY_STAT_PCT_PER_REGION } from './engine/aiLeague';
 import { loginWithNicknamePin, subscribeActivityFeed } from './lib/multiplayer';
 import { downloadCloudSave, exportLocalSaveCode, importLocalSaveCode, isCloudSyncConfigured, uploadCloudSave } from './lib/cloudSave';
 import { GeneralPortrait } from './components/GeneralPortrait';
@@ -318,7 +318,7 @@ export default function App() {
   const synthesizableGemGroups = useMemo(() => {
     const counts: Record<string, { type: GemType; tier: GemTier; count: number }> = {};
     for (const g of store.gems) {
-      if (g.tier >= 5) continue;
+      if (g.tier >= 8) continue;
       const key = `${g.type}_${g.tier}`;
       if (!counts[key]) counts[key] = { type: g.type, tier: g.tier, count: 0 };
       counts[key].count += 1;
@@ -473,10 +473,14 @@ export default function App() {
 
   const currentDiff = store.worldDifficulty ?? 1;
   const currentDiffMeta = getWorldDifficultyMeta(currentDiff);
-  const effectiveUnlockedDiff = Math.max(
-    store.unlockedWorldDifficulty ?? 1,
-    store.clearedNodeIds.length >= NODES.length ? 2 : 1
-  );
+  const effectiveUnlockedDiff = (() => {
+    let maxD = Math.max(store.unlockedWorldDifficulty ?? 1, store.clearedNodeIds.length >= NODES.length ? 2 : 1);
+    for (let lv = 2; lv < WORLD_DIFFICULTY_META.length; lv++) {
+      const c = store.difficultyClearedNodes?.[lv as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10] ?? [];
+      if (c.length >= NODES.length && lv + 1 > maxD) maxD = lv + 1;
+    }
+    return Math.min(WORLD_DIFFICULTY_META.length, maxD);
+  })();
   const activeClearedIds = currentDiff === 1 ? store.clearedNodeIds : (store.difficultyClearedNodes?.[currentDiff] ?? []);
   const activeUnlockedIds = currentDiff === 1 ? store.unlockedNodeIds : (store.difficultyUnlockedNodes?.[currentDiff] ?? ['chibi_1']);
 
@@ -1296,13 +1300,19 @@ export default function App() {
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-xs text-[#a89880]">난이도 (적 스탯 ×{getDungeonEnemyStatScale(dungeonTier)}):</span>
-                      {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((t) => (
+                      {Array.from({ length: DUNGEON_MAX_TIER }, (_, i) => i + 1).map((t) => (
                         <button
                           key={t}
                           onClick={() => setDungeonTier(t)}
                           className={`px-2 py-1 rounded text-xs font-black border cursor-pointer ${
                             dungeonTier === t
-                              ? t >= 6
+                              ? t >= 21
+                                ? 'bg-gradient-to-r from-fuchsia-600 to-amber-500 text-white border-yellow-200'
+                                : t >= 16
+                                ? 'bg-cyan-600 text-white border-cyan-300'
+                                : t >= 11
+                                ? 'bg-purple-600 text-white border-purple-300'
+                                : t >= 6
                                 ? 'bg-rose-600 text-white border-rose-400'
                                 : 'bg-[#d4af37] text-black border-[#facc15]'
                               : 'bg-[#0e0c0a] border-[#3a2e22] text-[#a89880] hover:text-white'
@@ -1409,7 +1419,7 @@ export default function App() {
                   <div className="text-[11px] font-bold flex flex-wrap items-center gap-2" style={{ color: currentDiffMeta.color }}>
                     <span>{currentDiffMeta.desc}</span>
                     <span className="px-2 py-0.5 rounded bg-black/50 border border-[#3a2e22] text-amber-300">
-                      보상 ×{currentDiffMeta.rewardMult}{currentDiffMeta.mythicChance > 0 ? ` · 신화 ${currentDiffMeta.mythicChance}%` : ''}
+                      보상 ×{currentDiffMeta.rewardMult}{currentDiffMeta.mythicChance > 0 ? ` · 신화 ${currentDiffMeta.mythicChance}%` : ''}{currentDiffMeta.ancientChance > 0 ? ` · 태고 ${currentDiffMeta.ancientChance}%` : ''}{currentDiffMeta.celestialChance > 0 ? ` · 천신 ${currentDiffMeta.celestialChance}%` : ''}
                     </span>
                   </div>
                 </div>
@@ -2109,7 +2119,7 @@ export default function App() {
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <span className={`text-xs px-2.5 py-0.5 rounded border font-black ${officeMeta.badgeColor}`}>현재 관직: {officeMeta.title}</span>
-                    <span className="text-xs text-emerald-400 font-bold">전 능력치 +{officeMeta.allStatPct}% · 보옥 {officeMeta.gemSlotsUnlocked}/5슬롯 해금</span>
+                    <span className="text-xs text-emerald-400 font-bold">전 능력치 +{officeMeta.allStatPct}% · 보옥 {officeMeta.gemSlotsUnlocked}/10슬롯 해금</span>
                   </div>
                   {nextOfficeMeta ? (
                     <div className="text-xs text-[#c8bba4]">
@@ -2125,7 +2135,7 @@ export default function App() {
                       </span>
                     </div>
                   ) : (
-                    <div className="text-xs text-amber-300 font-bold">최고 관직 [천하패왕] 달성 완료!</div>
+                    <div className="text-xs text-amber-300 font-bold">최고 관직 [{OFFICE_RANKS[OFFICE_RANKS.length - 1].title}] 달성 완료!</div>
                   )}
                 </div>
                 {nextOfficeMeta && (
@@ -2151,7 +2161,7 @@ export default function App() {
                   <h2 className="text-sm font-black text-emerald-300 flex items-center gap-1.5">
                     <Gem className="w-4 h-4" /> 보옥 각인 ({store.equippedGemUids.length}/{officeMeta.gemSlotsUnlocked}슬롯) & 합성
                   </h2>
-                  <p className="text-[11px] text-[#a89880]">장비 분해·보옥 광산에서 얻은 가루로 보옥을 세공하고, 같은 보옥 3개를 합쳐 상위 등급(최대 5급 신화)으로 올리세요.</p>
+                  <p className="text-[11px] text-[#a89880]">장비 분해·보옥 광산에서 얻은 가루로 보옥을 세공하고, 같은 보옥 3개를 합쳐 상위 등급(최대 8급 창세)으로 올리세요.</p>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   <button onClick={store.craftGem} className="px-2.5 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
@@ -2198,9 +2208,9 @@ export default function App() {
                 </div>
               )}
 
-              {/* 장착 슬롯 5칸 */}
+              {/* 장착 슬롯 10칸 (2줄 × 5칸) */}
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                {[0, 1, 2, 3, 4].map((slotIdx) => {
+                {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((slotIdx) => {
                   const locked = slotIdx >= officeMeta.gemSlotsUnlocked;
                   const gemUid = store.equippedGemUids[slotIdx];
                   const gem = gemUid ? store.gems.find((x) => x.uid === gemUid) : undefined;
@@ -3353,7 +3363,7 @@ export default function App() {
                 <AlertTriangle className="w-4 h-4 text-rose-400" /> 전체 게임 데이터 초기화 (처음부터 다시 시작)
               </div>
               <p className="text-[11px] text-rose-200/80 leading-relaxed">
-                현재 브라우저에 저장된 장수, 장비, 영지, 보옥, 신기, 5단계 난이도 진행도가 <strong>모두 영구 삭제</strong>되며 복구할 수 없습니다.
+                현재 브라우저에 저장된 장수, 장비, 영지, 보옥, 신기, 10단계 난이도 진행도가 <strong>모두 영구 삭제</strong>되며 복구할 수 없습니다.
               </p>
               <p className="text-[10px] text-[#a89880] leading-relaxed">
                 ※ 리셋 후 사내 멀티에서 기존 닉네임+PIN으로 다시 로그인하면 초기화된 덱이 서버 랭킹에 덮어씌워집니다. 새 계정으로 시작하려면 다른 닉네임으로 가입해 주세요.

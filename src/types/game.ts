@@ -1,7 +1,7 @@
 export type GeneralGrade = 'N' | 'R' | 'SR' | 'SSR' | 'UR' | 'LR' | 'MR';
 export type ItemGrade = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY' | 'MYTHIC' | 'ANCIENT' | 'CELESTIAL';
 export type StepLevel = 1 | 2 | 3;
-export type WorldDifficulty = 1 | 2 | 3 | 4 | 5;
+export type WorldDifficulty = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 export type PlayMode = 'multi' | 'solo';
 
 export type GeneralRole = '수호' | '맹장' | '기습' | '책사' | '지원' | '변칙';
@@ -204,7 +204,7 @@ export interface RemoteDeckUnit {
 
 // ── v8 5대 전투력 파이프라인 타입
 export type GemType = 'atk' | 'hp' | 'def' | 'spd' | 'crit';
-export type GemTier = 1 | 2 | 3 | 4 | 5;
+export type GemTier = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
 export interface UserGem {
   uid: string;
