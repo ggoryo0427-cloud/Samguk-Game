@@ -572,7 +572,7 @@ export function createBattleState(params: {
   // PvP · 공성전 실전 전투력 완전 동기화 (가상 4세트 · 장비 고유 옵션 · SR/UR 각성 분기 · 강화된 보정 지수 반영)
   if (isPowerMatch && allyUnits.length > 0 && enemyUnits.length > 0) {
     const pRatio = clamp(params.enemyPowerRatioToAlly!, 0.25, 25);
-    const statFactor = clamp(Math.pow(pRatio, 0.78), 0.35, 22);
+    const statFactor = clamp(Math.pow(pRatio, 0.62), 0.4, 18);
     const avg = (arr: BattleUnit[], pick: (u: BattleUnit) => number) =>
       arr.reduce((s, u) => s + pick(u), 0) / arr.length;
 
@@ -590,6 +590,9 @@ export function createBattleState(params: {
     const aBackBonus = avg(allyUnits, (u) => u.tacticBackBonusPct);
     const aReflect = avg(allyUnits, (u) => u.tacticReflectPct);
     const aDotBonus = avg(allyUnits, (u) => u.tacticDotBonusPct);
+    const aExLv = avg(allyUnits, (u) => u.exclusiveLv ?? 0);
+    const aMaxSetPieces = avg(allyUnits, (u) => Math.max(0, ...Object.values(u.activeSets)));
+    const aItemFxCnt = avg(allyUnits, (u) => u.itemEffects.length);
 
     const eHp = Math.max(1, avg(enemyUnits, (u) => u.maxHp));
     const eAtk = Math.max(1, avg(enemyUnits, (u) => u.stats.atk));
@@ -601,6 +604,7 @@ export function createBattleState(params: {
     const spdMult = clamp(0.88 + 0.12 * statFactor, 0.80, 1.28);
 
     let grantedBranchCount = 0;
+    let totalEnemyExLv = 0;
 
     for (const u of enemyUnits) {
       // 1) 역할별 원본 비율을 유지하면서 총체급을 표기 전력비(pRatio^0.78)로 동기화
@@ -615,12 +619,16 @@ export function createBattleState(params: {
       u.stats.effHit = clamp(Math.round(aEh * critMult), 15, 120);
       u.stats.effRes = clamp(Math.round(aEr * critMult), 10, 110);
 
-      // 2) 역할별 가상 4세트 + 가상 4부위 장비 고유 옵션 부여 (피해감소·치피감소·흡혈·부활·보호막추뎀 등)
+      // 2) 아군 장비 완성도에 비례한 가상 세트(2/4세트) + 고유 옵션 부여
       const roleSet = ROLE_VIRTUAL_SET[u.master.role];
-      u.activeSets = { ...u.activeSets, [roleSet]: 4 };
+      const virtualSetPieces = aMaxSetPieces >= 3 ? 4 : aMaxSetPieces >= 1.5 ? 2 : 0;
+      if (virtualSetPieces > 0) {
+        u.activeSets = { ...u.activeSets, [roleSet]: virtualSetPieces };
+      }
       const virtualEffects = buildVirtualItemEffects(u.master.role, u.grade);
-      if (u.itemEffects.length === 0) {
-        u.itemEffects = virtualEffects;
+      if (u.itemEffects.length === 0 && aItemFxCnt > 0) {
+        const fxLimit = clamp(Math.round(aItemFxCnt * clamp(statFactor, 0.8, 1.15)), 1, virtualEffects.length);
+        u.itemEffects = virtualEffects.slice(0, fxLimit);
       }
 
       // 3) 등급에 맞는 SR / UR 각성 분기 자동 활성화 (방어무시·2회 무효화·선턴치명 등)
@@ -648,6 +656,22 @@ export function createBattleState(params: {
         }
       }
 
+      // 3.5) AI 장수 전용 신물(Lv.0~5) 동등 부여 (아군 평균 신물 레벨 기준 동기화 — 초반 불공정 격차 방지)
+      if (u.exclusiveLv === 0) {
+        const syncedExLv = aExLv > 0
+          ? clamp(Math.round(aExLv * clamp(statFactor, 0.85, 1.2)), 0, 5)
+          : (pRatio >= 1.35 && gIdx >= 3 ? 1 : 0);
+        u.exclusiveLv = syncedExLv;
+        const extraLv = Math.max(0, syncedExLv - Math.round(aExLv));
+        if (extraLv > 0) {
+          const exExtra = getExclusiveRelicEffect(u.master, extraLv);
+          if (exExtra.roleBonusKey === 'atk_pct') u.stats.atk = Math.round(u.stats.atk * (1 + exExtra.roleBonusVal / 100));
+          if (exExtra.roleBonusKey === 'crit_dmg') u.stats.critDmg += exExtra.roleBonusVal;
+          if (exExtra.roleBonusKey === 'eff_hit') u.stats.effHit += exExtra.roleBonusVal;
+        }
+      }
+      totalEnemyExLv += u.exclusiveLv;
+
       // 4) 가상 장비 시작 보호막 · 선턴 게이지 · 분노 · 병법 보너스 동기화
       const virtualShieldPct = u.itemEffects.filter((e) => e.key === 'start_shield').reduce((s, e) => s + e.value, 0);
       const virtualGaugeBonus = u.itemEffects.filter((e) => e.key === 'first_turn_boost').reduce((s, e) => s + e.value * 10, 0);
@@ -656,7 +680,7 @@ export function createBattleState(params: {
       u.fury = Math.min(100, Math.max(u.fury, Math.round(aFury * clamp(statFactor, 0.75, 1.25))));
       u.gauge = Math.max(
         u.gauge,
-        Math.round(aGauge * clamp(statFactor, 0.78, 1.25)) + (roleSet === 'gale' ? 300 : 0) + virtualGaugeBonus
+        Math.round(aGauge * clamp(statFactor, 0.85, 1.12)) + (virtualSetPieces >= 4 && roleSet === 'gale' ? 120 : 0) + Math.round(virtualGaugeBonus * 0.5)
       );
       u.tacticBackBonusPct = Math.round(aBackBonus * clamp(statFactor, 0.75, 1.25));
       u.tacticReflectPct = Math.round(aReflect * clamp(statFactor, 0.75, 1.25));
@@ -675,10 +699,11 @@ export function createBattleState(params: {
       if (enemyAegis) u.shield += Math.round(u.maxHp * 0.2);
     }
 
+    const avgEnemyExLv = (totalEnemyExLv / enemyUnits.length).toFixed(1);
     logs.push({
       round: 1,
       actorName: '전령',
-      message: `[전력 동기화] 상대 전력비 ${Math.round(pRatio * 100)}% → 실전 보정 ×${statFactor.toFixed(2)} (가상 4세트 · 장비 고유옵션 · 각성 ${grantedBranchCount}종 반영)`,
+      message: `[전력 동기화] 상대 전력비 ${Math.round(pRatio * 100)}% → 실전 보정 ×${statFactor.toFixed(2)} (가상 4세트 · 고유옵션 · 각성 ${grantedBranchCount}종 · 전용신물 Lv.${avgEnemyExLv})`,
       type: 'system',
     });
   }

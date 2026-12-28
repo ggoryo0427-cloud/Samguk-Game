@@ -440,6 +440,7 @@ interface GameStore {
   doRerollSubstat: (itemUid: string, subIdx: number) => void;
   doDismantleAllCommon: () => void;
   doDismantleByMaxGrade: (maxGrade: 'COMMON' | 'RARE' | 'EPIC') => void;
+  doFullAutoEquipUpgrade: () => void;
   doUpgradeExclusiveRelic: (generalUid: string) => void;
   claimAchievement: (achievementId: string) => void;
   equipTitle: (achievementId: string | null) => void;
@@ -1866,7 +1867,7 @@ export const useGameStore = create<GameStore>()(
             }));
           const regName = REGIONS.find((r) => r.id === regionId)?.shortName ?? regionId;
           const myPower = Math.max(1, computeCurrentPower().total);
-          const powerRatio = (Math.max(1000, defender.power ?? myPower) / myPower) * 1.25; // 공성 수비(홈) 보너스 +25%
+          const powerRatio = (Math.max(1000, defender.power ?? myPower) / myPower) * 1.06; // 공성 수비(홈) 보너스 +6%
           const battle = createBattleState({
             allies: buildAllyInputs(),
             enemies,
@@ -2623,6 +2624,154 @@ export const useGameStore = create<GameStore>()(
             toast: `${label} ${res.dismantledUids.length}개 분해 (+강화석 ${res.enhanceStoneGained}, 재련석 +${res.reforgeStoneGained}, 보옥가루 +${dustGain})`,
           });
         },
+
+        doFullAutoEquipUpgrade: () => {
+          const { items, resources, citadel, partyUids } = get();
+          const partySet = new Set(partyUids);
+          const before = computeCurrentPower().total;
+          const discount = Math.min(48, citadel.forgeLv * 6);
+          const forgeGoldBonus = citadel.forgeLv * 3;
+          const slots: ('weapon' | 'armor' | 'horse' | 'treasure')[] = ['weapon', 'armor', 'horse', 'treasure'];
+
+          let curItems = [...items];
+          let curRes = { ...resources };
+          let stepUpgrades = 0;
+          let promotions = 0;
+          let dismantledCount = 0;
+          let dismantledEnhance = 0;
+          let dismantledReforge = 0;
+          let dismantledDust = 0;
+
+          const isSafeFodder = (it: UserItem) =>
+            !it.equippedGeneralUid && !it.isLocked && !it.substats.some((s) => s.tier === 'gold');
+
+          const dismantleBatch = (batch: UserItem[]) => {
+            if (batch.length === 0) return false;
+            const dRes = dismantleItems(batch);
+            if (dRes.dismantledUids.length === 0) return false;
+            const rmSet = new Set(dRes.dismantledUids);
+            curItems = curItems.filter((i) => !rmSet.has(i.uid));
+            const dust = dRes.dismantledUids.length * 8;
+            curRes = {
+              ...curRes,
+              enhanceStone: curRes.enhanceStone + dRes.enhanceStoneGained,
+              reforgeStone: curRes.reforgeStone + dRes.reforgeStoneGained,
+              gemDust: curRes.gemDust + dust,
+            };
+            dismantledCount += dRes.dismantledUids.length;
+            dismantledEnhance += dRes.enhanceStoneGained;
+            dismantledReforge += dRes.reforgeStoneGained;
+            dismantledDust += dust;
+            return true;
+          };
+
+          for (let guard = 0; guard < 240; guard++) {
+            let progressed = false;
+
+            // 1) 이미 풀승급(천신)이 다 찬 부위의 미장착 안전 재료는 전부 자동 분해 → 강화석·재련석·보옥가루 환원
+            for (const sl of slots) {
+              const eqInSlot = curItems.filter(
+                (i) => i.equippedGeneralUid && partySet.has(i.equippedGeneralUid) && ITEM_MAP[i.masterId]?.slot === sl
+              );
+              const allMaxed = eqInSlot.length > 0 && eqInSlot.every((i) => i.grade === 'CELESTIAL');
+              if (allMaxed) {
+                const surplus = curItems.filter((i) => isSafeFodder(i) && ITEM_MAP[i.masterId]?.slot === sl);
+                if (dismantleBatch(surplus)) progressed = true;
+              }
+            }
+
+            // 2) 출전 5인 장착 장비 우선순위 정렬 (높은 등급 · 높은 단계 우선)
+            const partyEquip = curItems
+              .filter((i) => i.equippedGeneralUid && partySet.has(i.equippedGeneralUid))
+              .sort((a, b) => ITEM_GRADES.indexOf(b.grade) - ITEM_GRADES.indexOf(a.grade) || b.step - a.step);
+
+            // 2-a) 단계 강화 (1→2→3단계)
+            for (const eq of partyEquip) {
+              const latest = curItems.find((i) => i.uid === eq.uid);
+              if (!latest || latest.step >= 3) continue;
+              const up = upgradeItemStep(latest, curRes, discount);
+              if (up.ok) {
+                curItems = curItems.map((i) => (i.uid === latest.uid ? up.item : i));
+                curRes = up.resources;
+                stepUpgrades += 1;
+                progressed = true;
+              }
+            }
+
+            // 2-b) 3단계 달성 장비 자동 승급 (잠금·황금옵션 재료는 자동 보호, 낮은 등급 재료부터 소모)
+            for (const eq of partyEquip) {
+              const latest = curItems.find((i) => i.uid === eq.uid);
+              if (!latest || latest.step < 3 || latest.grade === 'CELESTIAL') continue;
+              const safePool = curItems
+                .filter((i) => i.uid !== latest.uid && isSafeFodder(i))
+                .sort((a, b) => ITEM_GRADES.indexOf(a.grade) - ITEM_GRADES.indexOf(b.grade) || a.step - b.step);
+              const pr = promoteItemGrade({
+                targetItem: latest,
+                fodderItems: safePool,
+                itemMasters: ITEM_MAP,
+                resources: curRes,
+                forgeGoldBonus,
+              });
+              if (pr.ok) {
+                const rmSet = new Set(pr.consumedFodderUids);
+                curItems = curItems
+                  .filter((i) => !rmSet.has(i.uid))
+                  .map((i) => (i.uid === latest.uid ? pr.item : i));
+                curRes = pr.resources;
+                promotions += 1;
+                progressed = true;
+              }
+            }
+
+            // 3) 강화가 멈췄는데 강화석이 부족하다면, 부위별 승급 예비 4개만 남기고 초과하는 일반/희귀 잉여 재료를 자동 분해해 재투입
+            if (!progressed) {
+              const needsEnhance = curItems.some(
+                (i) => i.equippedGeneralUid && partySet.has(i.equippedGeneralUid) && i.step < 3
+              );
+              if (needsEnhance) {
+                const extraLow: UserItem[] = [];
+                for (const sl of slots) {
+                  const slotSafe = curItems
+                    .filter((i) => isSafeFodder(i) && ITEM_MAP[i.masterId]?.slot === sl)
+                    .sort((a, b) => ITEM_GRADES.indexOf(a.grade) - ITEM_GRADES.indexOf(b.grade));
+                  if (slotSafe.length > 4) {
+                    const excess = slotSafe.slice(0, slotSafe.length - 4).filter((i) => i.grade === 'COMMON' || i.grade === 'RARE');
+                    extraLow.push(...excess);
+                  }
+                }
+                if (dismantleBatch(extraLow)) {
+                  progressed = true;
+                }
+              }
+            }
+
+            if (!progressed) break;
+          }
+
+          if (stepUpgrades === 0 && promotions === 0 && dismantledCount === 0) {
+            return set({ toast: '현재 풀오토로 강화·승급하거나 분해할 잉여 재료가 없습니다. (강화석·승급석·재료를 더 모아보세요)' });
+          }
+
+          if (stepUpgrades + promotions > 0) {
+            bumpDaily('upgrade_item', stepUpgrades + promotions);
+          }
+
+          const parts: string[] = [];
+          if (stepUpgrades > 0) parts.push(`강화 +${stepUpgrades}회`);
+          if (promotions > 0) parts.push(`승급 +${promotions}회`);
+          if (dismantledCount > 0) {
+            parts.push(`잉여분해 ${dismantledCount}개 (+강화석 ${dismantledEnhance}, 재련석 ${dismantledReforge}, 가루 ${dismantledDust})`);
+          }
+
+          set({
+            items: curItems,
+            resources: curRes,
+            toast: `🔥 풀오토 완료! ${parts.join(' · ')}`,
+          });
+          notifyPowerGain(before);
+          void get().syncMyProfileToServer();
+        },
+
 
         doUpgradeExclusiveRelic: (generalUid) => {
           const { generals, resources } = get();

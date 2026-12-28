@@ -2616,8 +2616,9 @@ export default function App() {
                       {(Object.keys(SET_KR) as SetId[]).map((sid) => <option key={sid} value={sid}>{SET_KR[sid]}</option>)}
                     </select>
                   </div>
-                  <div className="flex gap-1.5">
-                    <button onClick={store.autoEquipParty} className="px-3 py-1 rounded bg-amber-700 text-white text-xs font-bold cursor-pointer">⚡ 최적 장비 자동 장착</button>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button onClick={store.autoEquipParty} className="px-3 py-1 rounded bg-amber-700 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer">⚡ 최적 장비 자동 장착</button>
+                    <button onClick={store.doFullAutoEquipUpgrade} className="px-3 py-1 rounded bg-gradient-to-r from-rose-700 to-amber-700 hover:brightness-110 border border-[#facc15]/80 text-white text-xs font-black cursor-pointer">🔥 풀오토 강화·승급·분해</button>
                     <button onClick={() => store.doDismantleByMaxGrade('COMMON')} className="px-2 py-1 rounded bg-[#231d17] border border-[#4a3b2c] text-[11px] font-bold cursor-pointer">일반 분해</button>
                     <button onClick={() => store.doDismantleByMaxGrade('RARE')} className="px-2 py-1 rounded bg-[#231d17] border border-sky-700/70 text-sky-200 text-[11px] font-bold cursor-pointer">희귀↓ 분해</button>
                     <button onClick={() => store.doDismantleByMaxGrade('EPIC')} className="px-2 py-1 rounded bg-[#231d17] border border-purple-700/70 text-purple-200 text-[11px] font-bold cursor-pointer">영웅↓ 분해</button>

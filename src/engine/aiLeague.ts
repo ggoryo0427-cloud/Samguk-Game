@@ -613,7 +613,7 @@ export function simulateSoloTerritorySkirmish(params: {
   const aiRegions = allRegions.filter((r) => owners[r] !== 'me');
   const nextOwners: Record<RegionId, string> = { ...owners };
 
-  // 1) 플레이어 영토 재침공 (자동 판정 경로 — 방치/수동 턴 진행 시 사용)
+  // 1) 플레이어 영토 재침공 (접속 중일 때만, 무작위 AI 출격 · 35% 확률 · 상한 1.35배)
   if (allowAttackPlayer && myRegions.length > 0 && Math.random() < 0.35) {
     const targetRegion = myRegions[Math.floor(Math.random() * myRegions.length)];
     const challenger = aiProfiles[Math.floor(Math.random() * aiProfiles.length)];
@@ -649,24 +649,4 @@ export function simulateSoloTerritorySkirmish(params: {
   }
 
   return { nextOwners };
-}
-
-/** 접속 중 플레이어 영토에 무작위 AI가 침공을 걸어오는 긴급 방어전 이벤트 생성 */
-export function rollPendingPlayerInvasion(params: {
-  owners: Record<RegionId, string>;
-  aiProfiles: RemotePlayerProfile[];
-}): { regionId: RegionId; attacker: RemotePlayerProfile } | null {
-  const { owners, aiProfiles } = params;
-  if (aiProfiles.length === 0) return null;
-  const allRegions = Object.keys(REGION_SHORT_KR) as RegionId[];
-  const myRegions = allRegions.filter((r) => owners[r] === 'me');
-  if (myRegions.length === 0) return null;
-  if (Math.random() >= 0.35) return null;
-  const regionId = myRegions[Math.floor(Math.random() * myRegions.length)];
-  const attacker = aiProfiles[Math.floor(Math.random() * aiProfiles.length)];
-  return { regionId, attacker };
-}
-
-export function getRegionShortKr(regionId: RegionId): string {
-  return REGION_SHORT_KR[regionId] ?? regionId;
 }
