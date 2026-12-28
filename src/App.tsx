@@ -81,6 +81,19 @@ import {
   TERRITORY_SPECIALTY_MAX_LV,
 } from './engine/territorySystem';
 import { computeTodoSummary } from './engine/todoSystem';
+import {
+  BEAST_MAP,
+  BEAST_MAX_LV,
+  BEASTS_META,
+  FORGE_COST_ONE,
+  FORGE_COST_TEN,
+  FORGE_PITY_LIMIT,
+  getBeastUpgradeCost,
+  getWaveEnemyStatScale,
+  MAX_EXPEDITION_SLOTS,
+  TREASURE_MAP_META,
+  WORLD_BOSS_MILESTONES,
+} from './engine/extraContentSystem';
 import { buildSoloAiProfiles, buildSoloAiRaidEntries, DUNGEON_MAX_TIER, getDungeonEnemyStatScale, getRegionShortKr, getTowerEnemyStatScale, INITIAL_SOLO_REGION_OWNERS, reconcileSoloRegionOwners, SOLO_AI_LIVE_INTERVAL_MS, SOLO_AI_MAX_COUNT, SOLO_AI_MIN_COUNT, TERRITORY_STAT_PCT_PER_REGION } from './engine/aiLeague';
 import { loginWithNicknamePin, subscribeActivityFeed } from './lib/multiplayer';
 import { downloadCloudSave, exportLocalSaveCode, importLocalSaveCode, isCloudSyncConfigured, uploadCloudSave } from './lib/cloudSave';
@@ -154,10 +167,10 @@ export default function App() {
   const [invasionTick, setInvasionTick] = useState(() => Date.now());
   const [powerModalTarget, setPowerModalTarget] = useState<{ nickname: string; breakdown: PowerBreakdown; profile?: RemotePlayerProfile } | null>(null);
 
-  const [mapSubView, setMapSubView] = useState<'world' | 'territory' | 'dungeons'>('world');
+  const [mapSubView, setMapSubView] = useState<'world' | 'territory' | 'dungeons' | 'contents'>('world');
   const [selectedTerritoryRegion, setSelectedTerritoryRegion] = useState<RegionId>('chibi_heat');
   const [dungeonTier, setDungeonTier] = useState<number>(1);
-  const [rosterSubView, setRosterSubView] = useState<'generals' | 'items'>('generals');
+  const [rosterSubView, setRosterSubView] = useState<'generals' | 'items' | 'forge'>('generals');
 
   const [mapRegionFilter, setMapRegionFilter] = useState<'all' | RegionId>('chibi_heat');
   const [genViewMode, setGenViewMode] = useState<'owned' | 'codex'>('owned');
@@ -236,7 +249,11 @@ export default function App() {
       const nextFloorTimer = setTimeout(() => store.startTowerBattle(), 1100);
       return () => clearTimeout(nextFloorTimer);
     }
-  }, [store.activeTab, store.activeBattle, autoPlay, speedMs, store.autoFarm, store.autoTower, store.battleMode, store.gamePaused, store.bossKeyMode]);
+    if (store.activeBattle.status === 'victory' && store.battleMode === 'wave' && (store.autoWave ?? true)) {
+      const nextWaveTimer = setTimeout(() => store.startWaveBattle(store.activeWaveNumber), 1100);
+      return () => clearTimeout(nextWaveTimer);
+    }
+  }, [store.activeTab, store.activeBattle, autoPlay, speedMs, store.autoFarm, store.autoTower, store.autoWave, store.activeWaveNumber, store.battleMode, store.gamePaused, store.bossKeyMode]);
 
   useEffect(() => {
     if (!store.pendingInvasion || store.gamePaused) return;
@@ -970,6 +987,14 @@ export default function App() {
                 >
                   ⚔️ 4대 던전 · 탑({store.towerFloor}F)
                 </button>
+                <button
+                  onClick={() => setMapSubView('contents')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-black border cursor-pointer ${
+                    mapSubView === 'contents' ? 'bg-rose-800 border-amber-400 text-white' : 'bg-[#141210] border-[#3a2e22] text-[#a89880]'
+                  }`}
+                >
+                  🐉 원정 · 웨이브 · 보스
+                </button>
               </div>
               <button
                 onClick={store.autoOptimizeAll}
@@ -979,7 +1004,173 @@ export default function App() {
               </button>
             </div>
 
-            {mapSubView === 'territory' ? (
+            {mapSubView === 'contents' ? (
+              <div className="space-y-4">
+                {/* 1) 장판파 무한 웨이브 방어전 */}
+                <div className="bg-gradient-to-r from-[#241214] via-[#171210] to-[#121010] border-2 border-rose-500/70 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <span className="text-[11px] font-black text-rose-300">무한 서바이벌 방어전 · 5웨이브마다 보스 + 고급 장비 · 보물 지도 드롭</span>
+                    <h2 className="text-lg font-black text-white">
+                      🛡️ 장판파 혈전 — 최고 기록 {store.waveBest ?? 0}웨이브 (다음 {Math.max(1, (store.waveBest ?? 0) + 1)}W · 적 스탯 ×{getWaveEnemyStatScale(Math.max(1, (store.waveBest ?? 0) + 1))})
+                    </h2>
+                    <p className="text-xs text-[#c8bba4]">
+                      웨이브 돌파마다 신수 영석 · 금화 · 강화석 · 승급석을 즉시 획득합니다.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      onClick={store.toggleAutoWave}
+                      className={`px-3 py-2 rounded-lg border text-xs font-black cursor-pointer ${
+                        (store.autoWave ?? true) ? 'bg-emerald-800 border-emerald-400 text-white' : 'bg-[#231d17] border-[#4a3b2c] text-[#a89880]'
+                      }`}
+                    >
+                      연속 웨이브 {(store.autoWave ?? true) ? 'ON' : 'OFF'}
+                    </button>
+                    {(store.waveBest ?? 0) > 0 && (
+                      <button
+                        onClick={() => store.startWaveBattle(Math.max(1, (store.waveBest ?? 0) - 2))}
+                        className="px-3.5 py-2 rounded-lg bg-[#231d17] hover:bg-[#32291f] border border-[#d4af37]/60 text-amber-200 text-xs font-black cursor-pointer"
+                      >
+                        {Math.max(1, (store.waveBest ?? 0) - 2)}W부터 파밍
+                      </button>
+                    )}
+                    <button
+                      onClick={() => store.startWaveBattle(Math.max(1, (store.waveBest ?? 0) + 1))}
+                      className="px-5 py-2 rounded-lg bg-rose-700 hover:bg-rose-600 border border-amber-300 text-white text-xs font-black cursor-pointer"
+                    >
+                      ⚔️ {Math.max(1, (store.waveBest ?? 0) + 1)}웨이브 도전
+                    </button>
+                  </div>
+                </div>
+
+                {/* 2) 거대 월드 보스 — 마신 여포 딜량 시험장 */}
+                <div className="bg-[#141210] border-2 border-amber-500/70 rounded-xl p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="space-y-1">
+                      <span className="text-[11px] font-black text-amber-300">10라운드 무한 화력 측정 · 죽지 않는 초거대 보스</span>
+                      <h2 className="text-lg font-black text-white">
+                        🐉 마신 여포 딜량 시험장 — 최고 딜량 {(store.worldBossBestDmg ?? 0).toLocaleString()}
+                      </h2>
+                      <p className="text-xs text-[#a89880]">
+                        10라운드 동안 누적 딜량을 갱신하고 단계별 마일스톤(신수 영석 · 승급석 · 고등급 랜덤 장비 · 보물 지도)을 수령하세요.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        onClick={store.claimAllWorldBossMilestones}
+                        className="px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-black cursor-pointer"
+                      >
+                        🎁 딜량 보상 일괄 수령 ({WORLD_BOSS_MILESTONES.filter((m) => (store.worldBossBestDmg ?? 0) >= m.targetDmg && !(store.claimedWorldBossMilestones ?? []).includes(m.id)).length})
+                      </button>
+                      <button
+                        onClick={store.startWorldBossBattle}
+                        className="px-5 py-2 rounded-lg bg-gradient-to-r from-amber-700 to-rose-700 hover:brightness-110 border border-[#facc15] text-white text-xs font-black cursor-pointer"
+                      >
+                        🔥 마신 여포 도전 (10R)
+                      </button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                    {WORLD_BOSS_MILESTONES.map((m) => {
+                      const reached = (store.worldBossBestDmg ?? 0) >= m.targetDmg;
+                      const claimed = (store.claimedWorldBossMilestones ?? []).includes(m.id);
+                      return (
+                        <div
+                          key={m.id}
+                          className={`p-2 rounded-lg border text-[11px] space-y-0.5 ${
+                            claimed
+                              ? 'bg-emerald-950/30 border-emerald-500/60 text-emerald-200'
+                              : reached
+                              ? 'bg-amber-950/40 border-amber-400 text-amber-100'
+                              : 'bg-[#0e0c0a] border-[#2f261e] text-[#a89880]'
+                          }`}
+                        >
+                          <div className="font-black flex justify-between">
+                            <span>{m.label}</span>
+                            <span>{claimed ? '✓' : reached ? '🎁' : '🔒'}</span>
+                          </div>
+                          <div className="text-[10px]">영석+{m.beastStones} · 승급석+{m.promoteStone}</div>
+                          {m.itemGrade && <div className="text-[10px] text-amber-300 font-bold">+{ITEM_GRADE_LABEL[m.itemGrade]} 장비</div>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 3) 보물 지도 발굴 — 서브 장수 원정대 */}
+                <div className="bg-[#141210] border-2 border-cyan-500/60 rounded-xl p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="text-base font-black text-cyan-300">
+                        🗺️ 보물 지도 발굴 원정대 ({(store.expeditions ?? []).length}/{MAX_EXPEDITION_SLOTS}팀 출동 중)
+                      </h2>
+                      <p className="text-xs text-[#a89880]">
+                        창고에 대기 중인 서브 장수 3명을 묶어 보물 지도로 보내면 랜덤 장비 · 신수 영석 · 재련석을 캐옵니다.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button onClick={store.autoDispatchExpeditions} className="px-3 py-1.5 rounded-lg bg-cyan-800 hover:bg-cyan-700 text-white text-xs font-black cursor-pointer">
+                        ⚡ 원정대 자동 파견
+                      </button>
+                      <button onClick={store.claimAllExpeditions} className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-black cursor-pointer">
+                        🎁 완료 원정 일괄 수령
+                      </button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    {(['common', 'rare', 'mythic'] as const).map((tier) => {
+                      const meta = TREASURE_MAP_META[tier];
+                      const owned = (store.treasureMaps ?? { common: 3, rare: 1, mythic: 0 })[tier] ?? 0;
+                      return (
+                        <div key={tier} className={`p-3 rounded-xl border space-y-2 ${meta.accent}`}>
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-black text-white">{meta.name}</span>
+                            <span className="text-xs font-black text-amber-300">보유 {owned}장</span>
+                          </div>
+                          <div className="text-[11px] text-[#c8bba4]">
+                            소요 {meta.durationLabel} · 랜덤 장비 {meta.itemCount}개 · 영석 +{meta.beastStones} · 재련석 +{meta.reforgeStone}
+                          </div>
+                          <button
+                            disabled={owned <= 0 || (store.expeditions ?? []).length >= MAX_EXPEDITION_SLOTS}
+                            onClick={() => store.startTreasureExpedition(tier)}
+                            className="w-full py-1.5 rounded-lg bg-[#231d17] hover:bg-[#32291f] disabled:opacity-40 border border-[#d4af37]/60 text-xs font-black text-[#facc15] cursor-pointer"
+                          >
+                            서브 3인 파견하기
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {(store.expeditions ?? []).length > 0 && (
+                    <div className="space-y-1.5 pt-2 border-t border-[#2f261e]">
+                      {(store.expeditions ?? []).map((e) => {
+                        const meta = TREASURE_MAP_META[e.tier];
+                        const remainSec = Math.max(0, Math.ceil((e.startedAt + e.durationMs - Date.now()) / 1000));
+                        const done = remainSec <= 0;
+                        const names = e.generalUids
+                          .map((uid) => {
+                            const g = genByUid[uid];
+                            return g ? GENERAL_MAP[g.masterId]?.name : '';
+                          })
+                          .filter(Boolean)
+                          .join(', ');
+                        return (
+                          <div key={e.id} className="p-2.5 rounded-lg bg-[#0e0c0a] border border-[#2f261e] flex items-center justify-between text-xs">
+                            <div>
+                              <span className="font-black text-[#f3e5c8]">{meta.name}</span>
+                              <span className="text-[11px] text-[#a89880] ml-2">파견: {names}</span>
+                            </div>
+                            <span className={done ? 'text-emerald-400 font-black' : 'text-amber-300 font-bold'}>
+                              {done ? '✅ 탐험 완료 (수령 가능)' : `⏳ ${Math.floor(remainSec / 60)}분 ${remainSec % 60}초 남음`}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : mapSubView === 'territory' ? (
               <div className="space-y-4">
                 {/* 8대 영지 총괄 배너 */}
                 <div className="bg-gradient-to-r from-[#14231b] via-[#141814] to-[#1a1510] border-2 border-emerald-500/70 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
@@ -1662,6 +1853,9 @@ export default function App() {
                         if (store.battleMode === 'dungeon' || store.battleMode === 'tower') {
                           setMapSubView('dungeons');
                           store.setActiveTab('map');
+                        } else if (store.battleMode === 'wave' || store.battleMode === 'world_boss') {
+                          setMapSubView('contents');
+                          store.setActiveTab('map');
                         } else if (store.battleMode === 'node') {
                           setMapSubView('world');
                           store.setActiveTab('map');
@@ -1680,6 +1874,8 @@ export default function App() {
                         ? '던전으로'
                         : store.battleMode === 'tower'
                         ? '탑·던전으로'
+                        : store.battleMode === 'wave' || store.battleMode === 'world_boss'
+                        ? '원정·도전으로'
                         : store.battleMode === 'node'
                         ? '전략도로'
                         : isSoloMode
@@ -1745,6 +1941,26 @@ export default function App() {
                     {store.activeBattle.status === 'victory' && store.battleMode === 'tower' && (
                       <button onClick={store.startTowerBattle} className="px-3 py-1 rounded bg-purple-700 text-white text-xs font-bold cursor-pointer">
                         다음 {store.towerFloor}층 도전
+                      </button>
+                    )}
+                    {store.battleMode === 'wave' && (
+                      <button
+                        onClick={store.toggleAutoWave}
+                        className={`px-3 py-1 rounded text-xs font-bold cursor-pointer border ${
+                          (store.autoWave ?? true) ? 'bg-emerald-800 border-emerald-400 text-white' : 'bg-[#231d17] border-[#4a3b2c] text-[#e8dcc4]'
+                        }`}
+                      >
+                        연속 웨이브 {(store.autoWave ?? true) ? 'ON' : 'OFF'}
+                      </button>
+                    )}
+                    {store.activeBattle.status === 'victory' && store.battleMode === 'wave' && (
+                      <button onClick={() => store.startWaveBattle(store.activeWaveNumber)} className="px-3 py-1 rounded bg-rose-700 text-white text-xs font-bold cursor-pointer">
+                        다음 {store.activeWaveNumber}웨이브
+                      </button>
+                    )}
+                    {store.activeBattle.status !== 'ongoing' && store.battleMode === 'world_boss' && (
+                      <button onClick={store.startWorldBossBattle} className="px-3 py-1 rounded bg-amber-700 text-white text-xs font-bold cursor-pointer">
+                        마신 여포 재도전
                       </button>
                     )}
                   </div>
@@ -2254,6 +2470,69 @@ export default function App() {
               </div>
             </div>
 
+            {/* 2.5) 신수 동행 (6번째 슬롯 · 보유만 해도 영구 내실) */}
+            <div className="bg-[#141210] border-2 border-cyan-500/60 rounded-xl p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-black text-cyan-300">
+                    🐲 신수 동행 (6번째 슬롯 · 보유 신수 영석: {(store.beastStones ?? 30).toLocaleString()}개)
+                  </h2>
+                  <p className="text-[11px] text-[#a89880]">
+                    신수는 보유만 해도 아군 전체 능력치가 영구 상승하며, 동행 배치한 1마리는 모든 전투에서 2라운드마다 필살기를 자동 발동합니다.
+                  </p>
+                </div>
+                {store.equippedBeastId && (
+                  <span className="text-xs px-2.5 py-1 rounded-lg bg-cyan-950 border border-cyan-400 text-cyan-200 font-black">
+                    동행 중: {BEAST_MAP[store.equippedBeastId].emoji} {BEAST_MAP[store.equippedBeastId].name} Lv.{(store.beasts ?? {})[store.equippedBeastId] ?? 1}
+                  </span>
+                )}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                {BEASTS_META.map((b) => {
+                  const lv = (store.beasts ?? {})[b.id] ?? 0;
+                  const isEq = store.equippedBeastId === b.id;
+                  const cost = getBeastUpgradeCost(lv);
+                  const isMax = lv >= BEAST_MAX_LV;
+                  return (
+                    <div key={b.id} className={`p-3 rounded-xl border-2 flex flex-col justify-between gap-2 ${b.accent} ${isEq ? 'ring-2 ring-[#facc15]' : ''}`}>
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-black text-white">{b.emoji} {b.name}</span>
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-black/50 text-amber-300 font-black">
+                            {lv > 0 ? `Lv.${lv}/${BEAST_MAX_LV}` : '미소환'}
+                          </span>
+                        </div>
+                        <div className="text-[10px] text-cyan-200 font-bold">「{b.skillName}」</div>
+                        <p className="text-[10px] text-[#d8ccb8] leading-snug">{b.skillDesc}</p>
+                        <div className="text-[10px] text-emerald-300 font-bold">
+                          보유 버프: 공+{Math.round(b.passiveAtkPctPerLv * Math.max(1, lv))}% 체+{Math.round(b.passiveHpPctPerLv * Math.max(1, lv))}% 방+{Math.round(b.passiveDefPctPerLv * Math.max(1, lv))}%
+                        </div>
+                      </div>
+                      <div className="space-y-1">
+                        {lv > 0 && (
+                          <button
+                            onClick={() => store.equipBeast(isEq ? null : b.id)}
+                            className={`w-full py-1.5 rounded-lg text-[11px] font-black cursor-pointer ${
+                              isEq ? 'bg-amber-600 text-black' : 'bg-[#231d17] hover:bg-[#32291f] border border-[#4a3b2c] text-white'
+                            }`}
+                          >
+                            {isEq ? '✓ 동행 중 (해제)' : '동행 배치'}
+                          </button>
+                        )}
+                        <button
+                          disabled={isMax}
+                          onClick={() => store.unlockOrUpgradeBeast(b.id)}
+                          className="w-full py-1.5 rounded-lg bg-cyan-800 hover:bg-cyan-700 disabled:bg-stone-800 disabled:text-stone-500 text-white text-[11px] font-black cursor-pointer"
+                        >
+                          {isMax ? '최고 진화 완료' : `${lv === 0 ? '소환' : '진화'} (영석 ${cost.beastStones} · ${(cost.gold / 1000).toFixed(0)}kG)`}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
             {/* 3) 천하 신기 6종 */}
             <div className="bg-[#141210] border border-[#3a2e22] rounded-xl p-4 space-y-3">
               <div className="flex items-center justify-between">
@@ -2386,6 +2665,12 @@ export default function App() {
                 >
                   <span>🛡️ 장비 · 이식 ({store.items.length}개)</span>
                   {todoSummary.subCounts.items > 0 && <CountBadge n={todoSummary.subCounts.items} />}
+                </button>
+                <button
+                  onClick={() => setRosterSubView('forge')}
+                  className={`px-4 py-1.5 rounded-lg text-xs font-black border cursor-pointer inline-flex items-center gap-1.5 ${rosterSubView === 'forge' ? 'bg-amber-700 border-[#facc15] text-white' : 'bg-[#141210] border-[#3a2e22] text-[#a89880]'}`}
+                >
+                  <span>🔨 신장 대장간 (랜덤 주조)</span>
                 </button>
               </div>
               <button
@@ -2626,6 +2911,97 @@ export default function App() {
                     </div>
                     </div>
                     )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {rosterSubView === 'forge' && (
+              <div className="space-y-4">
+                <div className="bg-gradient-to-br from-[#241810] via-[#17120e] to-[#0f0d0c] border-2 border-amber-500/80 rounded-2xl p-5 space-y-4">
+                  <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div className="space-y-1">
+                      <span className="text-xs font-black text-amber-300">영지 자원(목재 · 철광 · 금화) 소비처 · 완전 랜덤 장비 주조</span>
+                      <h2 className="text-xl font-black text-white">🔨 신장 대장간 — 장비 랜덤 주조 & 10연차</h2>
+                      <p className="text-xs text-[#c8bba4]">
+                        보유 자원: 금화 <strong className="text-amber-300">{store.resources.gold.toLocaleString()}G</strong> · 목재 <strong className="text-lime-300">{store.resources.wood.toLocaleString()}</strong> · 철광 <strong className="text-slate-200">{store.resources.iron.toLocaleString()}</strong> (관직·대장간이 높을수록 신화~천신 및 ★황금 부옵션 확률 상승!)
+                      </p>
+                    </div>
+                    <div className="bg-[#0e0c0a] border border-[#4a3b2c] rounded-xl px-4 py-2.5 text-right min-w-[180px]">
+                      <div className="text-[11px] text-[#a89880]">신화~천신 확정 천장</div>
+                      <div className="text-lg font-black text-amber-300">{store.forgePity ?? 0} / {FORGE_PITY_LIMIT}</div>
+                      <div className="w-full h-1.5 bg-stone-800 rounded-full overflow-hidden mt-1">
+                        <div className="h-full bg-gradient-to-r from-amber-500 to-rose-500" style={{ width: `${Math.min(100, Math.round(((store.forgePity ?? 0) / FORGE_PITY_LIMIT) * 100))}%` }} />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button
+                      onClick={() => store.forgeRandomItems(1)}
+                      className="py-4 px-5 rounded-xl bg-[#231b14] hover:bg-[#31251b] border border-amber-500/70 flex items-center justify-between cursor-pointer"
+                    >
+                      <div className="text-left">
+                        <div className="text-base font-black text-[#f3e5c8]">1회 랜덤 주조</div>
+                        <div className="text-xs text-[#a89880]">전체 장비 중 완전 랜덤 1개 (희귀 ~ 천신)</div>
+                      </div>
+                      <div className="text-right text-xs font-black text-amber-300">
+                        <div>{FORGE_COST_ONE.gold.toLocaleString()}G</div>
+                        <div className="text-lime-300 text-[11px]">목{FORGE_COST_ONE.wood} · 철{FORGE_COST_ONE.iron}</div>
+                      </div>
+                    </button>
+                    <button
+                      onClick={() => store.forgeRandomItems(10)}
+                      className="py-4 px-5 rounded-xl bg-gradient-to-r from-[#991b1b] to-amber-700 hover:brightness-110 border-2 border-[#facc15] flex items-center justify-between cursor-pointer shadow-lg"
+                    >
+                      <div className="text-left">
+                        <div className="text-base font-black text-white">10회 연속 주조 (10% 할인)</div>
+                        <div className="text-xs text-amber-100">완전 랜덤 10개 · 영웅 이상 1개 확정</div>
+                      </div>
+                      <div className="text-right text-xs font-black text-[#facc15]">
+                        <div>{FORGE_COST_TEN.gold.toLocaleString()}G</div>
+                        <div className="text-lime-200 text-[11px]">목{FORGE_COST_TEN.wood} · 철{FORGE_COST_TEN.iron}</div>
+                      </div>
+                    </button>
+                  </div>
+                </div>
+
+                {store.lastForgedItems && store.lastForgedItems.length > 0 && (
+                  <div className="bg-[#141210] border-2 border-amber-500/70 rounded-xl p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-sm font-black text-[#facc15]">주조 결과 ({store.lastForgedItems.length}개 획득 — 도감 자동 등록)</h3>
+                      <div className="flex gap-2">
+                        <button onClick={() => setRosterSubView('items')} className="px-2.5 py-1 rounded bg-amber-700 text-white text-xs font-bold cursor-pointer">
+                          장비함으로 이동
+                        </button>
+                        <button onClick={store.clearForgedResults} className="text-xs text-[#a89880] hover:text-white cursor-pointer">닫기</button>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+                      {store.lastForgedItems.map((it) => {
+                        const im = ITEM_MAP[it.masterId];
+                        if (!im) return null;
+                        return (
+                          <div key={it.uid} className={`p-2.5 rounded-xl border flex flex-col gap-1.5 ${GRADE_STYLE[it.grade]}`}>
+                            <div className="flex items-center gap-2">
+                              <ItemIcon src={im.image} name={im.name} grade={it.grade} setId={im.setId} className="w-10 h-10" />
+                              <div className="min-w-0">
+                                <div className="text-[10px] font-black">{ITEM_GRADE_LABEL[it.grade] ?? it.grade}</div>
+                                <div className="text-xs font-black truncate">{im.name}</div>
+                                <div className="text-[10px] opacity-80">[{SET_KR[im.setId]}]</div>
+                              </div>
+                            </div>
+                            <div className="flex flex-wrap gap-1">
+                              {it.substats.map((s, idx) => (
+                                <span key={idx} className={`text-[10px] px-1 rounded ${s.tier === 'gold' ? 'bg-amber-500/30 text-amber-200 font-bold' : 'bg-black/40'}`}>
+                                  {s.tier === 'gold' ? '★' : ''}{STAT_KR[s.stat]}+{s.value}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
               </div>

@@ -1,5 +1,6 @@
 import type {
   AccountBuffs,
+  BeastId,
   CitadelState,
   GeneralGrade,
   TacticsState,
@@ -19,6 +20,7 @@ import { getWorldDifficultyMeta } from './dropSystem';
 import { getExclusiveRelicEffect } from './exclusiveSystem';
 import { LR_TRANSCEND_BRANCHES, MR_TRANSCEND_BRANCHES } from './upgradeSystem';
 import { evaluatePartySynergies, type EvaluatedSynergy } from './progressionSystem';
+import { BEAST_MAP } from './extraContentSystem';
 
 export type DecreeId =
   | 'enemy_atk_up'
@@ -105,6 +107,9 @@ export interface BattleState {
   lastEvent?: BattleLogEntry;
   status: 'ongoing' | 'victory' | 'defeat';
   totalAllyDamage: number;
+  allyBeast?: { id: BeastId; level: number };
+  isImmortalBoss?: boolean;
+  maxRounds?: number;
 }
 
 const GENERAL_GRADE_MULT: Record<GeneralGrade, number> = { N: 1.0, R: 1.35, SR: 1.8, SSR: 2.4, UR: 3.2, LR: 4.5, MR: 6.5 };
@@ -315,6 +320,9 @@ export function createBattleState(params: {
   enemyEffResBonus?: number;
   enemyPowerRatioToAlly?: number;
   allyDefenseSupport?: { towerLv: number; hasSteward: boolean };
+  allyBeast?: { id: BeastId; level: number };
+  isImmortalBoss?: boolean;
+  maxRounds?: number;
 }): BattleState {
   const isPowerMatch = typeof params.enemyPowerRatioToAlly === 'number' && params.enemyPowerRatioToAlly > 0;
   const buildUnits = (list: UnitSetupInput[], team: 'ally' | 'enemy'): BattleUnit[] => {
@@ -749,6 +757,9 @@ export function createBattleState(params: {
     logs,
     status: 'ongoing',
     totalAllyDamage: 0,
+    allyBeast: params.allyBeast,
+    isImmortalBoss: params.isImmortalBoss,
+    maxRounds: params.maxRounds,
   };
 }
 
@@ -850,7 +861,7 @@ function applyDamage(state: BattleState, attacker: BattleUnit | null, target: Ba
     target.shield -= absorbed;
     remaining -= absorbed;
   }
-  target.currentHp = Math.max(0, target.currentHp - remaining);
+  target.currentHp = state.isImmortalBoss && target.team === 'enemy' ? Math.max(1, target.currentHp - remaining) : Math.max(0, target.currentHp - remaining);
   target.damageTaken += amount;
   if (attacker) attacker.damageDealt += amount;
   if (attacker?.team === 'ally') state.totalAllyDamage += amount;
@@ -949,10 +960,91 @@ export function stepBattleTurn(prev: BattleState): BattleState {
   const nextRound = Math.floor(state.tickCount / 5) + 1;
   if (nextRound > state.round) {
     state.round = nextRound;
+    if (state.maxRounds && state.round > state.maxRounds) {
+      state.status = 'victory';
+      state.logs.push({ round: state.maxRounds, actorName: '전령', message: `⏱️ ${state.maxRounds}라운드 종료! 총 누적 딜량 ${state.totalAllyDamage.toLocaleString()} 달성!`, type: 'system' });
+      return state;
+    }
     if (state.decrees.includes('turn_limit_10') && state.round > 10) {
       state.status = 'defeat';
       state.logs.push({ round: state.round, actorName: '전령', message: '군령 [10라운드 제한] 초과로 패배했습니다.', type: 'system' });
       return state;
+    }
+    // 신수 동행 필살기 (2라운드마다 자동 발동)
+    if (state.allyBeast && state.allyBeast.level > 0 && state.round % 2 === 0) {
+      const bMeta = BEAST_MAP[state.allyBeast.id];
+      const liveAllies = state.units.filter((u) => u.alive && u.team === 'ally');
+      const liveEnemies = state.units.filter((u) => u.alive && u.team === 'enemy');
+      if (bMeta && liveAllies.length > 0 && liveEnemies.length > 0) {
+        const avgAllyAtk = liveAllies.reduce((s, u) => s + u.stats.atk, 0) / liveAllies.length;
+        const lvMult = 1 + (state.allyBeast.level - 1) * 0.22;
+        const beastId = state.allyBeast.id;
+        let totalBeastDmg = 0;
+
+        if (beastId === 'qinglong') {
+          const dmg = Math.max(1, Math.round(avgAllyAtk * 1.15 * lvMult));
+          for (const foe of liveEnemies) {
+            applyDamage(state, liveAllies[0], foe, dmg);
+            totalBeastDmg += dmg;
+            if (foe.alive) {
+              foe.statuses.push({ type: 'def_down', duration: 2, sourceAtk: dmg });
+              if (Math.random() < 0.35) foe.statuses.push({ type: 'stun', duration: 1, sourceAtk: dmg });
+            }
+          }
+        } else if (beastId === 'baihu') {
+          const targets = [...liveEnemies].sort((a, b) => a.currentHp - b.currentHp).slice(0, 2);
+          const dmg = Math.max(1, Math.round(avgAllyAtk * 1.85 * lvMult));
+          for (const foe of targets) {
+            applyDamage(state, liveAllies[0], foe, dmg);
+            totalBeastDmg += dmg;
+          }
+          for (const al of liveAllies) al.fury = Math.min(100, al.fury + 15);
+        } else if (beastId === 'zhuque') {
+          const dmg = Math.max(1, Math.round(avgAllyAtk * 1.25 * lvMult));
+          for (const foe of liveEnemies) {
+            applyDamage(state, liveAllies[0], foe, dmg);
+            totalBeastDmg += dmg;
+            if (foe.alive) foe.statuses.push({ type: 'burn', duration: 2, sourceAtk: Math.round(avgAllyAtk * lvMult) });
+          }
+        } else if (beastId === 'xuanwu') {
+          for (const al of liveAllies) {
+            const shieldAmt = Math.round(al.maxHp * Math.min(0.32, 0.14 + state.allyBeast.level * 0.018));
+            const healAmt = Math.round(al.maxHp * Math.min(0.24, 0.1 + state.allyBeast.level * 0.014));
+            al.shield += shieldAmt;
+            al.currentHp = Math.min(al.maxHp, al.currentHp + healAmt);
+            al.healingDone += healAmt;
+            al.statuses.push({ type: 'reflect', duration: 2, sourceAtk: 0 });
+          }
+        } else if (beastId === 'qilin') {
+          const dmg = Math.max(1, Math.round(avgAllyAtk * 0.95 * lvMult));
+          for (const foe of liveEnemies) {
+            applyDamage(state, liveAllies[0], foe, dmg);
+            totalBeastDmg += dmg;
+          }
+          for (const al of liveAllies) {
+            const healAmt = Math.round(al.maxHp * Math.min(0.22, 0.08 + state.allyBeast.level * 0.014));
+            al.currentHp = Math.min(al.maxHp, al.currentHp + healAmt);
+            al.healingDone += healAmt;
+            al.fury = Math.min(100, al.fury + 20);
+            al.statuses.push({ type: 'spd_up', duration: 2, sourceAtk: 0 });
+          }
+        }
+
+        const bLog: BattleLogEntry = {
+          round: state.round,
+          actorName: `${bMeta.emoji} 신수 ${bMeta.name}`,
+          skillName: bMeta.skillName,
+          damage: totalBeastDmg > 0 ? totalBeastDmg : undefined,
+          message: `${bMeta.emoji} [신수 동행 · ${bMeta.name} Lv.${state.allyBeast.level}] 「${bMeta.skillName}」 발동!${totalBeastDmg > 0 ? ` (총 ${totalBeastDmg.toLocaleString()} 피해)` : ' (아군 전체 가호)'}`,
+          type: 'skill',
+        };
+        state.logs.push(bLog);
+        state.lastEvent = bLog;
+        if (!state.units.some((u) => u.alive && u.team === 'enemy')) {
+          state.status = 'victory';
+          return state;
+        }
+      }
     }
     for (const u of state.units.filter((x) => x.alive)) {
       if ((u.activeSets.veteran ?? 0) >= 4 || u.synergyOldTimerPct > 0) u.veteranStacks = Math.min(10, u.veteranStacks + 1);

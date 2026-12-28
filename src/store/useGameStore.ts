@@ -4,6 +4,7 @@ import generalsRaw from '../data/generals.json';
 import itemsRaw from '../data/items.json';
 import nodesRaw from '../data/nodes.json';
 import type {
+  BeastId,
   CitadelBuildingKey,
   CitadelState,
   DailyMissionId,
@@ -32,6 +33,8 @@ import type {
   TacticsState,
   TerritoriesMap,
   TerritoryBuildingType,
+  TreasureExpedition,
+  TreasureMapTier,
   UserGem,
   UserGeneral,
   UserItem,
@@ -125,6 +128,22 @@ import {
   computeAchievementBuffs,
   countSoloOwned,
 } from '../engine/achievementSystem';
+import {
+  BEAST_MAP,
+  BEAST_MAX_LV,
+  computeBeastAccountBonus,
+  EXPEDITION_PARTY_SIZE,
+  FORGE_COST_ONE,
+  FORGE_COST_TEN,
+  forgeRandomEquipBatch,
+  getBeastUpgradeCost,
+  getWaveClearRewards,
+  getWaveEnemyStatScale,
+  MAX_EXPEDITION_SLOTS,
+  rollExpeditionItemGrade,
+  TREASURE_MAP_META,
+  WORLD_BOSS_MILESTONES,
+} from '../engine/extraContentSystem';
 import {
   fetchAllColleagueProfiles,
   fetchRaidLeaderboard,
@@ -280,6 +299,19 @@ interface GameStore {
   pausedAt: number | null;
   autoFarm: boolean;
   autoTower: boolean;
+  autoWave: boolean;
+  // v9.29 신수 · 대장간 · 장판파 웨이브 · 마신 여포 · 보물 원정대
+  beastStones: number;
+  beasts: Partial<Record<BeastId, number>>;
+  equippedBeastId: BeastId | null;
+  forgePity: number;
+  lastForgedItems: UserItem[] | null;
+  waveBest: number;
+  activeWaveNumber: number;
+  worldBossBestDmg: number;
+  claimedWorldBossMilestones: string[];
+  treasureMaps: Record<TreasureMapTier, number>;
+  expeditions: TreasureExpedition[];
   clearedDungeonMaxTier: Record<DungeonId, number>;
   pendingInvasion: PendingInvasion | null;
   defenseWins: number;
@@ -300,7 +332,7 @@ interface GameStore {
   items: UserItem[];
   dispatches: DispatchSlot[];
   activeBattle: BattleState | null;
-  battleMode: 'node' | 'raid' | 'pvp' | 'tower' | 'dungeon' | 'siege' | 'defense';
+  battleMode: 'node' | 'raid' | 'pvp' | 'tower' | 'dungeon' | 'siege' | 'defense' | 'wave' | 'world_boss';
   activeSiegeRegion: RegionId | null;
   activeDungeon: { id: DungeonId; tier: number } | null;
   lastDrop: BattleDropResult | null;
@@ -367,6 +399,17 @@ interface GameStore {
   toggleGamePause: () => void;
   toggleAutoFarm: () => void;
   toggleAutoTower: () => void;
+  toggleAutoWave: () => void;
+  unlockOrUpgradeBeast: (id: BeastId) => void;
+  equipBeast: (id: BeastId | null) => void;
+  forgeRandomItems: (count: 1 | 10) => void;
+  clearForgedResults: () => void;
+  startWaveBattle: (startWave?: number) => void;
+  startWorldBossBattle: () => void;
+  claimAllWorldBossMilestones: () => void;
+  startTreasureExpedition: (tier: TreasureMapTier) => void;
+  autoDispatchExpeditions: () => void;
+  claimAllExpeditions: () => void;
   setSelectedNode: (nodeId: string) => void;
   setWorldDifficulty: (diff: WorldDifficulty) => void;
   toggleDecree: (decree: DecreeId) => void;
@@ -496,14 +539,16 @@ export const useGameStore = create<GameStore>()(
         const achBuffs = computeAchievementBuffs(s.claimedAchievementIds ?? []);
         const achPct = (achBuffs.atkPct ?? 0) + (achBuffs.hpPct ?? 0) + (achBuffs.defPct ?? 0);
         const achPower = Math.round((base.total * achPct) / 220);
+        const beastBonus = computeBeastAccountBonus(s.beasts ?? {});
         const conquestBonus = ownedCount > 0 ? Math.round((base.total * ownedCount * TERRITORY_STAT_PCT_PER_REGION) / 100) : 0;
-        if (conquestBonus <= 0 && exBonus <= 0 && achPower <= 0) return base;
+        if (conquestBonus <= 0 && exBonus <= 0 && achPower <= 0 && beastBonus.power <= 0) return base;
         return {
           ...base,
           generals: base.generals + exBonus,
           territory: base.territory + conquestBonus,
+          relics: base.relics + beastBonus.power,
           officeAndCitadel: base.officeAndCitadel + achPower,
-          total: base.total + conquestBonus + exBonus + achPower,
+          total: base.total + conquestBonus + exBonus + achPower + beastBonus.power,
         };
       };
 
@@ -537,14 +582,24 @@ export const useGameStore = create<GameStore>()(
         const ownedCount = getSoloOwnedRegionCount();
         const pct = ownedCount * TERRITORY_STAT_PCT_PER_REGION;
         const ach = computeAchievementBuffs(s.claimedAchievementIds ?? []);
+        const beastBuffs = computeBeastAccountBonus(s.beasts ?? {}).buffs;
         return {
           ...buffs,
-          atkPct: buffs.atkPct + pct + (ach.atkPct ?? 0),
-          hpPct: buffs.hpPct + pct + (ach.hpPct ?? 0),
-          defPct: buffs.defPct + pct + (ach.defPct ?? 0),
+          atkPct: buffs.atkPct + pct + (ach.atkPct ?? 0) + (beastBuffs.atkPct ?? 0),
+          hpPct: buffs.hpPct + pct + (ach.hpPct ?? 0) + (beastBuffs.hpPct ?? 0),
+          defPct: buffs.defPct + pct + (ach.defPct ?? 0) + (beastBuffs.defPct ?? 0),
+          flatSpd: buffs.flatSpd + (beastBuffs.flatSpd ?? 0),
           flatCritRate: buffs.flatCritRate + (ach.flatCritRate ?? 0),
-          flatCritDmg: buffs.flatCritDmg + (ach.flatCritDmg ?? 0),
+          flatCritDmg: buffs.flatCritDmg + (ach.flatCritDmg ?? 0) + (beastBuffs.flatCritDmg ?? 0),
         };
+      };
+
+      const getActiveBeastParam = () => {
+        const s = get();
+        const id = s.equippedBeastId;
+        if (!id) return undefined;
+        const lv = (s.beasts ?? {})[id] ?? 0;
+        return lv > 0 ? { id, level: lv } : undefined;
       };
 
       const buildAllyInputs = (): UnitSetupInput[] => {
@@ -609,6 +664,18 @@ export const useGameStore = create<GameStore>()(
         pausedAt: null,
         autoFarm: false,
         autoTower: false,
+        autoWave: true,
+        beastStones: 30,
+        beasts: {},
+        equippedBeastId: null,
+        forgePity: 0,
+        lastForgedItems: null,
+        waveBest: 0,
+        activeWaveNumber: 1,
+        worldBossBestDmg: 0,
+        claimedWorldBossMilestones: [],
+        treasureMaps: { common: 3, rare: 1, mythic: 0 },
+        expeditions: [],
         clearedDungeonMaxTier: { gold_convoy: 0, gem_mine: 0, ancient_ruins: 0, tactics_academy: 0 },
         pendingInvasion: null,
         defenseWins: 0,
@@ -935,6 +1002,295 @@ export const useGameStore = create<GameStore>()(
         },
         toggleAutoFarm: () => set((s) => ({ autoFarm: !s.autoFarm })),
         toggleAutoTower: () => set((s) => ({ autoTower: !s.autoTower })),
+        toggleAutoWave: () => set((s) => ({ autoWave: !(s.autoWave ?? true) })),
+
+        unlockOrUpgradeBeast: (id) => {
+          const { beasts, beastStones, resources, equippedBeastId } = get();
+          const curBeasts = beasts ?? {};
+          const curLv = curBeasts[id] ?? 0;
+          if (curLv >= BEAST_MAX_LV) return set({ toast: '이미 신수 최고 단계(Lv.10)입니다!' });
+          const cost = getBeastUpgradeCost(curLv);
+          const curStones = beastStones ?? 30;
+          if (curStones < cost.beastStones || resources.gold < cost.gold) {
+            return set({ toast: `재료 부족 (신수 영석 ${cost.beastStones}개 · 금화 ${cost.gold.toLocaleString()}G 필요)` });
+          }
+          const before = computeCurrentPower().total;
+          const nextLv = curLv + 1;
+          const meta = BEAST_MAP[id];
+          set({
+            beasts: { ...curBeasts, [id]: nextLv },
+            beastStones: curStones - cost.beastStones,
+            resources: { ...resources, gold: resources.gold - cost.gold },
+            equippedBeastId: equippedBeastId ?? id,
+            toast: `${meta.emoji} 신수 [${meta.name}] Lv.${nextLv} ${curLv === 0 ? '소환·동행 완료!' : '진화 완료!'}`,
+          });
+          notifyPowerGain(before);
+          void get().syncMyProfileToServer();
+        },
+
+        equipBeast: (id) => {
+          if (id && ((get().beasts ?? {})[id] ?? 0) <= 0) {
+            return set({ toast: '먼저 신수를 소환해야 동행할 수 있습니다.' });
+          }
+          set({
+            equippedBeastId: id,
+            toast: id ? `${BEAST_MAP[id].emoji} 신수 [${BEAST_MAP[id].name}]을(를) 6번째 슬롯에 동행 배치했습니다!` : '신수 동행을 해제했습니다.',
+          });
+        },
+
+        forgeRandomItems: (count) => {
+          const { resources, items, discoveredItemIds, forgePity, officeRank, citadel } = get();
+          const cost = count === 10 ? FORGE_COST_TEN : FORGE_COST_ONE;
+          if (resources.gold < cost.gold || resources.wood < cost.wood || resources.iron < cost.iron) {
+            return set({ toast: `재료 부족 (금화 ${cost.gold.toLocaleString()}G · 목재 ${cost.wood} · 철광 ${cost.iron} 필요)` });
+          }
+          const before = computeCurrentPower().total;
+          const res = forgeRandomEquipBatch({
+            count,
+            allItems: ITEMS,
+            curPity: forgePity ?? 0,
+            officeRank,
+            forgeLv: citadel.forgeLv,
+          });
+          const nextDiscovered = Array.from(new Set([...discoveredItemIds, ...res.items.map((i) => i.masterId)]));
+          const topCount = res.items.filter((i) => i.grade === 'MYTHIC' || i.grade === 'ANCIENT' || i.grade === 'CELESTIAL').length;
+          set({
+            resources: {
+              ...resources,
+              gold: resources.gold - cost.gold,
+              wood: resources.wood - cost.wood,
+              iron: resources.iron - cost.iron,
+            },
+            items: [...res.items, ...items],
+            discoveredItemIds: nextDiscovered,
+            forgePity: res.nextPity,
+            lastForgedItems: res.items,
+            toast: `🔨 신장 대장간 ${count}회 랜덤 주조 완료!${topCount > 0 ? ` (신화↑ ${topCount}개 대박!)` : ''}`,
+          });
+          notifyPowerGain(before);
+          void get().syncMyProfileToServer();
+        },
+
+        clearForgedResults: () => set({ lastForgedItems: null }),
+
+        startWaveBattle: (startWave) => {
+          const { citadel, tactics, waveBest } = get();
+          const wave = Math.max(1, Math.round(startWave ?? Math.max(1, (waveBest ?? 0) + 1)));
+          const enemyGrade = wave >= 30 ? 'MR' : wave >= 20 ? 'LR' : wave >= 12 ? 'UR' : wave >= 7 ? 'SSR' : wave >= 4 ? 'SR' : wave >= 2 ? 'R' : 'N';
+          const step = (wave >= 15 ? 3 : ((wave - 1) % 3) + 1) as StepLevel;
+          const scale = getWaveEnemyStatScale(wave);
+          const startIdx = ((wave - 1) * 5) % Math.max(1, GENERALS.length - 5);
+          const gimmicks: NonNullable<NodeMaster['bossGimmick']>[] = ['iron_shield', 'speed_frenzy', 'blood_reflect', 'back_snipe', 'lightning_cc'];
+          const isBossWave = wave % 5 === 0;
+          const enemies: UnitSetupInput[] = Array.from({ length: 5 }, (_, idx) => ({
+            uid: `wv_${wave}_${idx}`,
+            master: GENERALS[startIdx + idx],
+            grade: enemyGrade,
+            step,
+            isBoss: isBossWave && idx === 0,
+          }));
+          const battle = createBattleState({
+            allies: buildAllyInputs(),
+            enemies,
+            regionId: REGIONS[(wave - 1) % REGIONS.length].id,
+            bossGimmick: isBossWave ? gimmicks[(Math.floor(wave / 5) - 1) % gimmicks.length] : undefined,
+            decrees: [],
+            allyCitadel: citadel,
+            allyTactics: tactics,
+            allyAccountBuffs: getMyAccountBuffs(),
+            allyBeast: getActiveBeastParam(),
+            enemyStatScale: scale,
+            enemyCritBonus: Math.min(75, Math.floor(wave * 1.4)),
+            enemyCritDmgBonus: Math.min(220, Math.floor(wave * 3.5)),
+            enemyEffResBonus: Math.min(70, Math.floor(wave * 1.1)),
+          });
+          set({
+            activeBattle: battle,
+            battleMode: 'wave',
+            activeWaveNumber: wave,
+            activeDungeon: null,
+            lastDrop: null,
+            activeTab: 'battle',
+            toast: `🛡️ [장판파 혈전] ${wave}웨이브${isBossWave ? ' ★보스' : ''} (적 스탯 ×${scale}) 방어 개시!`,
+          });
+        },
+
+        startWorldBossBattle: () => {
+          const { citadel, tactics } = get();
+          const bossMaster = GENERAL_MAP['gen_lubu'] ?? GENERALS[0];
+          const enemies: UnitSetupInput[] = [
+            {
+              uid: 'world_boss_lubu',
+              master: bossMaster,
+              grade: 'MR',
+              step: 3,
+              isBoss: true,
+            },
+          ];
+          const battle = createBattleState({
+            allies: buildAllyInputs(),
+            enemies,
+            regionId: 'luoyang_night',
+            decrees: [],
+            allyCitadel: citadel,
+            allyTactics: tactics,
+            allyAccountBuffs: getMyAccountBuffs(),
+            allyBeast: getActiveBeastParam(),
+            enemyStatScale: 4.5,
+            isImmortalBoss: true,
+            maxRounds: 10,
+          });
+          set({
+            activeBattle: battle,
+            battleMode: 'world_boss',
+            activeDungeon: null,
+            lastDrop: null,
+            activeTab: 'battle',
+            toast: '🐉 [마신 여포 딜량 시험장] 10라운드 제한 화력 측정 시작!',
+          });
+        },
+
+        claimAllWorldBossMilestones: () => {
+          const { worldBossBestDmg, claimedWorldBossMilestones, resources, beastStones, items, discoveredItemIds, treasureMaps, citadel } = get();
+          const best = worldBossBestDmg ?? 0;
+          const claimed = claimedWorldBossMilestones ?? [];
+          const ready = WORLD_BOSS_MILESTONES.filter((m) => best >= m.targetDmg && !claimed.includes(m.id));
+          if (ready.length === 0) return set({ toast: '수령할 수 있는 마신 여포 딜량 보상이 없습니다.' });
+
+          let addGold = 0;
+          let addProm = 0;
+          let addStones = 0;
+          const nextMaps: Record<TreasureMapTier, number> = {
+            common: treasureMaps?.common ?? 0,
+            rare: treasureMaps?.rare ?? 0,
+            mythic: treasureMaps?.mythic ?? 0,
+          };
+          const newItems: UserItem[] = [];
+          for (const m of ready) {
+            addGold += m.gold;
+            addProm += m.promoteStone;
+            addStones += m.beastStones;
+            if (m.mapTier) nextMaps[m.mapTier] += 1;
+            if (m.itemGrade) {
+              const picked = ITEMS[Math.floor(Math.random() * ITEMS.length)];
+              if (picked) newItems.push(createItemInstance(picked, m.itemGrade, 18 + citadel.forgeLv * 3));
+            }
+          }
+          const nextDisc = Array.from(new Set([...discoveredItemIds, ...newItems.map((i) => i.masterId)]));
+          set({
+            claimedWorldBossMilestones: [...claimed, ...ready.map((m) => m.id)],
+            resources: { ...resources, gold: resources.gold + addGold, promoteStone: resources.promoteStone + addProm },
+            beastStones: (beastStones ?? 30) + addStones,
+            treasureMaps: nextMaps,
+            items: [...newItems, ...items],
+            discoveredItemIds: nextDisc,
+            toast: `🎁 마신 여포 마일스톤 ${ready.length}건 수령! 영석 +${addStones} · 승급석 +${addProm} · 장비 +${newItems.length}개`,
+          });
+        },
+
+        startTreasureExpedition: (tier) => {
+          const { treasureMaps, expeditions, generals, partyUids, dispatches } = get();
+          const curExps = expeditions ?? [];
+          if (curExps.length >= MAX_EXPEDITION_SLOTS) {
+            return set({ toast: `원정대는 최대 ${MAX_EXPEDITION_SLOTS}개까지 동시 파견할 수 있습니다.` });
+          }
+          const curMaps: Record<TreasureMapTier, number> = {
+            common: treasureMaps?.common ?? 3,
+            rare: treasureMaps?.rare ?? 1,
+            mythic: treasureMaps?.mythic ?? 0,
+          };
+          if (curMaps[tier] <= 0) {
+            return set({ toast: `${TREASURE_MAP_META[tier].name}가 부족합니다. (웨이브·던전·월드보스에서 획득)` });
+          }
+          const busyExpUids = new Set(curExps.flatMap((e) => e.generalUids));
+          const idleBench = generals.filter(
+            (g) => !partyUids.includes(g.uid) && !dispatches.some((d) => d.generalUid === g.uid) && !busyExpUids.has(g.uid)
+          );
+          if (idleBench.length < EXPEDITION_PARTY_SIZE) {
+            return set({ toast: `원정대 파견에 대기 장수 ${EXPEDITION_PARTY_SIZE}명이 필요합니다 (현재 ${idleBench.length}명).` });
+          }
+          const pickedUids = idleBench.slice(0, EXPEDITION_PARTY_SIZE).map((g) => g.uid);
+          const meta = TREASURE_MAP_META[tier];
+          const newExp: TreasureExpedition = {
+            id: `exp_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+            tier,
+            generalUids: pickedUids,
+            startedAt: Date.now(),
+            durationMs: meta.durationMs,
+          };
+          set({
+            treasureMaps: { ...curMaps, [tier]: curMaps[tier] - 1 },
+            expeditions: [...curExps, newExp],
+            toast: `🗺️ [${meta.name}] 원정대 출발! (${meta.durationLabel} 후 장비 ${meta.itemCount}개 + 영석 ${meta.beastStones} 획득)`,
+          });
+        },
+
+        autoDispatchExpeditions: () => {
+          let launched = 0;
+          const tiers: TreasureMapTier[] = ['mythic', 'rare', 'common'];
+          for (let i = 0; i < MAX_EXPEDITION_SLOTS; i++) {
+            const s = get();
+            if ((s.expeditions ?? []).length >= MAX_EXPEDITION_SLOTS) break;
+            const maps = s.treasureMaps ?? { common: 3, rare: 1, mythic: 0 };
+            const pick = tiers.find((t) => (maps[t] ?? 0) > 0);
+            if (!pick) break;
+            const beforeLen = (s.expeditions ?? []).length;
+            s.startTreasureExpedition(pick);
+            if ((get().expeditions ?? []).length > beforeLen) launched += 1;
+            else break;
+          }
+          if (launched === 0) {
+            set({ toast: '추가 파견할 원정 슬롯·지도 또는 대기 장수가 부족합니다.' });
+          } else {
+            set({ toast: `⚡ 보물 원정대 ${launched}팀 일괄 파견 완료!` });
+          }
+        },
+
+        claimAllExpeditions: () => {
+          const { expeditions, resources, beastStones, items, discoveredItemIds, citadel } = get();
+          const curExps = expeditions ?? [];
+          const now = Date.now();
+          const ready = curExps.filter((e) => now >= e.startedAt + e.durationMs);
+          if (ready.length === 0) return set({ toast: '아직 탐험을 마친 원정대가 없습니다.' });
+
+          const before = computeCurrentPower().total;
+          let addGold = 0;
+          let addReforge = 0;
+          let addDust = 0;
+          let addStones = 0;
+          const newItems: UserItem[] = [];
+          for (const e of ready) {
+            const meta = TREASURE_MAP_META[e.tier];
+            addGold += meta.gold;
+            addReforge += meta.reforgeStone;
+            addDust += meta.gemDust;
+            addStones += meta.beastStones;
+            for (let k = 0; k < meta.itemCount; k++) {
+              const picked = ITEMS[Math.floor(Math.random() * ITEMS.length)];
+              if (picked) {
+                newItems.push(createItemInstance(picked, rollExpeditionItemGrade(e.tier), 16 + citadel.forgeLv * 3));
+              }
+            }
+          }
+          const readyIds = new Set(ready.map((e) => e.id));
+          const nextDisc = Array.from(new Set([...discoveredItemIds, ...newItems.map((i) => i.masterId)]));
+          set({
+            expeditions: curExps.filter((e) => !readyIds.has(e.id)),
+            resources: {
+              ...resources,
+              gold: resources.gold + addGold,
+              reforgeStone: resources.reforgeStone + addReforge,
+              gemDust: resources.gemDust + addDust,
+            },
+            beastStones: (beastStones ?? 30) + addStones,
+            items: [...newItems, ...items],
+            discoveredItemIds: nextDisc,
+            toast: `🎁 보물 원정 ${ready.length}팀 귀환! 랜덤 장비 ${newItems.length}개 · 신수 영석 +${addStones} · 재련석 +${addReforge}`,
+          });
+          notifyPowerGain(before);
+          void get().syncMyProfileToServer();
+        },
+
         setSelectedNode: (nodeId) => set({ selectedNodeId: nodeId }),
         setWorldDifficulty: (diff) => {
           const { unlockedWorldDifficulty, clearedNodeIds, unlockedNodeIds, difficultyClearedNodes, difficultyUnlockedNodes, selectedNodeId } = get();
@@ -1874,6 +2230,7 @@ export const useGameStore = create<GameStore>()(
             allyCitadel: citadel,
             allyTactics: tactics,
             allyAccountBuffs: getMyAccountBuffs(),
+            allyBeast: getActiveBeastParam(),
             worldDifficulty: diff,
           });
           set({ activeBattle: battle, battleMode: 'node', activeDungeon: null, lastDrop: null, activeTab: 'battle' });
@@ -1908,6 +2265,7 @@ export const useGameStore = create<GameStore>()(
             allyCitadel: citadel,
             allyTactics: tactics,
             allyAccountBuffs: getMyAccountBuffs(),
+            allyBeast: getActiveBeastParam(),
             enemyStatScale: enemyScale,
             enemyCritBonus: Math.min(85, (safeTier - 1) * 6),
             enemyCritDmgBonus: (safeTier - 1) * 20,
@@ -1948,6 +2306,7 @@ export const useGameStore = create<GameStore>()(
             allyCitadel: citadel,
             allyTactics: tactics,
             allyAccountBuffs: getMyAccountBuffs(),
+            allyBeast: getActiveBeastParam(),
             enemyStatScale: enemyScale,
             enemyCritBonus: Math.min(70, Math.floor(floor * 0.85)),
             enemyCritDmgBonus: Math.min(180, Math.floor(floor * 2.1)),
@@ -1976,6 +2335,7 @@ export const useGameStore = create<GameStore>()(
             allyCitadel: citadel,
             allyTactics: tactics,
             allyAccountBuffs: getMyAccountBuffs(),
+            allyBeast: getActiveBeastParam(),
             enemyStatScale: Number((2.8 + (activeStage - 1) * 1.6).toFixed(2)),
             enemyCritBonus: Math.min(65, 18 + (activeStage - 1) * 6),
             enemyCritDmgBonus: Math.min(160, 35 + (activeStage - 1) * 16),
@@ -2011,6 +2371,7 @@ export const useGameStore = create<GameStore>()(
             allyCitadel: citadel,
             allyTactics: tactics,
             allyAccountBuffs: getMyAccountBuffs(),
+            allyBeast: getActiveBeastParam(),
             enemyPowerRatioToAlly: powerRatio,
           });
           const label = (playMode ?? 'multi') === 'solo' ? 'AI 비무' : '사내 비무';
@@ -2055,6 +2416,7 @@ export const useGameStore = create<GameStore>()(
             allyCitadel: citadel,
             allyTactics: tactics,
             allyAccountBuffs: getMyAccountBuffs(),
+            allyBeast: getActiveBeastParam(),
             enemyPowerRatioToAlly: powerRatio,
           });
           set({
@@ -2098,6 +2460,7 @@ export const useGameStore = create<GameStore>()(
             allyCitadel: citadel,
             allyTactics: tactics,
             allyAccountBuffs: getMyAccountBuffs(),
+            allyBeast: getActiveBeastParam(),
             enemyPowerRatioToAlly: powerRatio,
             allyDefenseSupport: { towerLv, hasSteward },
           });
@@ -2207,6 +2570,60 @@ export const useGameStore = create<GameStore>()(
           } = get();
           const isSolo = (playMode ?? 'multi') === 'solo';
 
+          // 0) 장판파 무한 웨이브 보상
+          if (battleMode === 'wave') {
+            const w = get().activeWaveNumber ?? 1;
+            if (finalState.status !== 'victory') {
+              return set({ toast: `🛡️ [장판파 ${w}웨이브 종료] 최고 기록: ${get().waveBest ?? 0}웨이브! 재정비 후 재도전하세요.` });
+            }
+            bumpDaily('win_battles', 1);
+            const rw = getWaveClearRewards(w);
+            const curStones = get().beastStones ?? 30;
+            const curMaps = get().treasureMaps ?? { common: 3, rare: 1, mythic: 0 };
+            const nextMaps = { ...curMaps };
+            if (rw.mapDrop) nextMaps[rw.mapDrop] = (nextMaps[rw.mapDrop] ?? 0) + 1;
+            const newItems: UserItem[] = [];
+            if (rw.dropItem) {
+              const picked = ITEMS[Math.floor(Math.random() * ITEMS.length)];
+              const g: ItemGrade = w >= 35 ? 'CELESTIAL' : w >= 25 ? 'ANCIENT' : w >= 15 ? 'MYTHIC' : w >= 10 ? 'LEGENDARY' : 'EPIC';
+              if (picked) newItems.push(createItemInstance(picked, g, 16 + citadel.forgeLv * 3));
+            }
+            const nextDisc = Array.from(new Set([...discoveredItemIds, ...newItems.map((i) => i.masterId)]));
+            const nextBest = Math.max(get().waveBest ?? 0, w);
+            set({
+              waveBest: nextBest,
+              activeWaveNumber: w + 1,
+              resources: {
+                ...resources,
+                gold: resources.gold + rw.gold,
+                enhanceStone: resources.enhanceStone + rw.enhanceStone,
+                promoteStone: resources.promoteStone + rw.promoteStone,
+              },
+              beastStones: curStones + rw.beastStones,
+              treasureMaps: nextMaps,
+              items: [...newItems, ...items],
+              discoveredItemIds: nextDisc,
+              toast: `🛡️ [장판파 ${w}웨이브 돌파!] 영석 +${rw.beastStones} · 금화 +${rw.gold.toLocaleString()}G${newItems.length > 0 ? ' · ★고급 장비 획득!' : ''}${rw.mapDrop ? ' · 🗺️보물지도!' : ''}`,
+            });
+            return;
+          }
+
+          // 0.5) 거대 월드 보스(마신 여포) 10R 딜량 정산
+          if (battleMode === 'world_boss') {
+            const dmg = finalState.totalAllyDamage;
+            const prevBest = get().worldBossBestDmg ?? 0;
+            const nextBest = Math.max(prevBest, dmg);
+            const stonesGain = Math.max(6, Math.min(45, Math.floor(Math.log10(Math.max(1000, dmg)) * 5)));
+            const goldGain = Math.min(80000, 6000 + Math.round(dmg * 0.004));
+            set({
+              worldBossBestDmg: nextBest,
+              beastStones: (get().beastStones ?? 30) + stonesGain,
+              resources: { ...resources, gold: resources.gold + goldGain },
+              toast: `🐉 [마신 여포 측정 완료!] 10R 딜량 ${dmg.toLocaleString()}${dmg > prevBest ? ' (신기록!)' : ''} · 영석 +${stonesGain}`,
+            });
+            return;
+          }
+
           // 1) 4대 특수 던전 보상 (1~10단계 고배율 보상 + 소탕 해금 기록)
           if (battleMode === 'dungeon' && activeDungeon) {
             if (finalState.status !== 'victory') return set({ toast: '던전 공략 실패! 내실·보옥·신기를 강화해 재도전하세요.' });
@@ -2214,7 +2631,7 @@ export const useGameStore = create<GameStore>()(
             const t = activeDungeon.tier;
             const prevMaxMap = get().clearedDungeonMaxTier ?? { gold_convoy: 0, gem_mine: 0, ancient_ruins: 0, tactics_academy: 0 };
             const nextMaxMap = { ...prevMaxMap, [activeDungeon.id]: Math.max(prevMaxMap[activeDungeon.id] ?? 0, t) };
-            set({ clearedDungeonMaxTier: nextMaxMap });
+            set({ clearedDungeonMaxTier: nextMaxMap, beastStones: (get().beastStones ?? 30) + Math.max(2, Math.floor(t * 0.8)) });
             const rm = t <= 5 ? t : t <= 10 ? 5 + (t - 5) * 2.5 : 17.5 + (t - 10) * 5.0;
             if (activeDungeon.id === 'gold_convoy') {
               const g = Math.round(2500 * rm);

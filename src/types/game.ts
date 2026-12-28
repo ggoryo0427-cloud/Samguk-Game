@@ -295,3 +295,16 @@ export interface RemoteRaidEntry {
   maxDamage: number;
   isBot?: boolean;
 }
+
+// ── v9.29 신수 동행 · 보물 지도 원정대 타입
+export type BeastId = 'qinglong' | 'baihu' | 'zhuque' | 'xuanwu' | 'qilin';
+
+export type TreasureMapTier = 'common' | 'rare' | 'mythic';
+
+export interface TreasureExpedition {
+  id: string;
+  tier: TreasureMapTier;
+  generalUids: string[];
+  startedAt: number;
+  durationMs: number;
+}
