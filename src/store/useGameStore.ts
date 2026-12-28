@@ -45,6 +45,7 @@ import {
   GACHA_COST_ONE,
   GACHA_COST_TEN,
   GACHA_PITY_LIMIT,
+  ITEM_GRADES,
   mergeGeneralAcquisition,
   promoteGeneralGrade,
   promoteItemGrade,

@@ -591,7 +591,7 @@ export function createBattleState(params: {
     const aReflect = avg(allyUnits, (u) => u.tacticReflectPct);
     const aDotBonus = avg(allyUnits, (u) => u.tacticDotBonusPct);
     const aExLv = avg(allyUnits, (u) => u.exclusiveLv ?? 0);
-    const aMaxSetPieces = avg(allyUnits, (u) => Math.max(0, ...Object.values(u.activeSets)));
+    const aMaxSetPieces = avg(allyUnits, (u) => Math.max(0, ...Object.values(u.activeSets).map((v) => v ?? 0)));
     const aItemFxCnt = avg(allyUnits, (u) => u.itemEffects.length);
 
     const eHp = Math.max(1, avg(enemyUnits, (u) => u.maxHp));
