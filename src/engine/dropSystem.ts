@@ -385,7 +385,17 @@ export function rollBattleRewards(params: {
     const pickedMaster = allItems[Math.floor(Math.random() * allItems.length)];
     if (!pickedMaster) continue;
     const itemGrade = rollDroppedItemGrade(node.tier, risk, diffMeta);
-    droppedItems.push(createItemInstance(pickedMaster, itemGrade, goldSubChance));
+    const createdItem = createItemInstance(pickedMaster, itemGrade, goldSubChance);
+    if (itemGrade === 'CELESTIAL' && diffMeta.level >= 7) {
+      const minTr = diffMeta.level >= 10 ? 3 : diffMeta.level >= 9 ? 2 : diffMeta.level >= 8 ? 1 : 0;
+      const maxTr = diffMeta.level >= 10 ? 7 : diffMeta.level >= 9 ? 5 : diffMeta.level >= 8 ? 3 : 1;
+      const rolledTr = minTr + Math.floor(Math.random() * (maxTr - minTr + 1));
+      if (rolledTr > 0) {
+        createdItem.step = 3;
+        createdItem.transcendLv = rolledTr;
+      }
+    }
+    droppedItems.push(createdItem);
   }
 
   let capturedGeneral: BattleDropResult['capturedGeneral'];

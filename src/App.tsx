@@ -94,6 +94,12 @@ import {
   TREASURE_MAP_META,
   WORLD_BOSS_MILESTONES,
 } from './engine/extraContentSystem';
+import {
+  getGeneralDisplayTier,
+  getGeneralTranscendCost,
+  getItemDisplayTier,
+  getItemTranscendCost,
+} from './engine/transcendSystem';
 import { buildSoloAiProfiles, buildSoloAiRaidEntries, DUNGEON_MAX_TIER, getDungeonEnemyStatScale, getRegionShortKr, getTowerEnemyStatScale, INITIAL_SOLO_REGION_OWNERS, reconcileSoloRegionOwners, SOLO_AI_LIVE_INTERVAL_MS, SOLO_AI_MAX_COUNT, SOLO_AI_MIN_COUNT, TERRITORY_STAT_PCT_PER_REGION } from './engine/aiLeague';
 import { loginWithNicknamePin, subscribeActivityFeed } from './lib/multiplayer';
 import { downloadCloudSave, exportLocalSaveCode, importLocalSaveCode, isCloudSyncConfigured, uploadCloudSave } from './lib/cloudSave';
@@ -2720,7 +2726,7 @@ export default function App() {
                           <GeneralPortrait src={m.image} name={m.name} hanja={m.hanja} grade={g.grade} role={m.role} className="w-10 h-10" />
                           <div className="min-w-0">
                             <div className={`text-[10px] font-black ${isFront ? 'text-sky-300' : 'text-amber-300'}`}>{isFront ? `전열 ${idx + 1}` : `후열 ${idx - 1}`} · {m.role}</div>
-                            <div className="text-xs font-black truncate">{m.name} ({g.grade})</div>
+                            <div className="text-xs font-black truncate">{m.name} ({getGeneralDisplayTier(g.grade, g.step, g.transcendLv).code})</div>
                             <div className="text-[9px] text-[#a89880] truncate">{m.tags.map((t) => `#${t}`).join(' ')}</div>
                           </div>
                         </button>
@@ -2782,7 +2788,7 @@ export default function App() {
                             <GeneralPortrait src={m.image} name={m.name} hanja={m.hanja} grade={g.grade} role={m.role} className="w-12 h-12" />
                             <div className="min-w-0">
                               <div className="text-xs font-black truncate">{m.name}</div>
-                              <div className="text-[11px] text-[#d4af37]">{g.grade} · {g.step}/3</div>
+                              {(() => { const dt = getGeneralDisplayTier(g.grade, g.step, g.transcendLv); return <div className="text-[11px] text-[#d4af37]">{dt.isTranscend ? dt.label : dt.code} · {dt.step}/3</div>; })()}
                               <div className="text-[10px] text-[#a89880]">{inParty ? '출전' : '대기'} · 조각 {g.shards}</div>
                             </div>
                           </button>
@@ -2806,13 +2812,17 @@ export default function App() {
                         const nextGrade = GENERAL_GRADES[gIdx + 1];
                         const stepCost = selectedGen.step < 3 ? STEP_COSTS[gIdx][selectedGen.step as 1 | 2] : null;
                         const promCost = gIdx < GENERAL_GRADES.length - 1 ? GENERAL_PROMOTE_COSTS[gIdx] : null;
+                        const genTrCost = selectedGen.grade === 'MR' && selectedGen.step >= 3 ? getGeneralTranscendCost(selectedGen.transcendLv) : null;
+                        const genDisp = getGeneralDisplayTier(selectedGen.grade, selectedGen.step, selectedGen.transcendLv);
                         const inParty = store.partyUids.includes(selectedGen.uid);
                         return (
                           <>
                             <div className="flex items-center gap-3">
                               <GeneralPortrait src={m.image} name={m.name} hanja={m.hanja} grade={selectedGen.grade} role={m.role} className="w-16 h-16" />
                               <div>
-                                <span className={`text-[11px] px-2 py-0.5 rounded border font-bold ${GRADE_STYLE[selectedGen.grade]}`}>{GENERAL_GRADE_LABEL[selectedGen.grade] ?? selectedGen.grade} · {selectedGen.step}단계</span>
+                                <span className={`text-[11px] px-2 py-0.5 rounded border font-bold ${genDisp.style ?? GRADE_STYLE[selectedGen.grade]}`}>
+                                  {genDisp.isTranscend ? `${genDisp.label} · ${genDisp.step}단계` : `${GENERAL_GRADE_LABEL[selectedGen.grade] ?? selectedGen.grade} · ${selectedGen.step}단계`}
+                                </span>
                                 <h2 className="text-lg font-black mt-0.5">{m.name} <span className="text-xs text-[#a89880]">({m.role})</span></h2>
                                 <p className="text-xs text-[#d4af37]">비기: {m.skill.name}</p>
                                 {(selectedGen.lrBranchId || selectedGen.mrBranchId) && (
@@ -2849,12 +2859,19 @@ export default function App() {
                                 >
                                   {GENERAL_GRADE_LABEL[nextGrade] ?? nextGrade} 승급 (조각 {promCost.shards} · 승급석 {promCost.promoteStone})
                                 </button>
+                              ) : genTrCost ? (
+                                <button
+                                  onClick={() => store.doTranscendGeneral(selectedGen.uid)}
+                                  className="flex-1 py-2 rounded bg-gradient-to-r from-fuchsia-700 to-amber-600 hover:brightness-110 border border-yellow-200 text-white text-xs font-black cursor-pointer"
+                                >
+                                  ✨ {genTrCost.nextLabel} {genTrCost.nextStep}단 {genTrCost.isGradeBreak ? `돌파 (조각 ${genTrCost.shards} · 승급석 ${genTrCost.promoteStone})` : `강화 (강화석 ${genTrCost.enhanceStone})`}
+                                </button>
                               ) : selectedGen.shards > 0 ? (
                                 <button onClick={() => store.doConvertOverflowShards(selectedGen.uid)} className="flex-1 py-2 rounded bg-rose-800 text-white text-xs font-bold cursor-pointer">
                                   초과 조각 → 만능
                                 </button>
                               ) : (
-                                <span className="flex-1 py-2 text-center text-xs text-yellow-300 font-black">신화(MR) 완성</span>
+                                <span className="flex-1 py-2 text-center text-xs text-yellow-300 font-black">창세(GR) 완성</span>
                               )}
                             </div>
                             {/* 장수 전용 신물 제작 · 강화 */}
@@ -3041,12 +3058,13 @@ export default function App() {
                       const m = ITEM_MAP[it.masterId];
                       const wearerGen = it.equippedGeneralUid ? genByUid[it.equippedGeneralUid] : undefined;
                       const wearerName = wearerGen ? GENERAL_MAP[wearerGen.masterId]?.name : undefined;
+                      const iDisp = getItemDisplayTier(it.grade, it.step, it.transcendLv);
                       return (
-                        <button key={it.uid} onClick={() => { setSelectedItemUid(it.uid); if (isMobile) setMobileItemSheetOpen(true); }} className={`p-2.5 rounded-lg border text-left flex items-start gap-2.5 cursor-pointer ${selectedItem?.uid === it.uid ? 'ring-2 ring-[#d4af37]' : ''} ${GRADE_STYLE[it.grade]}`}>
+                        <button key={it.uid} onClick={() => { setSelectedItemUid(it.uid); if (isMobile) setMobileItemSheetOpen(true); }} className={`p-2.5 rounded-lg border text-left flex items-start gap-2.5 cursor-pointer ${selectedItem?.uid === it.uid ? 'ring-2 ring-[#d4af37]' : ''} ${iDisp.style ?? GRADE_STYLE[it.grade]}`}>
                           <ItemIcon src={m.image} name={m.name} grade={it.grade} setId={m.setId} className="w-11 h-11" />
                           <div className="flex-1 min-w-0">
                             <div className="flex justify-between items-center gap-1 text-xs font-black">
-                              <span className="truncate">{m.name} ({it.step}/3)</span>
+                              <span className="truncate">{iDisp.isTranscend ? `[${iDisp.label}] ` : ''}{m.name} ({iDisp.step}/3)</span>
                               {wearerName ? <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-700 text-white shrink-0">착용:{wearerName}</span> : <span className="text-[10px] text-stone-400">미장착</span>}
                             </div>
                             <div className="text-[10px] opacity-80 truncate">[{SET_KR[m.setId]}] {m.uniqueEffect.desc}</div>
@@ -3077,12 +3095,18 @@ export default function App() {
                         const iIdx = ITEM_GRADES.indexOf(selectedItem.grade);
                         const nextItemGrade = ITEM_GRADES[iIdx + 1];
                         const iPromCost = iIdx < ITEM_GRADES.length - 1 ? ITEM_PROMOTE_COSTS[iIdx] : null;
+                        const itemTrCost = selectedItem.grade === 'CELESTIAL' && selectedItem.step >= 3
+                          ? getItemTranscendCost(selectedItem.transcendLv, Math.min(48, store.citadel.forgeLv * 6))
+                          : null;
+                        const itemDisp = getItemDisplayTier(selectedItem.grade, selectedItem.step, selectedItem.transcendLv);
                         return (
                           <>
                             <div className="flex items-center gap-3">
                               <ItemIcon src={im.image} name={im.name} grade={selectedItem.grade} setId={im.setId} className="w-16 h-16" />
                               <div>
-                                <span className={`text-[11px] px-2 py-0.5 rounded border font-bold ${GRADE_STYLE[selectedItem.grade]}`}>{SET_KR[im.setId]} · {ITEM_GRADE_LABEL[selectedItem.grade] ?? selectedItem.grade} · {selectedItem.step}단계</span>
+                                <span className={`text-[11px] px-2 py-0.5 rounded border font-bold ${itemDisp.style ?? GRADE_STYLE[selectedItem.grade]}`}>
+                                  {SET_KR[im.setId]} · {itemDisp.isTranscend ? itemDisp.label : (ITEM_GRADE_LABEL[selectedItem.grade] ?? selectedItem.grade)} · {itemDisp.step}단계
+                                </span>
                                 <h2 className="text-lg font-black mt-0.5">{im.name}</h2>
                                 <p className="text-xs text-[#a89880]">{im.uniqueEffect.desc}</p>
                               </div>
@@ -3096,8 +3120,15 @@ export default function App() {
                                 <button onClick={() => store.doPromoteItem(selectedItem.uid)} className="flex-1 py-2 rounded bg-[#991b1b] text-white text-xs font-bold cursor-pointer">
                                   {ITEM_GRADE_LABEL[nextItemGrade] ?? nextItemGrade} 승급 (재료 {iPromCost.fodderCount} · 승급석 {iPromCost.promoteStone})
                                 </button>
+                              ) : itemTrCost ? (
+                                <button
+                                  onClick={() => store.doTranscendItem(selectedItem.uid)}
+                                  className="flex-1 py-2 rounded bg-gradient-to-r from-fuchsia-700 to-amber-600 hover:brightness-110 border border-yellow-200 text-white text-xs font-black cursor-pointer"
+                                >
+                                  ✨ {itemTrCost.nextLabel} {itemTrCost.nextStep}단 {itemTrCost.isGradeBreak ? `돌파 (재료 ${itemTrCost.fodderCount} · 승급석 ${itemTrCost.promoteStone})` : `강화 (강화석 ${itemTrCost.enhanceStone})`}
+                                </button>
                               ) : (
-                                <span className="flex-1 py-2 text-center text-xs text-yellow-300 font-black">천신(MAX) 완성</span>
+                                <span className="flex-1 py-2 text-center text-xs text-yellow-300 font-black">창세(MAX) 완성</span>
                               )}
                               {selectedItem.equippedGeneralUid && (
                                 <button onClick={() => store.unequipItem(selectedItem.uid)} className="px-3 py-2 rounded bg-[#231d17] border border-[#4a3b2c] text-xs font-bold cursor-pointer">
@@ -3418,7 +3449,7 @@ export default function App() {
                           <div key={idx} className="p-1 rounded bg-[#181410] border border-[#2f261e] flex flex-col items-center text-center gap-0.5">
                             <GeneralPortrait src={gm.image} name={gm.name} hanja={gm.hanja} grade={u.grade} role={gm.role} className="w-10 h-10" />
                             <div className="text-[10px] font-bold truncate w-full">{gm.name}</div>
-                            <div className="text-[9px] text-amber-300">{u.grade} · {u.step}단</div>
+                            {(() => { const dt = getGeneralDisplayTier(u.grade, u.step, u.transcendLv); return <div className="text-[9px] text-amber-300">{dt.code} · {dt.step}단</div>; })()}
                           </div>
                         );
                       })}

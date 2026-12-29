@@ -146,6 +146,12 @@ import {
   WORLD_BOSS_MILESTONES,
 } from '../engine/extraContentSystem';
 import {
+  clampTranscendLv,
+  TRANSCEND_MAX_LV,
+  transcendGeneral,
+  transcendItem,
+} from '../engine/transcendSystem';
+import {
   fetchAllColleagueProfiles,
   fetchRaidLeaderboard,
   fetchRecentActivityFeed,
@@ -481,12 +487,14 @@ interface GameStore {
   // 장수 · 장비 육성
   doUpgradeGeneralStep: (uid: string) => void;
   doPromoteGeneral: (uid: string, branchId?: string) => void;
+  doTranscendGeneral: (uid: string) => void;
   doConvertOverflowShards: (uid: string) => void;
   doFullAutoGeneralUpgrade: () => void;
   togglePartyMember: (uid: string) => void;
   doEquipItem: (generalUid: string, itemUid: string) => void;
   doUpgradeItemStep: (itemUid: string) => void;
   doPromoteItem: (itemUid: string) => void;
+  doTranscendItem: (itemUid: string) => void;
   doTransplant: (targetUid: string, donorUid: string, tIdx: number, dIdx: number) => void;
   doRerollSubstat: (itemUid: string, subIdx: number) => void;
   doDismantleAllCommon: () => void;
@@ -622,6 +630,7 @@ export const useGameStore = create<GameStore>()(
               urBranchId: g.urBranchId,
               lrBranchId: g.lrBranchId,
               mrBranchId: g.mrBranchId,
+              transcendLv: g.transcendLv ?? 0,
               exclusiveLv: g.exclusiveLv ?? 0,
               equippedItems: eq,
             };
@@ -639,6 +648,9 @@ export const useGameStore = create<GameStore>()(
             step: g.step,
             srBranchId: g.srBranchId,
             urBranchId: g.urBranchId,
+            lrBranchId: g.lrBranchId,
+            mrBranchId: g.mrBranchId,
+            transcendLv: g.transcendLv ?? 0,
           }));
       };
 
@@ -2291,11 +2303,13 @@ export const useGameStore = create<GameStore>()(
           const gimmicks: NonNullable<NodeMaster['bossGimmick']>[] = ['iron_shield', 'speed_frenzy', 'blood_reflect', 'back_snipe', 'lightning_cc'];
           const startIdx = ((floor - 1) * 5) % Math.max(1, GENERALS.length - 5);
           const enemyScale = getTowerEnemyStatScale(floor);
+          const enemyTrLv = enemyGrade === 'MR' && floor >= 100 ? Math.min(TRANSCEND_MAX_LV, Math.floor((floor - 90) / 10)) : 0;
           const enemies: UnitSetupInput[] = Array.from({ length: 5 }, (_, idx) => ({
             uid: `tw_${floor}_${idx}`,
             master: GENERALS[startIdx + idx],
             grade: enemyGrade,
             step,
+            transcendLv: enemyTrLv,
             isBoss: floor % 5 === 0 && idx === 0,
           }));
           const battle = createBattleState({
@@ -2309,9 +2323,10 @@ export const useGameStore = create<GameStore>()(
             allyAccountBuffs: getMyAccountBuffs(),
             allyBeast: getActiveBeastParam(),
             enemyStatScale: enemyScale,
-            enemyCritBonus: Math.min(70, Math.floor(floor * 0.85)),
-            enemyCritDmgBonus: Math.min(180, Math.floor(floor * 2.1)),
-            enemyEffResBonus: Math.min(60, Math.floor(floor * 0.7)),
+            enemyCritBonus: Math.min(85, Math.floor(floor * 0.85)),
+            enemyCritDmgBonus: Math.min(280, Math.floor(floor * 2.1)),
+            enemyEffResBonus: Math.min(85, Math.floor(floor * 0.7)),
+            towerFloor: floor,
           });
           set({ activeBattle: battle, battleMode: 'tower', activeDungeon: null, lastDrop: null, activeTab: 'battle', toast: `시련의 탑 ${floor}층 (적 스탯 ×${enemyScale}) 도전!` });
         },
@@ -3094,6 +3109,22 @@ export const useGameStore = create<GameStore>()(
           void get().syncMyProfileToServer();
         },
 
+        doTranscendGeneral: (uid) => {
+          const { generals, resources } = get();
+          const target = generals.find((g) => g.uid === uid);
+          if (!target) return;
+          const before = computeCurrentPower().total;
+          const res = transcendGeneral(target, resources);
+          if (!res.ok) return set({ toast: res.error });
+          set({
+            generals: generals.map((g) => (g.uid === uid ? res.general : g)),
+            resources: res.resources,
+            toast: `✨ ${GENERAL_MAP[target.masterId]?.name} [${res.nextLabel}] 초월 ${res.isGradeBreak ? '돌파' : '강화'} 성공!`,
+          });
+          notifyPowerGain(before);
+          void get().syncMyProfileToServer();
+        },
+
         doConvertOverflowShards: (uid) => {
           const { generals, resources } = get();
           const target = generals.find((g) => g.uid === uid);
@@ -3119,10 +3150,12 @@ export const useGameStore = create<GameStore>()(
           let convertedShards = 0;
           let highestPromotedIdx = -1;
 
+          let transcendUps = 0;
+
           const convertAllMrOverflow = () => {
             let changed = false;
             for (const g of curGens) {
-              if (g.grade === 'MR' && g.shards > 0) {
+              if (g.grade === 'MR' && clampTranscendLv(g.transcendLv) >= TRANSCEND_MAX_LV && g.shards > 0) {
                 const conv = convertOverflowShardsToUniversal(g, curRes);
                 if (conv.ok) {
                   curGens = curGens.map((x) => (x.uid === g.uid ? conv.general : x));
@@ -3194,12 +3227,28 @@ export const useGameStore = create<GameStore>()(
               }
             }
 
+            // 3) 신화(MR) 3단계 이후 초월 돌파·강화 (최대 창세 GR 3단계)
+            const trSorted = curGens
+              .filter((g) => partySet.has(g.uid) && g.grade === 'MR' && g.step >= 3 && clampTranscendLv(g.transcendLv) < TRANSCEND_MAX_LV)
+              .sort((a, b) => clampTranscendLv(b.transcendLv) - clampTranscendLv(a.transcendLv));
+            for (const pg of trSorted) {
+              const latest = curGens.find((g) => g.uid === pg.uid);
+              if (!latest) continue;
+              const tr = transcendGeneral(latest, curRes);
+              if (tr.ok) {
+                curGens = curGens.map((g) => (g.uid === latest.uid ? tr.general : g));
+                curRes = tr.resources;
+                transcendUps += 1;
+                progressed = true;
+              }
+            }
+
             if (convertAllMrOverflow()) progressed = true;
             if (!progressed) break;
           }
 
-          if (stepUpgrades === 0 && promotions === 0 && convertedShards === 0) {
-            return set({ toast: '출전 5인 중 현재 강화·승급 가능한 장수가 없습니다. (강화석·승급석·조각·금화를 더 모아보세요)' });
+          if (stepUpgrades === 0 && promotions === 0 && transcendUps === 0 && convertedShards === 0) {
+            return set({ toast: '출전 5인 중 현재 강화·승급·초월 가능한 장수가 없습니다. (강화석·승급석·조각·금화를 더 모아보세요)' });
           }
 
           const parts: string[] = [];
@@ -3208,6 +3257,7 @@ export const useGameStore = create<GameStore>()(
             const topLabel = highestPromotedIdx >= 0 ? ` (최고 ${GENERAL_GRADES[highestPromotedIdx]})` : '';
             parts.push(`승급 +${promotions}회${topLabel}`);
           }
+          if (transcendUps > 0) parts.push(`초월 +${transcendUps}단계`);
           if (convertedShards > 0) parts.push(`초과조각→만능 +${convertedShards}`);
 
           set({
@@ -3291,6 +3341,31 @@ export const useGameStore = create<GameStore>()(
           void get().syncMyProfileToServer();
         },
 
+        doTranscendItem: (itemUid) => {
+          const { items, resources, citadel } = get();
+          const target = items.find((i) => i.uid === itemUid);
+          if (!target) return;
+          const before = computeCurrentPower().total;
+          const res = transcendItem({
+            targetItem: target,
+            fodderItems: items,
+            itemMasters: ITEM_MAP,
+            resources,
+            discountPct: Math.min(48, citadel.forgeLv * 6),
+            forgeGoldBonus: citadel.forgeLv * 3,
+          });
+          if (!res.ok) return set({ toast: res.error });
+          const rm = new Set(res.consumedFodderUids);
+          bumpDaily('upgrade_item', 1);
+          set({
+            items: items.filter((i) => !rm.has(i.uid)).map((i) => (i.uid === itemUid ? res.item : i)),
+            resources: res.resources,
+            toast: `✨ ${ITEM_MAP[target.masterId]?.name} [${res.nextLabel}] 초월 ${res.isGradeBreak ? '돌파' : '강화'} 성공!`,
+          });
+          notifyPowerGain(before);
+          void get().syncMyProfileToServer();
+        },
+
         doTransplant: (targetUid, donorUid, tIdx, dIdx) => {
           const { items, resources } = get();
           const targetItem = items.find((i) => i.uid === targetUid);
@@ -3362,8 +3437,10 @@ export const useGameStore = create<GameStore>()(
           let dismantledReforge = 0;
           let dismantledDust = 0;
 
+          let itemTranscendUps = 0;
+
           const isSafeFodder = (it: UserItem) =>
-            !it.equippedGeneralUid && !it.isLocked && !it.substats.some((s) => s.tier === 'gold');
+            !it.equippedGeneralUid && !it.isLocked && (it.transcendLv ?? 0) === 0 && !it.substats.some((s) => s.tier === 'gold');
 
           const dismantleBatch = (batch: UserItem[]) => {
             if (batch.length === 0) return false;
@@ -3393,7 +3470,7 @@ export const useGameStore = create<GameStore>()(
               const eqInSlot = curItems.filter(
                 (i) => i.equippedGeneralUid && partySet.has(i.equippedGeneralUid) && ITEM_MAP[i.masterId]?.slot === sl
               );
-              const allMaxed = eqInSlot.length > 0 && eqInSlot.every((i) => i.grade === 'CELESTIAL');
+              const allMaxed = eqInSlot.length > 0 && eqInSlot.every((i) => i.grade === 'CELESTIAL' && clampTranscendLv(i.transcendLv) >= TRANSCEND_MAX_LV);
               if (allMaxed) {
                 const surplus = curItems.filter((i) => isSafeFodder(i) && ITEM_MAP[i.masterId]?.slot === sl);
                 if (dismantleBatch(surplus)) progressed = true;
@@ -3443,6 +3520,35 @@ export const useGameStore = create<GameStore>()(
               }
             }
 
+            // 2-c) 천신 3단계 달성 장비 자동 초월 돌파·강화 (최대 창세 3단계)
+            const trEquip = curItems
+              .filter((i) => i.equippedGeneralUid && partySet.has(i.equippedGeneralUid) && i.grade === 'CELESTIAL' && i.step >= 3 && clampTranscendLv(i.transcendLv) < TRANSCEND_MAX_LV)
+              .sort((a, b) => clampTranscendLv(b.transcendLv) - clampTranscendLv(a.transcendLv));
+            for (const eq of trEquip) {
+              const latest = curItems.find((i) => i.uid === eq.uid);
+              if (!latest) continue;
+              const safePool = curItems
+                .filter((i) => i.uid !== latest.uid && isSafeFodder(i))
+                .sort((a, b) => ITEM_GRADES.indexOf(a.grade) - ITEM_GRADES.indexOf(b.grade) || a.step - b.step);
+              const tr = transcendItem({
+                targetItem: latest,
+                fodderItems: safePool,
+                itemMasters: ITEM_MAP,
+                resources: curRes,
+                discountPct: discount,
+                forgeGoldBonus,
+              });
+              if (tr.ok) {
+                const rmSet = new Set(tr.consumedFodderUids);
+                curItems = curItems
+                  .filter((i) => !rmSet.has(i.uid))
+                  .map((i) => (i.uid === latest.uid ? tr.item : i));
+                curRes = tr.resources;
+                itemTranscendUps += 1;
+                progressed = true;
+              }
+            }
+
             // 3) 강화가 멈췄는데 강화석이 부족하다면, 부위별 승급 예비 4개만 남기고 초과하는 일반/희귀 잉여 재료를 자동 분해해 재투입
             if (!progressed) {
               const needsEnhance = curItems.some(
@@ -3468,17 +3574,18 @@ export const useGameStore = create<GameStore>()(
             if (!progressed) break;
           }
 
-          if (stepUpgrades === 0 && promotions === 0 && dismantledCount === 0) {
-            return set({ toast: '현재 풀오토로 강화·승급하거나 분해할 잉여 재료가 없습니다. (강화석·승급석·재료를 더 모아보세요)' });
+          if (stepUpgrades === 0 && promotions === 0 && itemTranscendUps === 0 && dismantledCount === 0) {
+            return set({ toast: '현재 풀오토로 강화·승급·초월하거나 분해할 잉여 재료가 없습니다. (강화석·승급석·재료를 더 모아보세요)' });
           }
 
-          if (stepUpgrades + promotions > 0) {
-            bumpDaily('upgrade_item', stepUpgrades + promotions);
+          if (stepUpgrades + promotions + itemTranscendUps > 0) {
+            bumpDaily('upgrade_item', stepUpgrades + promotions + itemTranscendUps);
           }
 
           const parts: string[] = [];
           if (stepUpgrades > 0) parts.push(`강화 +${stepUpgrades}회`);
           if (promotions > 0) parts.push(`승급 +${promotions}회`);
+          if (itemTranscendUps > 0) parts.push(`초월 +${itemTranscendUps}단계`);
           if (dismantledCount > 0) {
             parts.push(`잉여분해 ${dismantledCount}개 (+강화석 ${dismantledEnhance}, 재련석 ${dismantledReforge}, 가루 ${dismantledDust})`);
           }

@@ -21,6 +21,7 @@ import { getExclusiveRelicEffect } from './exclusiveSystem';
 import { LR_TRANSCEND_BRANCHES, MR_TRANSCEND_BRANCHES } from './upgradeSystem';
 import { evaluatePartySynergies, type EvaluatedSynergy } from './progressionSystem';
 import { BEAST_MAP } from './extraContentSystem';
+import { clampTranscendLv, getTranscendStatMult } from './transcendSystem';
 
 export type DecreeId =
   | 'enemy_atk_up'
@@ -52,6 +53,7 @@ export interface BattleUnit {
   position: 'front' | 'back';
   slotIndex: number;
   grade: GeneralGrade;
+  transcendLv: number;
   isBoss: boolean;
   master: GeneralMaster;
   stats: Stats;
@@ -110,6 +112,7 @@ export interface BattleState {
   allyBeast?: { id: BeastId; level: number };
   isImmortalBoss?: boolean;
   maxRounds?: number;
+  towerFloor?: number;
 }
 
 const GENERAL_GRADE_MULT: Record<GeneralGrade, number> = { N: 1.0, R: 1.35, SR: 1.8, SSR: 2.4, UR: 3.2, LR: 4.5, MR: 6.5 };
@@ -129,35 +132,38 @@ const REGION_LABEL: Record<RegionId, string> = {
 
 export function calculateUnitStats(
   master: GeneralMaster,
-  userGen: Pick<UserGeneral, 'grade' | 'step'>,
+  userGen: Pick<UserGeneral, 'grade' | 'step' | 'transcendLv'>,
   equippedItems: { instance: UserItem; master: ItemMaster }[]
 ): { stats: Stats; activeSets: Partial<Record<SetId, number>>; itemEffects: ActiveItemEffect[] } {
+  const trLv = userGen.grade === 'MR' ? clampTranscendLv(userGen.transcendLv) : 0;
   const gradeMult = GENERAL_GRADE_MULT[userGen.grade];
   const stepMult = STEP_MULT[userGen.step];
-  const totalMult = gradeMult * stepMult;
+  const totalMult = gradeMult * stepMult * getTranscendStatMult(trLv);
 
   const stats: Stats = {
     hp: Math.round(master.baseStats.hp * totalMult),
     atk: Math.round(master.baseStats.atk * totalMult),
     def: Math.round(master.baseStats.def * totalMult),
-    spd: Math.round(master.baseStats.spd + (gradeMult - 1) * 8),
-    critRate: master.baseStats.critRate,
-    critDmg: master.baseStats.critDmg,
-    effHit: master.baseStats.effHit,
-    effRes: master.baseStats.effRes,
+    spd: Math.round(master.baseStats.spd + (gradeMult - 1) * 8 + trLv * 3),
+    critRate: Math.min(100, master.baseStats.critRate + trLv * 2),
+    critDmg: master.baseStats.critDmg + trLv * 8,
+    effHit: master.baseStats.effHit + trLv * 4,
+    effRes: master.baseStats.effRes + trLv * 4,
   };
 
   const setCounts: Partial<Record<SetId, number>> = {};
   const itemEffects: ActiveItemEffect[] = [];
 
   for (const { instance, master: itemMaster } of equippedItems) {
-    const itemMult = ITEM_GRADE_MULT[instance.grade] * STEP_MULT[instance.step];
+    const iTrLv = instance.grade === 'CELESTIAL' ? clampTranscendLv(instance.transcendLv) : 0;
+    const itemMult = ITEM_GRADE_MULT[instance.grade] * STEP_MULT[instance.step] * getTranscendStatMult(iTrLv);
     stats[itemMaster.mainStat] += Math.round(itemMaster.baseValue * itemMult);
     for (const sub of instance.substats) stats[sub.stat] += sub.value;
     setCounts[itemMaster.setId] = (setCounts[itemMaster.setId] ?? 0) + 1;
 
     const isHigh = instance.grade === 'LEGENDARY' || instance.grade === 'MYTHIC' || instance.grade === 'ANCIENT' || instance.grade === 'CELESTIAL';
-    const tierBoost = instance.grade === 'CELESTIAL' ? 1.5 : instance.grade === 'ANCIENT' ? 1.25 : 1.0;
+    const baseTierBoost = instance.grade === 'CELESTIAL' ? 1.5 : instance.grade === 'ANCIENT' ? 1.25 : 1.0;
+    const tierBoost = baseTierBoost * (1 + iTrLv * 0.08);
     itemEffects.push({
       key: itemMaster.uniqueEffect.key,
       value: Math.round((isHigh ? itemMaster.uniqueEffect.lv2Value : itemMaster.uniqueEffect.lv1Value) * tierBoost),
@@ -202,6 +208,7 @@ export interface UnitSetupInput {
   urBranchId?: string;
   lrBranchId?: string;
   mrBranchId?: string;
+  transcendLv?: number;
   exclusiveLv?: number;
   equippedItems?: { instance: UserItem; master: ItemMaster }[];
   isBoss?: boolean;
@@ -323,6 +330,7 @@ export function createBattleState(params: {
   allyBeast?: { id: BeastId; level: number };
   isImmortalBoss?: boolean;
   maxRounds?: number;
+  towerFloor?: number;
 }): BattleState {
   const isPowerMatch = typeof params.enemyPowerRatioToAlly === 'number' && params.enemyPowerRatioToAlly > 0;
   const buildUnits = (list: UnitSetupInput[], team: 'ally' | 'enemy'): BattleUnit[] => {
@@ -335,7 +343,7 @@ export function createBattleState(params: {
     const rawUnits = list.slice(0, 5).map((input, idx) => {
       const { stats, activeSets, itemEffects } = calculateUnitStats(
         input.master,
-        { grade: input.grade, step: input.step },
+        { grade: input.grade, step: input.step, transcendLv: input.transcendLv },
         input.equippedItems ?? []
       );
       const position: 'front' | 'back' = idx < 2 ? 'front' : 'back';
@@ -514,6 +522,7 @@ export function createBattleState(params: {
         position,
         slotIndex: idx,
         grade: input.grade,
+        transcendLv: input.grade === 'MR' ? clampTranscendLv(input.transcendLv) : 0,
         isBoss: Boolean(input.isBoss),
         master: input.master,
         stats,
@@ -760,6 +769,7 @@ export function createBattleState(params: {
     allyBeast: params.allyBeast,
     isImmortalBoss: params.isImmortalBoss,
     maxRounds: params.maxRounds,
+    towerFloor: params.towerFloor,
   };
 }
 
@@ -857,9 +867,16 @@ function applyDamage(state: BattleState, attacker: BattleUnit | null, target: Ba
 
   let remaining = amount;
   if (target.shield > 0) {
-    const absorbed = Math.min(target.shield, remaining);
+    const towerShieldBreak =
+      state.towerFloor && state.towerFloor >= 150 && attacker?.team === 'enemy'
+        ? Math.min(0.6, 0.18 + (state.towerFloor - 150) * 0.003)
+        : 0;
+    const shieldHit = towerShieldBreak > 0 ? Math.round(remaining * (1 + towerShieldBreak)) : remaining;
+    const absorbed = Math.min(target.shield, shieldHit);
     target.shield -= absorbed;
-    remaining -= absorbed;
+    const leftover = Math.max(0, remaining - absorbed);
+    const pierceDmg = towerShieldBreak > 0 ? Math.round(remaining * (towerShieldBreak * 0.45)) : 0;
+    remaining = Math.max(leftover, pierceDmg);
   }
   target.currentHp = state.isImmortalBoss && target.team === 'enemy' ? Math.max(1, target.currentHp - remaining) : Math.max(0, target.currentHp - remaining);
   target.damageTaken += amount;

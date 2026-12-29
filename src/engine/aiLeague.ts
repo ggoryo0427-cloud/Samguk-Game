@@ -329,6 +329,7 @@ export function countOwnedRegionsById(owners?: Partial<Record<RegionId, string>>
 export function deriveAiProgression(power: number): {
   grade: GeneralGrade;
   step: StepLevel;
+  transcendLv: number;
   officeRank: number;
   towerFloor: number;
 } {
@@ -374,8 +375,13 @@ export function deriveAiProgression(power: number): {
     power >= 19000 ? 2 :
     power >= 14000 ? 1 : 0;
 
+  const transcendLv =
+    grade === 'MR' && step === 3 && power >= 450000
+      ? Math.min(24, Math.max(1, Math.floor(Math.log(power / 420000) / Math.log(1.16)) + 1))
+      : 0;
+
   const towerFloor = Math.max(1, Math.floor(power / 2400));
-  return { grade, step, officeRank, towerFloor };
+  return { grade, step, transcendLv, officeRank, towerFloor };
 }
 
 export function getAiEnemyStatScale(officeRank: number, growthTick = 0): number {
@@ -405,6 +411,7 @@ export function buildSoloAiProfiles(
       masterId,
       grade: prog.grade,
       step: prog.step,
+      transcendLv: prog.transcendLv,
     }));
 
     return {
@@ -480,7 +487,7 @@ export function stepSoloAiContinuous(params: {
   let spotlightSeed: IdolAiSeed | null = null;
   let spotlightPower = 0;
 
-  const minEff = safeMyPower * 1.0;
+  const minEff = safeMyPower * 0.93;
   const maxEff = safeMyPower * 1.05;
 
   for (const seed of activeSeeds) {
@@ -490,8 +497,8 @@ export function stepSoloAiContinuous(params: {
     const territoryPowerMult = 1 + (ownedCount * TERRITORY_STAT_PCT_PER_REGION) / 100;
     const curEffectivePower = curPower * territoryPowerMult;
 
-    // 전체 인원 고정 순위 없이 매 틱 플레이어 전투력의 100% ~ 105% 사이로 랜덤 배치
-    const randomTargetEff = safeMyPower * (1.0 + Math.random() * 0.05);
+    // 전체 인원 고정 순위 없이 매 틱 플레이어 전투력의 93% ~ 105% 사이로 랜덤 배치
+    const randomTargetEff = safeMyPower * (0.93 + Math.random() * 0.12);
     let nextEff = curEffectivePower;
     let isBreakthrough = false;
 
@@ -600,7 +607,9 @@ export function getTowerEnemyStatScale(floor: number): number {
   else if (f <= 50) scale = 5.08 + (f - 30) * 0.20;
   else if (f <= 54) scale = 9.08 + (f - 50) * 0.25;
   else if (f <= 79) scale = 7.8 + (f - 55) * 0.24;
-  else scale = 10.5 + (f - 80) * 0.32;
+  else if (f <= 120) scale = 10.5 + (f - 80) * 0.65;
+  else if (f <= 200) scale = 36.5 * Math.pow(1.032, f - 120);
+  else scale = 453.0 * Math.pow(1.036, Math.min(200, f - 200));
   return Number(scale.toFixed(2));
 }
 

@@ -126,6 +126,7 @@ export interface UserGeneral {
   urBranchId?: string;
   lrBranchId?: string;
   mrBranchId?: string;
+  transcendLv?: number;
   exclusiveLv?: number;
   dispatchedNodeId?: string;
   equippedItems: Partial<Record<ItemSlot, string>>;
@@ -137,6 +138,7 @@ export interface UserItem {
   grade: ItemGrade;
   step: StepLevel;
   substats: Substat[];
+  transcendLv?: number;
   equippedGeneralUid?: string;
   isLocked: boolean;
 }
@@ -200,6 +202,7 @@ export interface RemoteDeckUnit {
   urBranchId?: string;
   lrBranchId?: string;
   mrBranchId?: string;
+  transcendLv?: number;
 }
 
 // ── v8 5대 전투력 파이프라인 타입

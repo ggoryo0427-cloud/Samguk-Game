@@ -14,6 +14,7 @@ import type {
   UserItem,
 } from '../types/game';
 import { GENERAL_GRADES, ITEM_GRADES } from './upgradeSystem';
+import { clampTranscendLv, getTranscendPowerMult } from './transcendSystem';
 
 export const GEM_CRAFT_DUST_COST = 30;
 export const GEM_MAX_TIER: GemTier = 8;
@@ -206,7 +207,7 @@ export function computeAccountBuffs(params: {
   const activeBonds = HISTORICAL_BONDS.filter((b) => b.requiredIds.every((id) => ownedSet.has(id)));
 
   // 1) 도감 내실 (보유 장수 수 + 장수 등급 합 + 발견 장비 수)
-  const gradeSum = generals.reduce((s, g) => s + Math.max(0, GENERAL_GRADES.indexOf(g.grade)), 0);
+  const gradeSum = generals.reduce((s, g) => s + Math.max(0, GENERAL_GRADES.indexOf(g.grade)) + (g.grade === 'MR' ? clampTranscendLv(g.transcendLv) : 0), 0);
   const codexAtkPct = Math.round(generals.length * 0.45 + gradeSum * 0.25 + discoveredItemIds.length * 0.25);
   const codexHpPct = Math.round(generals.length * 0.5 + gradeSum * 0.25 + discoveredItemIds.length * 0.25);
   const codexDefPct = Math.round(generals.length * 0.4 + gradeSum * 0.2 + discoveredItemIds.length * 0.2);
@@ -319,7 +320,8 @@ export function computePowerBreakdown(params: {
       (g.urBranchId ? 520 : 0) +
       (g.lrBranchId ? 1100 : 0) +
       (g.mrBranchId ? 2200 : 0);
-    generalsPower += Math.round(baseStat * gradeMult * stepMult * 0.95 + branchBonus);
+    const genTrMult = g.grade === 'MR' ? getTranscendPowerMult(g.transcendLv) : 1.0;
+    generalsPower += Math.round((baseStat * gradeMult * stepMult * 0.95 + branchBonus) * genTrMult);
 
     for (const iUid of Object.values(g.equippedItems)) {
       if (!iUid) continue;
@@ -328,7 +330,8 @@ export function computePowerBreakdown(params: {
       const iIdx = Math.max(0, ITEM_GRADES.indexOf(it.grade));
       const baseItemScore = [160, 340, 660, 1250, 2300, 4000, 6800][iIdx] ?? 160;
       const subScore = it.substats.reduce((acc, s) => acc + (s.tier === 'gold' ? 220 : 95), 0);
-      equipPower += Math.round(baseItemScore * (1 + (it.step - 1) * 0.16) + subScore);
+      const itemTrMult = it.grade === 'CELESTIAL' ? getTranscendPowerMult(it.transcendLv) : 1.0;
+      equipPower += Math.round((baseItemScore * (1 + (it.step - 1) * 0.16) + subScore) * itemTrMult);
     }
   }
 
@@ -343,7 +346,7 @@ export function computePowerBreakdown(params: {
   // 3) 도감 & 역사 인연 내실
   const ownedSet = new Set(generals.map((g) => g.masterId));
   const activeBonds = HISTORICAL_BONDS.filter((b) => b.requiredIds.every((id) => ownedSet.has(id)));
-  const gradeSum = generals.reduce((s, g) => s + Math.max(0, GENERAL_GRADES.indexOf(g.grade)), 0);
+  const gradeSum = generals.reduce((s, g) => s + Math.max(0, GENERAL_GRADES.indexOf(g.grade)) + (g.grade === 'MR' ? clampTranscendLv(g.transcendLv) : 0), 0);
   const codexAndBonds = Math.round(
     generals.length * 145 +
     gradeSum * 95 +
