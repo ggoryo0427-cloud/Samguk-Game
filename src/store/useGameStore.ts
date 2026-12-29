@@ -13,6 +13,7 @@ import type {
   DungeonId,
   GemTier,
   GemType,
+  GeneralGrade,
   GeneralMaster,
   ItemGrade,
   ItemMaster,
