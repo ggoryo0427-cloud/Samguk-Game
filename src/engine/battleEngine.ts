@@ -113,6 +113,7 @@ export interface BattleState {
   isImmortalBoss?: boolean;
   maxRounds?: number;
   towerFloor?: number;
+  dungeonTier?: number;
 }
 
 const GENERAL_GRADE_MULT: Record<GeneralGrade, number> = { N: 1.0, R: 1.35, SR: 1.8, SSR: 2.4, UR: 3.2, LR: 4.5, MR: 6.5 };
@@ -331,6 +332,7 @@ export function createBattleState(params: {
   isImmortalBoss?: boolean;
   maxRounds?: number;
   towerFloor?: number;
+  dungeonTier?: number;
 }): BattleState {
   const isPowerMatch = typeof params.enemyPowerRatioToAlly === 'number' && params.enemyPowerRatioToAlly > 0;
   const buildUnits = (list: UnitSetupInput[], team: 'ally' | 'enemy'): BattleUnit[] => {
@@ -770,6 +772,7 @@ export function createBattleState(params: {
     isImmortalBoss: params.isImmortalBoss,
     maxRounds: params.maxRounds,
     towerFloor: params.towerFloor,
+    dungeonTier: params.dungeonTier,
   };
 }
 
@@ -869,13 +872,18 @@ function applyDamage(state: BattleState, attacker: BattleUnit | null, target: Ba
   if (target.shield > 0) {
     const towerShieldBreak =
       state.towerFloor && state.towerFloor >= 150 && attacker?.team === 'enemy'
-        ? Math.min(0.6, 0.18 + (state.towerFloor - 150) * 0.003)
+        ? Math.min(0.65, 0.18 + (state.towerFloor - 150) * 0.003)
         : 0;
-    const shieldHit = towerShieldBreak > 0 ? Math.round(remaining * (1 + towerShieldBreak)) : remaining;
+    const dungeonShieldBreak =
+      state.dungeonTier && state.dungeonTier >= 15 && attacker?.team === 'enemy'
+        ? Math.min(0.7, 0.2 + (state.dungeonTier - 15) * 0.02)
+        : 0;
+    const pveShieldBreak = Math.max(towerShieldBreak, dungeonShieldBreak);
+    const shieldHit = pveShieldBreak > 0 ? Math.round(remaining * (1 + pveShieldBreak)) : remaining;
     const absorbed = Math.min(target.shield, shieldHit);
     target.shield -= absorbed;
     const leftover = Math.max(0, remaining - absorbed);
-    const pierceDmg = towerShieldBreak > 0 ? Math.round(remaining * (towerShieldBreak * 0.45)) : 0;
+    const pierceDmg = pveShieldBreak > 0 ? Math.round(remaining * (pveShieldBreak * 0.45)) : 0;
     remaining = Math.max(leftover, pierceDmg);
   }
   target.currentHp = state.isImmortalBoss && target.team === 'enemy' ? Math.max(1, target.currentHp - remaining) : Math.max(0, target.currentHp - remaining);

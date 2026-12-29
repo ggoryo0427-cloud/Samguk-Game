@@ -585,18 +585,15 @@ export function generateSoloAiTickUpdate(
   };
 }
 
-export const DUNGEON_MAX_TIER = 25;
+export const DUNGEON_MAX_TIER = 40;
 
 export function getDungeonEnemyStatScale(tier: number): number {
-  const table = [
-    1.0, 1.8, 2.8, 4.5, 6.8,
-    9.5, 13.0, 17.5, 23.0, 30.0,
-    40.0, 52.0, 68.0, 88.0, 112.0,
-    142.0, 178.0, 222.0, 275.0, 340.0,
-    420.0, 520.0, 640.0, 790.0, 980.0,
-  ];
-  const idx = Math.max(0, Math.min(table.length - 1, Math.round(tier) - 1));
-  return table[idx];
+  const t = Math.max(1, Math.min(DUNGEON_MAX_TIER, Math.round(tier)));
+  const early = [1.0, 1.8, 2.8, 4.5, 6.8, 9.5, 13.5, 19.0, 27.0, 38.0];
+  if (t <= 10) return early[t - 1];
+  if (t <= 20) return Number((38.0 * Math.pow(1.38, t - 10)).toFixed(1));
+  if (t <= 30) return Number((949.0 * Math.pow(1.36, t - 20)).toFixed(1));
+  return Number((20590.0 * Math.pow(1.35, t - 30)).toFixed(1));
 }
 
 export function getTowerEnemyStatScale(floor: number): number {

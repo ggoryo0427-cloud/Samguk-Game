@@ -1507,14 +1507,18 @@ export default function App() {
                       <p className="text-xs text-[#a89880]">단계를 올릴수록 적이 강해지고 보상량이 배로 늘어납니다.</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-xs text-[#a89880]">난이도 (적 스탯 ×{getDungeonEnemyStatScale(dungeonTier)}):</span>
+                      <span className="text-xs text-[#a89880]">
+                        난이도 (적 스탯 ×{getDungeonEnemyStatScale(dungeonTier).toLocaleString()}{dungeonTier >= 11 ? ` · 초월+${Math.min(24, Math.floor((dungeonTier - 10) * 0.8) + 1)}` : ''}):
+                      </span>
                       {Array.from({ length: DUNGEON_MAX_TIER }, (_, i) => i + 1).map((t) => (
                         <button
                           key={t}
                           onClick={() => setDungeonTier(t)}
                           className={`px-2 py-1 rounded text-xs font-black border cursor-pointer ${
                             dungeonTier === t
-                              ? t >= 21
+                              ? t >= 31
+                                ? 'bg-gradient-to-r from-rose-600 via-fuchsia-600 to-amber-500 text-white border-yellow-200'
+                                : t >= 21
                                 ? 'bg-gradient-to-r from-fuchsia-600 to-amber-500 text-white border-yellow-200'
                                 : t >= 16
                                 ? 'bg-cyan-600 text-white border-cyan-300'

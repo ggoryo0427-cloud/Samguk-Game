@@ -2357,11 +2357,13 @@ export const useGameStore = create<GameStore>()(
             safeTier >= 8 ? 'blood_reflect' :
             safeTier >= 6 ? 'speed_frenzy' :
             safeTier >= 3 ? 'iron_shield' : undefined;
+          const enemyTrLv = safeTier >= 11 ? Math.min(TRANSCEND_MAX_LV, Math.floor((safeTier - 10) * 0.8) + 1) : 0;
           const enemies: UnitSetupInput[] = meta.enemies.map((mId, idx) => ({
             uid: `dg_${dungeonId}_${idx}`,
             master: GENERAL_MAP[mId],
             grade: gradeByTier,
             step: (safeTier >= 5 ? 3 : Math.min(3, Math.max(1, safeTier))) as StepLevel,
+            transcendLv: enemyTrLv,
             isBoss: idx === 0,
           }));
           const battle = createBattleState({
@@ -2375,9 +2377,10 @@ export const useGameStore = create<GameStore>()(
             allyAccountBuffs: getMyAccountBuffs(),
             allyBeast: getActiveBeastParam(),
             enemyStatScale: enemyScale,
-            enemyCritBonus: Math.min(85, (safeTier - 1) * 6),
-            enemyCritDmgBonus: (safeTier - 1) * 20,
-            enemyEffResBonus: Math.min(95, (safeTier - 1) * 5),
+            enemyCritBonus: Math.min(95, (safeTier - 1) * 4),
+            enemyCritDmgBonus: (safeTier - 1) * 24,
+            enemyEffResBonus: Math.min(95, (safeTier - 1) * 4),
+            dungeonTier: safeTier,
           });
           set({
             activeBattle: battle,
@@ -2627,7 +2630,7 @@ export const useGameStore = create<GameStore>()(
             return set({ toast: `${tier}단계를 먼저 1회 클리어해야 소탕할 수 있습니다.` });
           }
           const safeTimes = Math.max(1, Math.min(10, times));
-          const rm = tier <= 5 ? tier : tier <= 10 ? 5 + (tier - 5) * 2.5 : 17.5 + (tier - 10) * 5.0;
+          const rm = tier <= 5 ? tier : tier <= 10 ? 5 + (tier - 5) * 2.5 : tier <= 20 ? 17.5 + (tier - 10) * 6.0 : tier <= 30 ? 77.5 + (tier - 20) * 14.0 : 217.5 + (tier - 30) * 30.0;
           if (dungeonId === 'gold_convoy') {
             const g = Math.round(2500 * rm * safeTimes);
             const es = Math.round(12 * rm * safeTimes);
@@ -2639,7 +2642,7 @@ export const useGameStore = create<GameStore>()(
             });
           } else if (dungeonId === 'gem_mine') {
             const dust = Math.round(20 * rm * safeTimes);
-            const gemTier = (tier >= 22 ? 7 : tier >= 17 ? 6 : tier >= 13 ? 5 : tier >= 9 ? 4 : tier >= 6 ? 3 : tier >= 3 ? 2 : 1) as GemTier;
+            const gemTier = (tier >= 36 ? 8 : tier >= 28 ? 7 : tier >= 21 ? 6 : tier >= 15 ? 5 : tier >= 10 ? 4 : tier >= 6 ? 3 : tier >= 3 ? 2 : 1) as GemTier;
             const newGems: UserGem[] = Array.from({ length: safeTimes }, (_, idx) => ({
               uid: `gem_${Date.now().toString(36)}_${idx}_${Math.random().toString(36).slice(2, 5)}`,
               type: randomGemType(),
@@ -2658,7 +2661,7 @@ export const useGameStore = create<GameStore>()(
               toast: `⚡ [고대 유적 ${tier}단계 ×${safeTimes} 소탕!] 유물조각 +${rs} · 승급석 +${ps}`,
             });
           } else if (dungeonId === 'tactics_academy') {
-            const tp = (tier >= 22 ? 12 : tier >= 18 ? 10 : tier >= 14 ? 8 : tier >= 11 ? 6 : tier >= 9 ? 5 : tier >= 7 ? 4 : tier >= 5 ? 3 : tier >= 3 ? 2 : 1) * safeTimes;
+            const tp = (tier >= 36 ? 28 : tier >= 31 ? 22 : tier >= 26 ? 17 : tier >= 22 ? 13 : tier >= 18 ? 10 : tier >= 14 ? 8 : tier >= 11 ? 6 : tier >= 9 ? 5 : tier >= 7 ? 4 : tier >= 5 ? 3 : tier >= 3 ? 2 : 1) * safeTimes;
             const us = Math.round(4 * rm * safeTimes);
             set({
               resources: { ...resources, tacticsPoints: resources.tacticsPoints + tp, universalShards: resources.universalShards + us },
@@ -2742,8 +2745,8 @@ export const useGameStore = create<GameStore>()(
             const t = activeDungeon.tier;
             const prevMaxMap = get().clearedDungeonMaxTier ?? { gold_convoy: 0, gem_mine: 0, ancient_ruins: 0, tactics_academy: 0 };
             const nextMaxMap = { ...prevMaxMap, [activeDungeon.id]: Math.max(prevMaxMap[activeDungeon.id] ?? 0, t) };
-            set({ clearedDungeonMaxTier: nextMaxMap, beastStones: (get().beastStones ?? 30) + Math.max(2, Math.floor(t * 0.8)) });
-            const rm = t <= 5 ? t : t <= 10 ? 5 + (t - 5) * 2.5 : 17.5 + (t - 10) * 5.0;
+            set({ clearedDungeonMaxTier: nextMaxMap, beastStones: (get().beastStones ?? 30) + Math.max(2, Math.floor(t * 1.2)) });
+            const rm = t <= 5 ? t : t <= 10 ? 5 + (t - 5) * 2.5 : t <= 20 ? 17.5 + (t - 10) * 6.0 : t <= 30 ? 77.5 + (t - 20) * 14.0 : 217.5 + (t - 30) * 30.0;
             if (activeDungeon.id === 'gold_convoy') {
               const g = Math.round(2500 * rm);
               const es = Math.round(12 * rm);
@@ -2752,7 +2755,7 @@ export const useGameStore = create<GameStore>()(
               set({ resources: { ...resources, gold: resources.gold + g, enhanceStone: resources.enhanceStone + es, wood: resources.wood + wd, iron: resources.iron + ir }, toast: `[황금 수송로 ${t}단계 클리어!] 금화 +${g.toLocaleString()}G, 목재 +${wd}, 철광 +${ir}, 강화석 +${es}` });
             } else if (activeDungeon.id === 'gem_mine') {
               const dust = Math.round(20 * rm);
-              const gemTier = (t >= 22 ? 7 : t >= 17 ? 6 : t >= 13 ? 5 : t >= 9 ? 4 : t >= 6 ? 3 : t >= 3 ? 2 : 1) as GemTier;
+              const gemTier = (t >= 36 ? 8 : t >= 28 ? 7 : t >= 21 ? 6 : t >= 15 ? 5 : t >= 10 ? 4 : t >= 6 ? 3 : t >= 3 ? 2 : 1) as GemTier;
               const newGem: UserGem = { uid: `gem_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`, type: randomGemType(), tier: gemTier };
               set({
                 resources: { ...resources, gemDust: resources.gemDust + dust },
@@ -2764,7 +2767,7 @@ export const useGameStore = create<GameStore>()(
               const ps = Math.round(3 * rm);
               set({ resources: { ...resources, relicShards: resources.relicShards + rs, promoteStone: resources.promoteStone + ps }, toast: `[고대 유적 ${t}단계 클리어!] 유물 조각 +${rs}, 승급석 +${ps}` });
             } else if (activeDungeon.id === 'tactics_academy') {
-              const tp = t >= 22 ? 12 : t >= 18 ? 10 : t >= 14 ? 8 : t >= 11 ? 6 : t >= 9 ? 5 : t >= 7 ? 4 : t >= 5 ? 3 : t >= 3 ? 2 : 1;
+              const tp = t >= 36 ? 28 : t >= 31 ? 22 : t >= 26 ? 17 : t >= 22 ? 13 : t >= 18 ? 10 : t >= 14 ? 8 : t >= 11 ? 6 : t >= 9 ? 5 : t >= 7 ? 4 : t >= 5 ? 3 : t >= 3 ? 2 : 1;
               const us = Math.round(4 * rm);
               set({ resources: { ...resources, tacticsPoints: resources.tacticsPoints + tp, universalShards: resources.universalShards + us }, toast: `[병법 서원 ${t}단계 클리어!] 병법P +${tp}, 만능조각 +${us}` });
             }
