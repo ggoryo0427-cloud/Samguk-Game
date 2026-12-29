@@ -15,6 +15,7 @@ import type {
 } from '../types/game';
 import { GENERAL_GRADES, ITEM_GRADES } from './upgradeSystem';
 import { clampTranscendLv, getTranscendPowerMult } from './transcendSystem';
+import { getBondMasteryInfo } from './endgamePackSystem';
 
 export const GEM_CRAFT_DUST_COST = 30;
 export const GEM_MAX_TIER: GemTier = 8;
@@ -212,10 +213,10 @@ export function computeAccountBuffs(params: {
   const codexHpPct = Math.round(generals.length * 0.5 + gradeSum * 0.25 + discoveredItemIds.length * 0.25);
   const codexDefPct = Math.round(generals.length * 0.4 + gradeSum * 0.2 + discoveredItemIds.length * 0.2);
 
-  // 2) 역사 인연
-  const bondAtk = activeBonds.reduce((s, b) => s + b.atkPct, 0);
-  const bondHp = activeBonds.reduce((s, b) => s + b.hpPct, 0);
-  const bondDef = activeBonds.reduce((s, b) => s + b.defPct, 0);
+  // 2) 역사 인연 (보유 장수 최저 등급에 따른 인연 승급 배율 적용)
+  const bondAtk = activeBonds.reduce((s, b) => s + Math.round(b.atkPct * getBondMasteryInfo(b.requiredIds, generals).mult), 0);
+  const bondHp = activeBonds.reduce((s, b) => s + Math.round(b.hpPct * getBondMasteryInfo(b.requiredIds, generals).mult), 0);
+  const bondDef = activeBonds.reduce((s, b) => s + Math.round(b.defPct * getBondMasteryInfo(b.requiredIds, generals).mult), 0);
 
   // 3) 관직 보너스
   const office = getOfficeMeta(officeRank);
@@ -351,7 +352,7 @@ export function computePowerBreakdown(params: {
     generals.length * 145 +
     gradeSum * 95 +
     discoveredItemIds.length * 85 +
-    activeBonds.reduce((s, b) => s + (b.atkPct + b.hpPct + b.defPct) * 80, 0)
+    activeBonds.reduce((s, b) => s + (b.atkPct + b.hpPct + b.defPct) * 80 * getBondMasteryInfo(b.requiredIds, generals).mult, 0)
   );
 
   // 4) 천하 신기 6종

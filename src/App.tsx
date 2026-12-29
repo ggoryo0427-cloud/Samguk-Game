@@ -42,7 +42,6 @@ import {
   countSoloOwned,
 } from './engine/achievementSystem';
 import {
-  CITADEL_MAX_LV,
   CITADEL_META,
   DAILY_MISSIONS,
   evaluatePartySynergies,
@@ -76,9 +75,7 @@ import {
   getStewardMultiplier,
   getUnlockedTerritorySlots,
   REGION_SPECIALTIES,
-  TERRITORY_BUILDING_MAX_LV,
   TERRITORY_BUILDINGS,
-  TERRITORY_SPECIALTY_MAX_LV,
 } from './engine/territorySystem';
 import { computeTodoSummary } from './engine/todoSystem';
 import {
@@ -100,6 +97,20 @@ import {
   getItemDisplayTier,
   getItemTranscendCost,
 } from './engine/transcendSystem';
+import {
+  DEFAULT_INFINITE_TACTICS,
+  EXTENDED_CITADEL_MAX_LV,
+  EXTENDED_DEFENSE_MAX_LV,
+  EXTENDED_TERRITORY_BUILDING_MAX_LV,
+  EXTENDED_TERRITORY_SPECIALTY_MAX_LV,
+  getBondMasteryInfo,
+  getExtendedCastleTier,
+  getExtendedCitadelCost,
+  getExtendedSpecialtyCost,
+  getExtendedTerritorySlotCost,
+  getInfiniteTacticCost,
+  INFINITE_TACTICS_META,
+} from './engine/endgamePackSystem';
 import { buildSoloAiProfiles, buildSoloAiRaidEntries, DUNGEON_MAX_TIER, getDungeonEnemyStatScale, getRegionShortKr, getTowerEnemyStatScale, INITIAL_SOLO_REGION_OWNERS, reconcileSoloRegionOwners, SOLO_AI_LIVE_INTERVAL_MS, SOLO_AI_MAX_COUNT, SOLO_AI_MIN_COUNT, TERRITORY_STAT_PCT_PER_REGION } from './engine/aiLeague';
 import { loginWithNicknamePin, subscribeActivityFeed } from './lib/multiplayer';
 import { downloadCloudSave, exportLocalSaveCode, importLocalSaveCode, isCloudSyncConfigured, uploadCloudSave } from './lib/cloudSave';
@@ -1271,11 +1282,11 @@ export default function App() {
                   const t = store.territories[r.id];
                   const cleared = getRegionClearedCount(r.id, store.clearedNodeIds, NODES);
                   const unlocked = getUnlockedTerritorySlots(r.id, cleared);
-                  const castle = getCastleTier(unlocked.slots, t);
                   const totalLv = getRegionTotalBuildingLevel(t);
+                  const castle = getExtendedCastleTier(getCastleTier(unlocked.slots, t), totalLv);
                   const isGov = myGovernorRegionIds.includes(r.id);
                   const spMeta = REGION_SPECIALTIES[r.id];
-                  const spCost = getSpecialtyUpgradeCost(t.specialtyLv);
+                  const spCost = getExtendedSpecialtyCost(t.specialtyLv, getSpecialtyUpgradeCost);
                   const stewardInfo = getStewardMultiplier({ stewardUid: t.stewardGeneralUid, region: r, generals: store.generals, generalMap: GENERAL_MAP });
                   const availableStewards = store.generals.filter(
                     (g) =>
@@ -1295,7 +1306,7 @@ export default function App() {
                             {isGov && <span className="text-xs px-2 py-0.5 rounded bg-amber-950 border border-amber-400 text-amber-300 font-black">👑 실서버 태수 (생산 +30%)</span>}
                           </div>
                           <p className="text-xs text-[#a89880]">
-                            성채 총 건물 레벨 <strong className="text-white">Lv.{totalLv}</strong> (목책 0 · 토성 3 · 석성 6 · 대도성 10 달성 시 공/체/방 +{castle.allStatPct}% · 생산 +{castle.prodBonusPct}%)
+                            성채 총 건물 레벨 <strong className="text-white">Lv.{totalLv}</strong> (목책 0 · 토성 3 · 석성 6 · 대도성 10 · 황성 18 · 천도 28 · 창세천도 40 → 공/체/방 +{castle.allStatPct}% · 생산 +{castle.prodBonusPct}%)
                           </p>
                         </div>
                         <button
@@ -1327,14 +1338,14 @@ export default function App() {
 
                           if (slot) {
                             const meta = BUILDING_META_MAP[slot.buildingType];
-                            const isMax = slot.level >= TERRITORY_BUILDING_MAX_LV;
-                            const upCost = meta.upgradeCost(slot.level);
+                            const isMax = slot.level >= EXTENDED_TERRITORY_BUILDING_MAX_LV;
+                            const upCost = getExtendedTerritorySlotCost(slot.level, meta.upgradeCost);
                             return (
                               <div key={slotIdx} className="p-3.5 rounded-xl bg-[#0e0c0a] border-2 border-[#d4af37]/50 flex flex-col justify-between gap-3">
                                 <div className="space-y-1">
                                   <div className="flex items-center justify-between">
                                     <span className="text-sm font-black text-[#f3e5c8]">{meta.name}</span>
-                                    <span className="text-xs px-2 py-0.5 rounded bg-amber-950 text-amber-300 font-bold">Lv.{slot.level}/{TERRITORY_BUILDING_MAX_LV}</span>
+                                    <span className="text-xs px-2 py-0.5 rounded bg-amber-950 text-amber-300 font-bold">Lv.{slot.level}/{EXTENDED_TERRITORY_BUILDING_MAX_LV}</span>
                                   </div>
                                   <p className="text-[11px] text-[#a89880]">{meta.shortDesc}</p>
                                   <div className="text-xs font-bold text-emerald-400">{meta.effectText(slot.level)}</div>
@@ -1395,17 +1406,17 @@ export default function App() {
                         <div className={`p-3.5 rounded-xl border space-y-2 ${unlocked.specialtyUnlocked ? 'bg-purple-950/20 border-purple-500/60' : 'bg-black/40 border-stone-800 opacity-70'}`}>
                           <div className="flex items-center justify-between">
                             <span className="text-sm font-black text-purple-300">★ 지역 특화: {spMeta.name}</span>
-                            <span className="text-xs font-bold text-purple-200">Lv.{t.specialtyLv}/{TERRITORY_SPECIALTY_MAX_LV}</span>
+                            <span className="text-xs font-bold text-purple-200">Lv.{t.specialtyLv}/{EXTENDED_TERRITORY_SPECIALTY_MAX_LV}</span>
                           </div>
                           <p className="text-xs text-[#e8dcc4]">{spMeta.desc}</p>
                           <button
-                            disabled={!unlocked.specialtyUnlocked || t.specialtyLv >= TERRITORY_SPECIALTY_MAX_LV}
+                            disabled={!unlocked.specialtyUnlocked || t.specialtyLv >= EXTENDED_TERRITORY_SPECIALTY_MAX_LV}
                             onClick={() => store.upgradeRegionSpecialty(r.id)}
                             className="w-full py-2 rounded-lg bg-purple-800 hover:bg-purple-700 disabled:bg-stone-800 disabled:text-stone-500 text-white text-xs font-black cursor-pointer"
                           >
                             {!unlocked.specialtyUnlocked
                               ? `이 권역 10거점 완전 점령 시 해금 (현재 ${cleared}/10)`
-                              : t.specialtyLv >= TERRITORY_SPECIALTY_MAX_LV
+                              : t.specialtyLv >= EXTENDED_TERRITORY_SPECIALTY_MAX_LV
                               ? '최대 레벨'
                               : `특화 증축 (${spCost.gold.toLocaleString()}G · 목${spCost.wood} · 철${spCost.iron})`}
                           </button>
@@ -1420,19 +1431,19 @@ export default function App() {
                               <>
                                 <div className="flex items-center justify-between">
                                   <span className="text-sm font-black text-rose-300">🏰 방어 시설 · 화살탑</span>
-                                  <span className="text-xs font-bold text-rose-200">Lv.{defLv}/5</span>
+                                  <span className="text-xs font-bold text-rose-200">Lv.{defLv}/{EXTENDED_DEFENSE_MAX_LV}</span>
                                 </div>
                                 <p className="text-xs text-[#e8dcc4]">
                                   긴급 방어전 시 적 전체 선제 포격 <strong className="text-amber-300">-{defLv * 6}%</strong> · 아군 보호막 <strong className="text-sky-300">+{defLv * 6}%</strong>
                                   {stewardInfo.generalName ? ' (+수비대장 보호막 +8%)' : ' (내정관 임명 시 수비대장 +8%)'}
                                 </p>
                                 <button
-                                  disabled={defLv >= 5}
+                                  disabled={defLv >= EXTENDED_DEFENSE_MAX_LV}
                                   onClick={() => store.upgradeRegionDefense(r.id)}
                                   className="w-full py-2 rounded-lg bg-rose-800 hover:bg-rose-700 disabled:bg-stone-800 disabled:text-stone-500 text-white text-xs font-black cursor-pointer"
                                 >
-                                  {defLv >= 5
-                                    ? '화살탑 최대 레벨 (Lv.5)'
+                                  {defLv >= EXTENDED_DEFENSE_MAX_LV
+                                    ? `화살탑 최대 레벨 (Lv.${EXTENDED_DEFENSE_MAX_LV})`
                                     : `화살탑 Lv.${nextDefLv} 증축 (${defCost.gold.toLocaleString()}G · 목${defCost.wood} · 철${defCost.iron})`}
                                 </button>
                               </>
@@ -2212,20 +2223,26 @@ export default function App() {
                   const ownedCnt = b.requiredIds.filter((id) => ownedMasterSet.has(id)).length;
                   const unlocked = ownedCnt === b.requiredIds.length;
                   const claimed = store.claimedBondIds.includes(b.id);
+                  const mastery = getBondMasteryInfo(b.requiredIds, store.generals);
+                  const effMult = unlocked ? mastery.mult : 1;
                   return (
-                    <div key={b.id} className={`p-3 rounded-xl border space-y-1.5 ${unlocked ? 'bg-emerald-950/30 border-emerald-500/70' : 'bg-[#0e0c0a] border-[#2f261e]'}`}>
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-black text-[#f3e5c8]">{b.name}</span>
-                        <span className={`text-[10px] font-bold ${unlocked ? 'text-emerald-300' : 'text-[#a89880]'}`}>
-                          {ownedCnt}/{b.requiredIds.length}
+                    <div key={b.id} className={`p-3 rounded-xl border space-y-1.5 ${unlocked ? (mastery.tier >= 5 ? 'bg-fuchsia-950/30 border-amber-400/80' : 'bg-emerald-950/30 border-emerald-500/70') : 'bg-[#0e0c0a] border-[#2f261e]'}`}>
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs font-black text-[#f3e5c8] truncate">{b.name}</span>
+                        <span className={`text-[10px] font-black shrink-0 ${unlocked ? 'text-emerald-300' : 'text-[#a89880]'}`}>
+                          {unlocked ? `${mastery.label} (×${mastery.mult})` : `${ownedCnt}/${b.requiredIds.length}`}
                         </span>
                       </div>
                       <div className="text-[10px] text-[#c8bba4]">{b.desc}</div>
                       <div className="text-[10px] text-amber-300 font-bold">
-                        공+{b.atkPct}% 체+{b.hpPct}% 방+{b.defPct}%
+                        공+{Math.round(b.atkPct * effMult)}% 체+{Math.round(b.hpPct * effMult)}% 방+{Math.round(b.defPct * effMult)}%
                       </div>
                       <div className="text-[10px] text-[#a89880]">
-                        {unlocked ? (claimed ? '✓ 달성·보상 완료' : '🎁 상단에서 보상 수령!') : `달성 보상: ${b.rewardGold.toLocaleString()}G`}
+                        {unlocked
+                          ? claimed
+                            ? `▲ ${mastery.nextHint ?? '최고 인연'}`
+                            : '🎁 상단에서 보상 수령!'
+                          : `달성 보상: ${b.rewardGold.toLocaleString()}G`}
                       </div>
                     </div>
                   );
@@ -2269,14 +2286,14 @@ export default function App() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {CITADEL_META.map((b) => {
                     const lv = store.citadel[b.key];
-                    const cost = b.nextCost(lv);
-                    const isMax = lv >= CITADEL_MAX_LV;
+                    const cost = getExtendedCitadelCost(lv, b.nextCost);
+                    const isMax = lv >= EXTENDED_CITADEL_MAX_LV;
                     return (
                       <div key={b.key} className="p-3 rounded-lg bg-[#0e0c0a] border border-[#2f261e] flex flex-col justify-between gap-2">
                         <div>
                           <div className="flex justify-between text-xs font-black">
                             <span>{b.name}</span>
-                            <span className="text-amber-300">Lv.{lv}/{CITADEL_MAX_LV}</span>
+                            <span className="text-amber-300">Lv.{lv}/{EXTENDED_CITADEL_MAX_LV}</span>
                           </div>
                           <div className="text-[11px] text-emerald-400 mt-0.5">{b.effectText(lv)}</div>
                         </div>
@@ -2329,6 +2346,60 @@ export default function App() {
                 })}
               </div>
             </div>
+
+            {/* 무극 병법 (남는 병법P 무한 수련) */}
+            <div className="bg-gradient-to-r from-[#1a1224] via-[#14121a] to-[#121010] border-2 border-fuchsia-500/70 rounded-xl p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-black text-fuchsia-300">
+                    ♾️ 무극 병법 — 병법P 무한 수련 (보유 병법P: {store.resources.tacticsPoints.toLocaleString()})
+                  </h3>
+                  <p className="text-[11px] text-[#c8bba4]">
+                    기본 병법서 3갈래를 마친 뒤 남는 병법P와 금화로 끝없이 계정 전체 능력치를 끌어올립니다. (레벨 상한 없음)
+                  </p>
+                </div>
+                <button
+                  onClick={store.autoTrainInfiniteTactics}
+                  className="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-fuchsia-700 to-amber-600 hover:brightness-110 border border-yellow-200 text-white text-xs font-black cursor-pointer"
+                >
+                  ⚡ 병법P 균등 일괄 수련
+                </button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                {INFINITE_TACTICS_META.map((m) => {
+                  const infState = store.infiniteTactics ?? DEFAULT_INFINITE_TACTICS;
+                  const lv = infState[m.key] ?? 0;
+                  const cost = getInfiniteTacticCost(lv);
+                  return (
+                    <div key={m.key} className="p-3 rounded-xl bg-[#0e0c0a] border border-fuchsia-500/40 flex flex-col justify-between gap-2.5">
+                      <div>
+                        <div className="flex justify-between text-xs font-black">
+                          <span className="text-fuchsia-200">{m.name}</span>
+                          <span className="text-amber-300">Lv.{lv}</span>
+                        </div>
+                        <div className="text-[10px] text-[#a89880] mt-0.5">{m.desc}</div>
+                        <div className="text-xs text-emerald-300 font-black mt-1">{m.perLvLabel(lv)}</div>
+                      </div>
+                      <div className="flex gap-1.5">
+                        <button
+                          onClick={() => store.upgradeInfiniteTactic(m.key, 1)}
+                          className="flex-1 py-1.5 rounded bg-fuchsia-800 hover:bg-fuchsia-700 text-white text-[11px] font-black cursor-pointer"
+                        >
+                          +1 (P{cost.tacticsPoints} · {(cost.gold / 1000).toFixed(0)}kG)
+                        </button>
+                        <button
+                          onClick={() => store.upgradeInfiniteTactic(m.key, 10)}
+                          className="px-2.5 py-1.5 rounded bg-amber-700 hover:bg-amber-600 text-white text-[11px] font-black cursor-pointer"
+                        >
+                          +10
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
           </div>
         )}
 

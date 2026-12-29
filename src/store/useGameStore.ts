@@ -14,6 +14,8 @@ import type {
   GemTier,
   GemType,
   GeneralGrade,
+  InfiniteTacticKey,
+  InfiniteTacticsState,
   GeneralMaster,
   ItemGrade,
   ItemMaster,
@@ -62,7 +64,6 @@ import {
   type PlayerResources,
 } from '../engine/upgradeSystem';
 import {
-  CITADEL_MAX_LV,
   CITADEL_META,
   computeAutoEquipParty,
   computeBestPartyAndPositions,
@@ -96,8 +97,6 @@ import {
   getSpecialtyUpgradeCost,
   getUnlockedTerritorySlots,
   REGION_SPECIALTIES,
-  TERRITORY_BUILDING_MAX_LV,
-  TERRITORY_SPECIALTY_MAX_LV,
 } from '../engine/territorySystem';
 import {
   buildSoloAiProfiles,
@@ -151,6 +150,20 @@ import {
   transcendGeneral,
   transcendItem,
 } from '../engine/transcendSystem';
+import {
+  computeEndgameTerritoryAndCitadelBonus,
+  computeInfiniteTacticsBonus,
+  DEFAULT_INFINITE_TACTICS,
+  EXTENDED_CITADEL_MAX_LV,
+  EXTENDED_DEFENSE_MAX_LV,
+  EXTENDED_TERRITORY_BUILDING_MAX_LV,
+  EXTENDED_TERRITORY_SPECIALTY_MAX_LV,
+  getExtendedCitadelCost,
+  getExtendedSpecialtyCost,
+  getExtendedTerritorySlotCost,
+  getInfiniteTacticCost,
+  INFINITE_TACTICS_META,
+} from '../engine/endgamePackSystem';
 import {
   fetchAllColleagueProfiles,
   fetchRaidLeaderboard,
@@ -319,6 +332,7 @@ interface GameStore {
   claimedWorldBossMilestones: string[];
   treasureMaps: Record<TreasureMapTier, number>;
   expeditions: TreasureExpedition[];
+  infiniteTactics: InfiniteTacticsState;
   clearedDungeonMaxTier: Record<DungeonId, number>;
   pendingInvasion: PendingInvasion | null;
   defenseWins: number;
@@ -444,6 +458,8 @@ interface GameStore {
   upgradeCitadelBuilding: (key: CitadelBuildingKey) => void;
   claimMintGold: () => void;
   upgradeTactic: (key: TacticKey) => void;
+  upgradeInfiniteTactic: (key: InfiniteTacticKey, times?: number) => void;
+  autoTrainInfiniteTactics: () => void;
   resetTactics: () => void;
   claimDailyQuest: (id: DailyMissionId) => void;
 
@@ -549,15 +565,19 @@ export const useGameStore = create<GameStore>()(
         const achPct = (achBuffs.atkPct ?? 0) + (achBuffs.hpPct ?? 0) + (achBuffs.defPct ?? 0);
         const achPower = Math.round((base.total * achPct) / 220);
         const beastBonus = computeBeastAccountBonus(s.beasts ?? {});
+        const infTac = computeInfiniteTacticsBonus(s.infiniteTactics);
+        const endTerr = computeEndgameTerritoryAndCitadelBonus({ territories: s.territories, citadel: s.citadel });
         const conquestBonus = ownedCount > 0 ? Math.round((base.total * ownedCount * TERRITORY_STAT_PCT_PER_REGION) / 100) : 0;
-        if (conquestBonus <= 0 && exBonus <= 0 && achPower <= 0 && beastBonus.power <= 0) return base;
+        const extraSum = conquestBonus + exBonus + achPower + beastBonus.power + infTac.power + endTerr.territoryExtraPower + endTerr.citadelExtraPower;
+        if (extraSum <= 0) return base;
         return {
           ...base,
           generals: base.generals + exBonus,
-          territory: base.territory + conquestBonus,
+          territory: base.territory + conquestBonus + endTerr.territoryExtraPower,
           relics: base.relics + beastBonus.power,
-          officeAndCitadel: base.officeAndCitadel + achPower,
-          total: base.total + conquestBonus + exBonus + achPower + beastBonus.power,
+          officeAndCitadel: base.officeAndCitadel + achPower + endTerr.citadelExtraPower,
+          tactics: base.tactics + infTac.power,
+          total: base.total + extraSum,
         };
       };
 
@@ -592,14 +612,16 @@ export const useGameStore = create<GameStore>()(
         const pct = ownedCount * TERRITORY_STAT_PCT_PER_REGION;
         const ach = computeAchievementBuffs(s.claimedAchievementIds ?? []);
         const beastBuffs = computeBeastAccountBonus(s.beasts ?? {}).buffs;
+        const infBuffs = computeInfiniteTacticsBonus(s.infiniteTactics).buffs;
+        const endBuffs = computeEndgameTerritoryAndCitadelBonus({ territories: s.territories, citadel: s.citadel }).buffs;
         return {
           ...buffs,
-          atkPct: buffs.atkPct + pct + (ach.atkPct ?? 0) + (beastBuffs.atkPct ?? 0),
-          hpPct: buffs.hpPct + pct + (ach.hpPct ?? 0) + (beastBuffs.hpPct ?? 0),
-          defPct: buffs.defPct + pct + (ach.defPct ?? 0) + (beastBuffs.defPct ?? 0),
+          atkPct: buffs.atkPct + pct + (ach.atkPct ?? 0) + (beastBuffs.atkPct ?? 0) + (infBuffs.atkPct ?? 0) + (endBuffs.atkPct ?? 0),
+          hpPct: buffs.hpPct + pct + (ach.hpPct ?? 0) + (beastBuffs.hpPct ?? 0) + (infBuffs.hpPct ?? 0) + (endBuffs.hpPct ?? 0),
+          defPct: buffs.defPct + pct + (ach.defPct ?? 0) + (beastBuffs.defPct ?? 0) + (infBuffs.defPct ?? 0) + (endBuffs.defPct ?? 0),
           flatSpd: buffs.flatSpd + (beastBuffs.flatSpd ?? 0),
           flatCritRate: buffs.flatCritRate + (ach.flatCritRate ?? 0),
-          flatCritDmg: buffs.flatCritDmg + (ach.flatCritDmg ?? 0) + (beastBuffs.flatCritDmg ?? 0),
+          flatCritDmg: buffs.flatCritDmg + (ach.flatCritDmg ?? 0) + (beastBuffs.flatCritDmg ?? 0) + (infBuffs.flatCritDmg ?? 0),
         };
       };
 
@@ -689,6 +711,7 @@ export const useGameStore = create<GameStore>()(
         claimedWorldBossMilestones: [],
         treasureMaps: { common: 3, rare: 1, mythic: 0 },
         expeditions: [],
+        infiniteTactics: { ...DEFAULT_INFINITE_TACTICS },
         clearedDungeonMaxTier: { gold_convoy: 0, gem_mine: 0, ancient_ruins: 0, tactics_academy: 0 },
         pendingInvasion: null,
         defenseWins: 0,
@@ -1705,9 +1728,9 @@ export const useGameStore = create<GameStore>()(
         upgradeCitadelBuilding: (key) => {
           const { citadel, resources } = get();
           const curLv = citadel[key];
-          if (curLv >= CITADEL_MAX_LV) return set({ toast: '이미 최대 레벨(Lv.10)입니다.' });
+          if (curLv >= EXTENDED_CITADEL_MAX_LV) return set({ toast: `이미 최대 레벨(Lv.${EXTENDED_CITADEL_MAX_LV})입니다.` });
           const meta = CITADEL_META.find((m) => m.key === key)!;
-          const cost = meta.nextCost(curLv);
+          const cost = getExtendedCitadelCost(curLv, meta.nextCost);
           if (resources.gold < cost.gold || resources.enhanceStone < cost.enhanceStone) {
             return set({ toast: `재료 부족 (금화 ${cost.gold.toLocaleString()}G, 강화석 ${cost.enhanceStone} 필요)` });
           }
@@ -1746,6 +1769,71 @@ export const useGameStore = create<GameStore>()(
             tactics: { ...tactics, [key]: curLv + 1 },
             resources: { ...resources, tacticsPoints: resources.tacticsPoints - cost.tacticsPoints, gold: resources.gold - cost.gold },
             toast: `[병법] ${meta.name} Lv.${curLv + 1} 연구 완료!`,
+          });
+          notifyPowerGain(before);
+          void get().syncMyProfileToServer();
+        },
+
+        upgradeInfiniteTactic: (key, times = 1) => {
+          const { infiniteTactics, resources } = get();
+          const cur: InfiniteTacticsState = { ...DEFAULT_INFINITE_TACTICS, ...(infiniteTactics ?? {}) };
+          const before = computeCurrentPower().total;
+          let lv = cur[key];
+          let tp = resources.tacticsPoints;
+          let gold = resources.gold;
+          let ups = 0;
+
+          for (let i = 0; i < Math.max(1, times); i++) {
+            const c = getInfiniteTacticCost(lv);
+            if (tp < c.tacticsPoints || gold < c.gold) break;
+            tp -= c.tacticsPoints;
+            gold -= c.gold;
+            lv += 1;
+            ups += 1;
+          }
+
+          if (ups === 0) {
+            const c = getInfiniteTacticCost(lv);
+            return set({ toast: `재료 부족 (병법P ${c.tacticsPoints} · 금화 ${c.gold.toLocaleString()}G 필요)` });
+          }
+
+          const meta = INFINITE_TACTICS_META.find((m) => m.key === key);
+          set({
+            infiniteTactics: { ...cur, [key]: lv },
+            resources: { ...resources, tacticsPoints: tp, gold },
+            toast: `🔥 [${meta?.name ?? key}] +${ups}회 수련 완료 (현재 Lv.${lv})!`,
+          });
+          notifyPowerGain(before);
+          void get().syncMyProfileToServer();
+        },
+
+        autoTrainInfiniteTactics: () => {
+          const { infiniteTactics, resources } = get();
+          const cur: InfiniteTacticsState = { ...DEFAULT_INFINITE_TACTICS, ...(infiniteTactics ?? {}) };
+          const before = computeCurrentPower().total;
+          let tp = resources.tacticsPoints;
+          let gold = resources.gold;
+          let ups = 0;
+          const keys: InfiniteTacticKey[] = ['atkLv', 'hpLv', 'defLv', 'critDmgLv'];
+
+          for (let guard = 0; guard < 300; guard++) {
+            keys.sort((a, b) => cur[a] - cur[b]);
+            const k = keys[0];
+            const c = getInfiniteTacticCost(cur[k]);
+            if (tp < c.tacticsPoints || gold < c.gold) break;
+            tp -= c.tacticsPoints;
+            gold -= c.gold;
+            cur[k] += 1;
+            ups += 1;
+          }
+
+          if (ups === 0) {
+            return set({ toast: '무극 병법을 수련할 병법P 또는 금화가 부족합니다.' });
+          }
+          set({
+            infiniteTactics: cur,
+            resources: { ...resources, tacticsPoints: tp, gold },
+            toast: `⚡ 무극 병법 균등 일괄 수련 +${ups}회 완료!`,
           });
           notifyPowerGain(before);
           void get().syncMyProfileToServer();
@@ -1814,9 +1902,9 @@ export const useGameStore = create<GameStore>()(
           const t = territories[regionId];
           const slot = t?.slots[slotIdx];
           if (!slot) return;
-          if (slot.level >= TERRITORY_BUILDING_MAX_LV) return set({ toast: '이미 최대 레벨(Lv.5)입니다.' });
+          if (slot.level >= EXTENDED_TERRITORY_BUILDING_MAX_LV) return set({ toast: `이미 최대 레벨(Lv.${EXTENDED_TERRITORY_BUILDING_MAX_LV})입니다.` });
           const meta = BUILDING_META_MAP[slot.buildingType];
-          const c = meta.upgradeCost(slot.level);
+          const c = getExtendedTerritorySlotCost(slot.level, meta.upgradeCost);
           if (resources.gold < c.gold || resources.wood < c.wood || resources.iron < c.iron) {
             return set({ toast: `자원 부족 (금화 ${c.gold.toLocaleString()}G · 목재 ${c.wood} · 철광 ${c.iron} 필요)` });
           }
@@ -1856,8 +1944,8 @@ export const useGameStore = create<GameStore>()(
             return set({ toast: '해당 권역 10개 거점을 모두 점령(보스 격파)하면 특화 건물이 해금됩니다!' });
           }
           const t = territories[regionId];
-          if (t.specialtyLv >= TERRITORY_SPECIALTY_MAX_LV) return set({ toast: '이미 최대 레벨(Lv.5)입니다.' });
-          const c = getSpecialtyUpgradeCost(t.specialtyLv);
+          if (t.specialtyLv >= EXTENDED_TERRITORY_SPECIALTY_MAX_LV) return set({ toast: `이미 최대 레벨(Lv.${EXTENDED_TERRITORY_SPECIALTY_MAX_LV})입니다.` });
+          const c = getExtendedSpecialtyCost(t.specialtyLv, getSpecialtyUpgradeCost);
           if (resources.gold < c.gold || resources.wood < c.wood || resources.iron < c.iron) {
             return set({ toast: `자원 부족 (금화 ${c.gold.toLocaleString()}G · 목재 ${c.wood} · 철광 ${c.iron} 필요)` });
           }
@@ -1944,7 +2032,7 @@ export const useGameStore = create<GameStore>()(
           const t = territories[regionId];
           if (!t) return;
           const curLv = t.defenseLv ?? 0;
-          if (curLv >= 5) return set({ toast: '이미 방어 시설(화살탑) 최고 레벨(Lv.5)입니다.' });
+          if (curLv >= EXTENDED_DEFENSE_MAX_LV) return set({ toast: `이미 방어 시설(화살탑) 최고 레벨(Lv.${EXTENDED_DEFENSE_MAX_LV})입니다.` });
           const nextLv = curLv + 1;
           const cost = { gold: 1600 * nextLv, wood: 90 * nextLv, iron: 80 * nextLv };
           if (resources.gold < cost.gold || resources.wood < cost.wood || resources.iron < cost.iron) {
@@ -1978,17 +2066,24 @@ export const useGameStore = create<GameStore>()(
           if (totalAny <= 0) {
             return set({ toast: '수확할 영지 자원이 아직 없습니다. (생산 건물을 짓고 1분 이상 지나면 자동 누적)' });
           }
+          const endBonus = computeEndgameTerritoryAndCitadelBonus({ territories, citadel: get().citadel });
+          const prodMult = 1 + endBonus.extraProdPct / 100;
+          const gGain = Math.round(pending.gold * prodMult);
+          const wGain = Math.round(pending.wood * prodMult);
+          const iGain = Math.round(pending.iron * prodMult);
+          const dGain = Math.round(pending.gemDust * prodMult);
+          const rGain = Math.round(pending.relicShards * prodMult);
           set({
             resources: {
               ...resources,
-              gold: resources.gold + pending.gold,
-              wood: resources.wood + pending.wood,
-              iron: resources.iron + pending.iron,
-              gemDust: resources.gemDust + pending.gemDust,
-              relicShards: resources.relicShards + pending.relicShards,
+              gold: resources.gold + gGain,
+              wood: resources.wood + wGain,
+              iron: resources.iron + iGain,
+              gemDust: resources.gemDust + dGain,
+              relicShards: resources.relicShards + rGain,
             },
             lastTerritoryClaimAt: Date.now(),
-            toast: `[8대 영지 일괄 수확 (${pending.minutes}분치)] 금화 +${pending.gold.toLocaleString()}, 목재 +${pending.wood}, 철광 +${pending.iron}${pending.gemDust > 0 ? `, 보옥가루 +${pending.gemDust}` : ''}${pending.relicShards > 0 ? `, 유물 +${pending.relicShards}` : ''}`,
+            toast: `[8대 영지 일괄 수확 (${pending.minutes}분치${endBonus.extraProdPct > 0 ? ` · 초월 +${endBonus.extraProdPct}%` : ''})] 금화 +${gGain.toLocaleString()}, 목재 +${wGain}, 철광 +${iGain}${dGain > 0 ? `, 보옥가루 +${dGain}` : ''}${rGain > 0 ? `, 유물 +${rGain}` : ''}`,
           });
         },
 

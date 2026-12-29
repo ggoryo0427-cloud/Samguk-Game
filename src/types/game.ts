@@ -311,3 +311,13 @@ export interface TreasureExpedition {
   startedAt: number;
   durationMs: number;
 }
+
+// ── v9.31 영지·내실 엔드게임 팩 타입 (무극 병법)
+export type InfiniteTacticKey = 'atkLv' | 'hpLv' | 'defLv' | 'critDmgLv';
+
+export interface InfiniteTacticsState {
+  atkLv: number;
+  hpLv: number;
+  defLv: number;
+  critDmgLv: number;
+}
