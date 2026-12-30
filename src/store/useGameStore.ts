@@ -416,6 +416,7 @@ interface GameStore {
   syncSoloAiIdleProgress: () => void;
   resetSoloRegionOwners: () => void;
   resetSoloLeagueAll: () => void;
+  resetModeSave: (targetMode: PlayMode) => void;
   toggleBossKey: () => void;
   toggleGamePause: () => void;
   toggleAutoFarm: () => void;
@@ -521,6 +522,119 @@ interface GameStore {
   equipTitle: (achievementId: string | null) => void;
   reactFeed: (id: string, kind: 'clap' | 'jealous') => void;
 }
+
+const STORAGE_ACTIVE_KEY = 'samguk-web-v9';
+const STORAGE_BOOT_KEY = 'samguk-web-v9-boot';
+const STORAGE_LEGACY_BOOT_MODE_KEY = 'samguk-web-v9-boot-mode';
+const STORAGE_ACC_PREFIX = 'samguk-web-v9-acc-';
+const getLegacyModeSlotKey = (mode: PlayMode) => `samguk-web-v9-slot-${mode}`;
+
+interface BootSlotPayload {
+  playMode: PlayMode;
+  userId?: string;
+  nickname?: string;
+  authMode?: 'local' | 'supabase';
+}
+
+export function normalizeAccountKey(nickname?: string): string {
+  const trimmed = (nickname ?? '').trim().toLowerCase();
+  if (!trimmed || trimmed === '신흥군주') return 'guest';
+  return trimmed;
+}
+
+export function getAccountSlotKey(mode: PlayMode, nickname?: string): string {
+  return `${STORAGE_ACC_PREFIX}${mode}-${encodeURIComponent(normalizeAccountKey(nickname))}`;
+}
+
+export function hasLocalAccountSlot(mode: PlayMode, nickname?: string): boolean {
+  try {
+    return Boolean(localStorage.getItem(getAccountSlotKey(mode, nickname)));
+  } catch {
+    return false;
+  }
+}
+
+export function backupActiveToAccountSlot(mode: PlayMode, nickname?: string): void {
+  try {
+    const activeRaw = localStorage.getItem(STORAGE_ACTIVE_KEY);
+    if (!activeRaw) return;
+    localStorage.setItem(getAccountSlotKey(mode, nickname), activeRaw);
+    localStorage.setItem(getLegacyModeSlotKey(mode), activeRaw);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function listSavedAccountNicknames(mode: PlayMode): string[] {
+  const result: string[] = [];
+  const prefix = `${STORAGE_ACC_PREFIX}${mode}-`;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith(prefix)) continue;
+      const raw = localStorage.getItem(k);
+      if (!raw) continue;
+      try {
+        const parsed = JSON.parse(raw);
+        const nick = typeof parsed?.state?.nickname === 'string' ? parsed.state.nickname.trim() : '';
+        if (nick && nick !== '신흥군주' && !result.includes(nick)) {
+          result.push(nick);
+        }
+      } catch {
+        // ignore broken slot
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return result;
+}
+
+function consumeBootPayload(): BootSlotPayload {
+  try {
+    const raw = localStorage.getItem(STORAGE_BOOT_KEY);
+    if (raw) {
+      localStorage.removeItem(STORAGE_BOOT_KEY);
+      const parsed = JSON.parse(raw) as Partial<BootSlotPayload>;
+      const pm: PlayMode = parsed.playMode === 'solo' ? 'solo' : 'multi';
+      return {
+        playMode: pm,
+        userId: parsed.userId,
+        nickname: parsed.nickname,
+        authMode: parsed.authMode === 'supabase' ? 'supabase' : 'local',
+      };
+    }
+    const legacy = localStorage.getItem(STORAGE_LEGACY_BOOT_MODE_KEY);
+    if (legacy === 'solo' || legacy === 'multi') {
+      localStorage.removeItem(STORAGE_LEGACY_BOOT_MODE_KEY);
+      return { playMode: legacy };
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return { playMode: 'multi' };
+}
+
+function patchStoredAuthAndMode(
+  raw: string,
+  patch: { playMode?: PlayMode; userId?: string; nickname?: string; authMode?: 'local' | 'supabase' }
+): string {
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && parsed.state) {
+      if (patch.playMode !== undefined) parsed.state.playMode = patch.playMode;
+      if (patch.userId !== undefined) parsed.state.userId = patch.userId;
+      if (patch.nickname !== undefined) parsed.state.nickname = patch.nickname;
+      if (patch.authMode !== undefined) parsed.state.authMode = patch.authMode;
+      return JSON.stringify(parsed);
+    }
+  } catch {
+    // keep raw
+  }
+  return raw;
+}
+
+const INITIAL_BOOT_PAYLOAD = consumeBootPayload();
 
 export const useGameStore = create<GameStore>()(
   persist(
@@ -689,10 +803,10 @@ export const useGameStore = create<GameStore>()(
       };
 
       return {
-        userId: undefined,
-        nickname: '신흥군주',
-        authMode: 'local',
-        playMode: 'multi',
+        userId: INITIAL_BOOT_PAYLOAD.userId,
+        nickname: INITIAL_BOOT_PAYLOAD.nickname ?? '신흥군주',
+        authMode: INITIAL_BOOT_PAYLOAD.authMode ?? 'local',
+        playMode: INITIAL_BOOT_PAYLOAD.playMode,
         activeTab: 'map',
         bossKeyMode: false,
         gamePaused: false,
@@ -799,23 +913,104 @@ export const useGameStore = create<GameStore>()(
         summonHistory: [],
 
         setAuthUser: (userId, nickname, mode) => {
-          set({ userId, nickname, authMode: mode, toast: `${nickname}님으로 접속되었습니다.` });
-          void get().syncMyProfileToServer().then(() => get().refreshServerLeaderboard());
+          const curState = get();
+          const curPlayMode: PlayMode = curState.playMode ?? 'multi';
+          const curKey = normalizeAccountKey(curState.nickname);
+          const nextKey = normalizeAccountKey(nickname);
+
+          // 1) 같은 아이디로 재접속하거나, 게스트('신흥군주')가 저장 슬롯 없는 새 아이디로 처음 연동하는 경우
+          if (curKey === nextKey || (curKey === 'guest' && !curState.userId && !hasLocalAccountSlot(curPlayMode, nickname))) {
+            set({ userId, nickname, authMode: mode, toast: `${nickname}님으로 접속되었습니다.` });
+            setTimeout(() => backupActiveToAccountSlot(curPlayMode, nickname), 50);
+            void get().syncMyProfileToServer().then(() => get().refreshServerLeaderboard());
+            return;
+          }
+
+          // 2) 다른 아이디로 전환: 현재 아이디 세이브를 전용 슬롯에 백업 후, 새 아이디 슬롯 불러오기 (없으면 1단계 신규 시작)
+          try {
+            backupActiveToAccountSlot(curPlayMode, curState.nickname);
+            const targetKey = getAccountSlotKey(curPlayMode, nickname);
+            const targetRaw = localStorage.getItem(targetKey);
+            if (targetRaw) {
+              const patched = patchStoredAuthAndMode(targetRaw, {
+                playMode: curPlayMode,
+                userId,
+                nickname,
+                authMode: mode,
+              });
+              localStorage.setItem(STORAGE_ACTIVE_KEY, patched);
+            } else {
+              localStorage.removeItem(STORAGE_ACTIVE_KEY);
+              const payload: BootSlotPayload = {
+                playMode: curPlayMode,
+                userId,
+                nickname,
+                authMode: mode,
+              };
+              localStorage.setItem(STORAGE_BOOT_KEY, JSON.stringify(payload));
+            }
+          } catch {
+            set({ userId, nickname, authMode: mode, toast: `${nickname}님으로 접속되었습니다.` });
+            return;
+          }
+          window.location.reload();
         },
         setActiveTab: (tab) => set({ activeTab: tab }),
         setPlayMode: (mode) => {
-          set({
-            playMode: mode,
-            toast:
-              mode === 'solo'
-                ? '🤖 [AI 솔로 모드] 전환! 12명의 아이돌 라이벌과 비무 · 8대 권역 땅따먹기 (사내 서버 미전송)'
-                : '👥 [사내 멀티 모드] 전환! 회사 동료들과 실서버 랭킹 · 태수전 경쟁',
-          });
-          if (mode === 'multi') {
-            void get().refreshServerLeaderboard();
-          } else {
-            get().syncSoloAiIdleProgress();
+          const curState = get();
+          const currentMode: PlayMode = curState.playMode ?? 'multi';
+          if (mode === currentMode) return;
+          try {
+            backupActiveToAccountSlot(currentMode, curState.nickname);
+            const targetRaw =
+              localStorage.getItem(getAccountSlotKey(mode, curState.nickname)) ??
+              localStorage.getItem(getLegacyModeSlotKey(mode));
+            if (targetRaw) {
+              const patched = patchStoredAuthAndMode(targetRaw, { playMode: mode });
+              localStorage.setItem(STORAGE_ACTIVE_KEY, patched);
+            } else {
+              localStorage.removeItem(STORAGE_ACTIVE_KEY);
+              const payload: BootSlotPayload = {
+                playMode: mode,
+                userId: curState.userId,
+                nickname: curState.nickname,
+                authMode: curState.authMode,
+              };
+              localStorage.setItem(STORAGE_BOOT_KEY, JSON.stringify(payload));
+            }
+          } catch {
+            set({ playMode: mode });
+            return;
           }
+          window.location.reload();
+        },
+        resetModeSave: (targetMode) => {
+          const curState = get();
+          const currentMode: PlayMode = curState.playMode ?? 'multi';
+          try {
+            localStorage.removeItem(getAccountSlotKey(targetMode, curState.nickname));
+            localStorage.removeItem(getLegacyModeSlotKey(targetMode));
+            if (targetMode === currentMode) {
+              localStorage.removeItem(STORAGE_ACTIVE_KEY);
+              const payload: BootSlotPayload = {
+                playMode: targetMode,
+                userId: curState.userId,
+                nickname: curState.nickname,
+                authMode: curState.authMode,
+              };
+              localStorage.setItem(STORAGE_BOOT_KEY, JSON.stringify(payload));
+              window.location.reload();
+              return;
+            }
+          } catch {
+            // ignore
+          }
+          set({
+            toast:
+              targetMode === 'solo'
+                ? `🤖 [${curState.nickname}] AI 솔로 세이브가 초기화되었습니다! (사내 멀티 데이터는 안전하게 유지됨)`
+                : `👥 [${curState.nickname}] 사내 멀티 세이브가 초기화되었습니다! (AI 솔로 데이터는 안전하게 유지됨)`,
+          });
         },
         setSoloAiCount: (count) => {
           const clamped = Math.max(SOLO_AI_MIN_COUNT, Math.min(SOLO_AI_MAX_COUNT, Math.round(count)));

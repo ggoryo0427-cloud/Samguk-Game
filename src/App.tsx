@@ -13,6 +13,10 @@ import {
   NODE_MAP,
   NODES,
   REGIONS,
+  backupActiveToAccountSlot,
+  hasLocalAccountSlot,
+  listSavedAccountNicknames,
+  normalizeAccountKey,
   useGameStore,
   type GameTab,
 } from './store/useGameStore';
@@ -171,6 +175,7 @@ export default function App() {
   const [achOpen, setAchOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [resetConfirmStep, setResetConfirmStep] = useState(false);
+  const [resetModeConfirm, setResetModeConfirm] = useState<'solo' | 'multi' | null>(null);
   const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.innerWidth < 768 : false));
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileGenSheetOpen, setMobileGenSheetOpen] = useState(false);
@@ -287,6 +292,35 @@ export default function App() {
     const res = await loginWithNicknamePin(loginName, loginPin);
     setLoginMsg(res.message);
     if (res.ok) {
+      const curMode = store.playMode ?? 'multi';
+      const curKey = normalizeAccountKey(store.nickname);
+      const nextKey = normalizeAccountKey(res.nickname);
+      const isDifferentId = curKey !== nextKey && !(curKey === 'guest' && !store.userId);
+      if (isDifferentId && !hasLocalAccountSlot(curMode, res.nickname) && isCloudSyncConfigured()) {
+        backupActiveToAccountSlot(curMode, store.nickname);
+        setLoginMsg(`${res.nickname}님의 클라우드 세이브를 확인하는 중...`);
+        const cloudRes = await downloadCloudSave(res.nickname, loginPin);
+        if (cloudRes.ok) {
+          try {
+            const raw = localStorage.getItem('samguk-web-v9');
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (parsed?.state) {
+                parsed.state.userId = res.userId;
+                parsed.state.nickname = res.nickname;
+                parsed.state.authMode = res.mode;
+                parsed.state.playMode = curMode;
+                localStorage.setItem('samguk-web-v9', JSON.stringify(parsed));
+              }
+            }
+          } catch {
+            // ignore
+          }
+          setLoginMsg(`☁️ ${res.nickname}님의 클라우드 세이브를 불러왔습니다! 전환 중...`);
+          setTimeout(() => window.location.reload(), 500);
+          return;
+        }
+      }
       store.setAuthUser(res.userId, res.nickname, res.mode);
       setTimeout(() => {
         setLoginOpen(false);
@@ -3840,12 +3874,62 @@ export default function App() {
               </button>
             </div>
 
+            <div className="p-3.5 rounded-xl bg-sky-950/20 border border-sky-500/60 space-y-2.5">
+              <div className="text-xs font-black text-sky-300">모드별 세이브 완전 분리 · 개별 초기화</div>
+              <p className="text-[11px] text-[#c8bba4] leading-relaxed">
+                <strong>👥 사내 멀티</strong>와 <strong>🤖 AI 솔로</strong>는 장수·장비·영지·전투력이 완전히 별도 슬롯에 저장됩니다. 한쪽만 초기화해도 다른 모드 데이터는 100% 유지됩니다.
+              </p>
+              {!resetModeConfirm ? (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    onClick={() => setResetModeConfirm('multi')}
+                    className="py-2 rounded-lg bg-amber-950/70 hover:bg-amber-900 border border-amber-500/60 text-amber-200 text-xs font-black cursor-pointer"
+                  >
+                    👥 사내 멀티만 초기화
+                  </button>
+                  <button
+                    onClick={() => setResetModeConfirm('solo')}
+                    className="py-2 rounded-lg bg-pink-950/70 hover:bg-pink-900 border border-pink-500/60 text-pink-200 text-xs font-black cursor-pointer"
+                  >
+                    🤖 AI 솔로만 초기화
+                  </button>
+                </div>
+              ) : (
+                <div className="p-2.5 rounded-lg bg-black/60 border border-sky-400 space-y-2">
+                  <div className="text-xs font-black text-sky-200 text-center">
+                    [{resetModeConfirm === 'multi' ? '👥 사내 멀티' : '🤖 AI 솔로'}] 데이터만 초기화할까요?
+                    <div className="text-[10px] text-emerald-300 font-normal mt-0.5">
+                      ({resetModeConfirm === 'multi' ? 'AI 솔로' : '사내 멀티'} 세이브는 그대로 보존됩니다)
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => {
+                        const target = resetModeConfirm;
+                        setResetModeConfirm(null);
+                        store.resetModeSave(target);
+                      }}
+                      className="flex-1 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-black cursor-pointer"
+                    >
+                      예, 이 모드만 초기화
+                    </button>
+                    <button
+                      onClick={() => setResetModeConfirm(null)}
+                      className="px-4 py-2 rounded-lg bg-[#231d17] border border-[#4a3b2c] text-xs font-bold text-[#c8bba4] cursor-pointer"
+                    >
+                      취소
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
             <div className="p-3.5 rounded-xl bg-rose-950/25 border border-rose-500/60 space-y-2.5">
               <div className="text-xs font-black text-rose-300 flex items-center gap-1.5">
-                <AlertTriangle className="w-4 h-4 text-rose-400" /> 전체 게임 데이터 초기화 (처음부터 다시 시작)
+                <AlertTriangle className="w-4 h-4 text-rose-400" /> 전체 게임 데이터 초기화 (두 모드 모두 삭제)
               </div>
               <p className="text-[11px] text-rose-200/80 leading-relaxed">
-                현재 브라우저에 저장된 장수, 장비, 영지, 보옥, 신기, 10단계 난이도 진행도가 <strong>모두 영구 삭제</strong>되며 복구할 수 없습니다.
+                현재 브라우저에 저장된 <strong>사내 멀티 + AI 솔로</strong> 두 모드의 모든 진행도가 <strong>영구 삭제</strong>되며 복구할 수 없습니다.
               </p>
               <p className="text-[10px] text-[#a89880] leading-relaxed">
                 ※ 리셋 후 사내 멀티에서 기존 닉네임+PIN으로 다시 로그인하면 초기화된 덱이 서버 랭킹에 덮어씌워집니다. 새 계정으로 시작하려면 다른 닉네임으로 가입해 주세요.
@@ -3856,18 +3940,23 @@ export default function App() {
                   onClick={() => setResetConfirmStep(true)}
                   className="w-full py-2 rounded-lg bg-rose-900/80 hover:bg-rose-800 border border-rose-500 text-white text-xs font-black cursor-pointer"
                 >
-                  처음부터 다시 시작하기 (전체 초기화)
+                  두 모드 모두 초기화 (전체 삭제)
                 </button>
               ) : (
                 <div className="p-2.5 rounded-lg bg-black/60 border border-rose-500 space-y-2">
                   <div className="text-xs font-black text-rose-300 text-center">
-                    정말 모든 데이터를 삭제하고 초기화할까요?
+                    정말 사내 멀티 + AI 솔로 데이터를 모두 삭제할까요?
                   </div>
                   <div className="flex gap-2">
                     <button
                       onClick={() => {
                         try {
-                          localStorage.removeItem('samguk-web-v9');
+                          const toRemove: string[] = [];
+                          for (let i = 0; i < localStorage.length; i++) {
+                            const k = localStorage.key(i);
+                            if (k && k.startsWith('samguk-web-v9')) toRemove.push(k);
+                          }
+                          toRemove.forEach((k) => localStorage.removeItem(k));
                         } finally {
                           window.location.reload();
                         }
@@ -3894,8 +3983,31 @@ export default function App() {
       {loginOpen && (
         <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
           <div className="bg-[#181410] border-2 border-[#d4af37] rounded-xl p-5 max-w-sm w-full space-y-3">
-            <h3 className="text-base font-black text-[#facc15]">사내 간편 접속 (닉네임 + PIN 4자리)</h3>
-            <p className="text-xs text-[#a89880]">로그인하면 내 관직·전투력 내역서·방어 덱·태수 기록이 사내 서버에 자동 동기화됩니다.</p>
+            <h3 className="text-base font-black text-[#facc15]">사내 간편 접속 (아이디별 스탯 완전 분리)</h3>
+            <p className="text-xs text-[#a89880]">아이디(닉네임)마다 장수·장비·전투력·영지가 따로 저장됩니다. 다른 아이디로 입장하면 해당 아이디의 전용 세이브로 자동 전환됩니다.</p>
+            {(() => {
+              const savedIds = listSavedAccountNicknames(store.playMode ?? 'multi').filter(
+                (n) => normalizeAccountKey(n) !== normalizeAccountKey(store.nickname)
+              );
+              if (savedIds.length === 0) return null;
+              return (
+                <div className="space-y-1">
+                  <div className="text-[10px] text-[#a89880] font-bold">이 기기에 저장된 다른 아이디 (클릭 시 자동 입력):</div>
+                  <div className="flex flex-wrap gap-1">
+                    {savedIds.map((nick) => (
+                      <button
+                        key={nick}
+                        type="button"
+                        onClick={() => setLoginName(nick)}
+                        className="px-2 py-0.5 rounded bg-[#231d17] hover:bg-[#32291f] border border-[#d4af37]/50 text-[11px] font-bold text-[#facc15] cursor-pointer"
+                      >
+                        {nick}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
             <input type="text" placeholder="닉네임" value={loginName} onChange={(e) => setLoginName(e.target.value)} className="w-full bg-[#0e0c0a] border border-[#4a3b2c] rounded px-3 py-2 text-sm" />
             <input type="password" maxLength={4} placeholder="숫자 PIN 4자리" value={loginPin} onChange={(e) => setLoginPin(e.target.value.replace(/\D/g, ''))} className="w-full bg-[#0e0c0a] border border-[#4a3b2c] rounded px-3 py-2 text-sm tracking-widest" />
             {loginMsg && <p className="text-xs text-amber-300">{loginMsg}</p>}
